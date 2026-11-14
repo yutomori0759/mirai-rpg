@@ -1,14 +1,15 @@
 import Phaser from "phaser";
-import { BootScene } from "./scenes/BootScene";
+import { MainScene } from "./scenes/MainScene";
 
+// index.html → main.ts → Phaserの描画
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: "app",
   width: 800,
   height: 600,
-  backgroundColor: "#1a1a1a",
+  backgroundColor: "#2323aa",
   pixelArt: true,
-  scene: [BootScene],
+  scene: [MainScene],
 };
 
 new Phaser.Game(config);
