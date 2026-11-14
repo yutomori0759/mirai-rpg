@@ -22,6 +22,11 @@ export class SharedSpaceScene extends RoomScene {
     this.load.image("coffeemaker", "assets/placeholder/coffeemaker.png");
     this.load.image("newspaper", "assets/placeholder/newspaper.png");
     this.load.image("door", "assets/placeholder/door.png");
+    this.load.image("tadayuki", "assets/placeholder/tadayuki.png");
+    this.load.image("sae", "assets/placeholder/sae.png");
+    this.load.image("yuji", "assets/placeholder/yuji.png");
+    this.load.image("naoki", "assets/placeholder/naoki.png");
+    this.load.image("hikari", "assets/placeholder/hikari.png");
   }
 
   protected buildRoom(): void {
@@ -82,6 +87,43 @@ export class SharedSpaceScene extends RoomScene {
       "newspaper",
       "古い新聞",
       "『地上の天気予報』……天気を気にしてた時代があったんだなあ",
+    );
+
+    // NPC：朝の全員集合（day1.mdシーン2「共有スペース」の初回会話から引用）
+    this.addNpc(
+      gx + 2,
+      deskGridY - 2,
+      "tadayuki",
+      "タダユキ",
+      "おはよう、ミライ。今日も元気だね",
+    );
+    this.addNpc(
+      gx + widthInTiles - 3,
+      deskGridY - 2,
+      "sae",
+      "サエ",
+      "おはよう、ミライ。今日も元気ね",
+    );
+    this.addNpc(
+      gx + 2,
+      deskGridY + 2,
+      "yuji",
+      "ユウジ",
+      "おはようございます",
+    );
+    this.addNpc(
+      gx + widthInTiles - 3,
+      deskGridY + 2,
+      "naoki",
+      "ナオキ",
+      "おっす！ ミライ、ちょっと聞いてくれよ",
+    );
+    this.addNpc(
+      deskGridX + 3,
+      deskGridY,
+      "hikari",
+      "ヒカリ",
+      "おはよ、ミライ！",
     );
 
     // 扉：上の壁から「北廊下」へ

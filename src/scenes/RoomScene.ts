@@ -20,6 +20,16 @@ type Examinable = {
   message: string;
 };
 
+// NPC：調べられる物と似た構造だが、「人物に話しかける」という別の概念として型を分けている。
+// 将来、複数セリフの会話や好感度・フラグ分岐を持たせる拡張がしやすいようにするため。
+type Npc = {
+  sprite: Phaser.GameObjects.Sprite;
+  gridX: number;
+  gridY: number;
+  name: string;
+  message: string;
+};
+
 // 扉：マス座標と、触れたときに遷移するシーンのキー・プレイヤーの出現位置を持つ
 type Door = {
   gridX: number;
@@ -70,6 +80,9 @@ export abstract class RoomScene extends Phaser.Scene {
   // 調べられる物。配列で持ち、「プレイヤーの正面1マス」と一致するかで判定する。
   private examinables: Examinable[] = [];
 
+  // NPC。配列で持ち、「プレイヤーの正面1マス」と一致するかで判定する（調べる物と同じ判定方式）。
+  private npcs: Npc[] = [];
+
   // 扉。配列で持ち、「プレイヤーが今いるマス」と一致するかで判定する。
   private doors: Door[] = [];
 
@@ -91,6 +104,7 @@ export abstract class RoomScene extends Phaser.Scene {
   create(data?: { spawnGridX?: number; spawnGridY?: number }): void {
     this.blockedTiles = new Set<string>();
     this.examinables = [];
+    this.npcs = [];
     this.doors = [];
     this.isMoving = false;
     this.facingDirection = "down";
@@ -234,6 +248,30 @@ export abstract class RoomScene extends Phaser.Scene {
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
+  // NPCを1マスに配置するヘルパー。調べ対象と同じく、通れない障害物として登録する。
+  protected addNpc(
+    gridX: number,
+    gridY: number,
+    textureKey: string,
+    name: string,
+    message: string,
+  ): void {
+    const sprite = this.add.sprite(
+      this.gridToPx(gridX),
+      this.gridToPx(gridY),
+      textureKey,
+    );
+    sprite.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
+    this.add
+      .text(this.gridToPx(gridX), this.gridToPx(gridY) - 24, name, {
+        fontSize: "12px",
+        color: "#ffff99",
+      })
+      .setOrigin(0.5);
+    this.npcs.push({ sprite, gridX, gridY, name, message });
+    this.blockedTiles.add(this.tileKey(gridX, gridY));
+  }
+
   // 扉を1マスに配置するヘルパー。障害物にはせず、プレイヤーが乗ったらシーン遷移する。
   protected addDoor(
     gridX: number,
@@ -338,17 +376,24 @@ export abstract class RoomScene extends Phaser.Scene {
     }
   }
 
-  // プレイヤーが向いている方向の正面1マスを調べる
+  // プレイヤーが向いている方向の正面1マスを調べる。NPCがいれば話しかけ、いなければ物を調べる。
   private examine(): void {
     const { dx, dy } = DIRECTION_VECTORS[this.facingDirection];
     const targetGridX = this.playerGridX + dx;
     const targetGridY = this.playerGridY + dy;
 
+    const npc = this.npcs.find(
+      (n) => n.gridX === targetGridX && n.gridY === targetGridY,
+    );
+    if (npc) {
+      this.dialogueText.setText(`${npc.name}「${npc.message}」`);
+      return;
+    }
+
     const target = this.examinables.find(
       (examinable) =>
         examinable.gridX === targetGridX && examinable.gridY === targetGridY,
     );
-
     if (target) {
       this.dialogueText.setText(target.message);
     }
