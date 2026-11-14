@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
-const TILE_SIZE_PX = 32;
+export const TILE_SIZE_PX = 32;
 
 // 1マス移動が完了するまでの時間（ミリ秒）
 const MOVE_DURATION_MS = 150;
@@ -14,8 +14,17 @@ type Examinable = {
   message: string;
 };
 
+// 扉：マス座標と、触れたときに遷移するシーンのキー・プレイヤーの出現位置を持つ
+type Door = {
+  gridX: number;
+  gridY: number;
+  targetSceneKey: string;
+  spawnGridX: number;
+  spawnGridY: number;
+};
+
 // 上下左右の4方向。向きの管理と移動先マスの計算に使う。
-type Direction = "up" | "down" | "left" | "right";
+export type Direction = "up" | "down" | "left" | "right";
 
 const DIRECTION_VECTORS: Record<Direction, { dx: number; dy: number }> = {
   up: { dx: 0, dy: -1 },
@@ -24,8 +33,13 @@ const DIRECTION_VECTORS: Record<Direction, { dx: number; dy: number }> = {
   right: { dx: 1, dy: 0 },
 };
 
-export class MainScene extends Phaser.Scene {
-  private player!: Phaser.GameObjects.Sprite;
+/**
+ * 部屋（1つのマップ）を表すシーンの基底クラス。
+ * グリッド移動、向き、調べる、扉での部屋間移動という「部屋共通の仕組み」をここにまとめ、
+ * 各部屋（SharedSpaceScene, MiraisRoomSceneなど）はレイアウトの違いだけをbuildRoom()に書く。
+ */
+export abstract class RoomScene extends Phaser.Scene {
+  protected player!: Phaser.GameObjects.Sprite;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: {
     up: Phaser.Input.Keyboard.Key;
@@ -44,14 +58,14 @@ export class MainScene extends Phaser.Scene {
   // 現在マス移動中かどうか。trueの間は新しい移動入力を受け付けない。
   private isMoving = false;
 
-  // 部屋の内側（歩ける範囲）をマス数で表す。例：幅19マス、高さ13マス。
-  private readonly roomGrid = { x: 3, y: 3, widthInTiles: 19, heightInTiles: 13 };
-
-  // 障害物（壁・テーブル）があるマス座標の集合。"gridX,gridY"の文字列をキーにして高速に判定する。
+  // 障害物（壁・テーブルなど）があるマス座標の集合。"gridX,gridY"の文字列をキーにして高速に判定する。
   private blockedTiles = new Set<string>();
 
   // 調べられる物。配列で持ち、「プレイヤーの正面1マス」と一致するかで判定する。
   private examinables: Examinable[] = [];
+
+  // 扉。配列で持ち、「プレイヤーが今いるマス」と一致するかで判定する。
+  private doors: Door[] = [];
 
   // Zキーで調べる操作をするためのキー
   private interactKey!: Phaser.Input.Keyboard.Key;
@@ -59,80 +73,26 @@ export class MainScene extends Phaser.Scene {
   // セリフ・説明文を表示するテキスト（最初は空で非表示）
   private dialogueText!: Phaser.GameObjects.Text;
 
-  // シーンをゲームに登録するための初期化。ここでは重い処理をしない。他のシーンから `this.scene.start("MainScene")` のように呼ぶ際に使う。
-  constructor() {
-    super("MainScene");
-  }
+  // シーン開始時に1回だけ呼ばれる。サブクラスのbuildRoom()で部屋のレイアウトを作り、
+  // 残りの共通セットアップ（キー入力・UI）はここで行う。
+  // scene.start()で同じシーンに戻ってきたとき、前回の状態が残らないよう可変な状態を全てリセットする。
+  create(data?: { spawnGridX?: number; spawnGridY?: number }): void {
+    this.blockedTiles = new Set<string>();
+    this.examinables = [];
+    this.doors = [];
+    this.isMoving = false;
+    this.facingDirection = "down";
 
-  // シーン開始前に1回だけ呼ばれる。画像などのアセットをここで読み込む（Phaserが自動で完了を待ってからcreate()を呼ぶ）。
-  preload(): void {
-    this.load.image("mirai", "assets/placeholder/mirai.png");
-    this.load.image("wall", "assets/placeholder/wall.png");
-    this.load.image("desk", "assets/placeholder/desk.png");
-    this.load.image("coffeemaker", "assets/placeholder/coffeemaker.png");
-    this.load.image("newspaper", "assets/placeholder/newspaper.png");
-  }
+    this.buildRoom();
 
-  // シーン開始時に1回だけ呼ばれる。表示物の配置や入力の登録など「準備」を行う。Reactのような仮想DOMの差分更新ではなく、ここで作ったオブジェクトをupdate()側で直接書き換えていく点がPhaserの特徴。
-  create(): void {
-    this.add.text(16, 16, "矢印キー または WASD で移動（共有スペース）", {
-      fontSize: "16px",
-      color: "#ffffff",
-    });
-
-    // 床：見た目だけの矩形（当たり判定なし）
-    const { x: gx, y: gy, widthInTiles, heightInTiles } = this.roomGrid;
-    this.add.rectangle(
-      this.gridToPx(gx) + (widthInTiles * TILE_SIZE_PX) / 2 - TILE_SIZE_PX / 2,
-      this.gridToPx(gy) + (heightInTiles * TILE_SIZE_PX) / 2 - TILE_SIZE_PX / 2,
-      widthInTiles * TILE_SIZE_PX,
-      heightInTiles * TILE_SIZE_PX,
-      0x3a3a3a,
-    );
-
-    // 壁：床の外周のマスに置き、blockedTilesに登録する
-    for (let i = 0; i < widthInTiles; i++) {
-      this.addWallTile(gx + i, gy);
-      this.addWallTile(gx + i, gy + heightInTiles - 1);
-    }
-    for (let i = 0; i < heightInTiles; i++) {
-      this.addWallTile(gx, gy + i);
-      this.addWallTile(gx + widthInTiles - 1, gy + i);
-    }
-
-    // テーブル：部屋の中央あたりの2x2マスに置く
-    const deskGridX = gx + Math.floor(widthInTiles / 2);
-    const deskGridY = gy + Math.floor(heightInTiles / 2);
-    this.addObstacleTile(deskGridX, deskGridY, "desk");
-    this.addObstacleTile(deskGridX + 1, deskGridY, "desk");
-
-    // ミライの初期位置（マス座標）
-    this.playerGridX = gx + Math.floor(widthInTiles / 2);
-    this.playerGridY = gy + heightInTiles - 3;
-    this.player = this.add.sprite(
+    // 他の部屋から扉で来た場合は、その扉で指定された出現位置を使う
+    this.playerGridX = data?.spawnGridX ?? this.playerGridX;
+    this.playerGridY = data?.spawnGridY ?? this.playerGridY;
+    this.player.setPosition(
       this.gridToPx(this.playerGridX),
       this.gridToPx(this.playerGridY),
-      "mirai",
-    );
-    this.player.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
-
-    // 調べられる物：コーヒーメーカーと古い新聞（day1.mdの共有スペースから引用）
-    this.addExaminable(
-      gx + 2,
-      gy + 2,
-      "coffeemaker",
-      "コーヒーメーカー",
-      "いい匂い〜。私も一杯もらおうかな",
-    );
-    this.addExaminable(
-      gx + widthInTiles - 3,
-      gy + 2,
-      "newspaper",
-      "古い新聞",
-      "『地上の天気予報』……天気を気にしてた時代があったんだなあ",
     );
 
-    // 調べるためのキー操作と、セリフを表示するテキスト
     this.interactKey = this.input.keyboard!.addKey(
       Phaser.Input.Keyboard.KeyCodes.Z,
     );
@@ -144,7 +104,6 @@ export class MainScene extends Phaser.Scene {
     });
 
     this.cursors = this.input.keyboard!.createCursorKeys();
-
     this.wasd = {
       up: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W),
       down: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S),
@@ -153,8 +112,11 @@ export class MainScene extends Phaser.Scene {
     };
   }
 
+  // 各部屋のレイアウト（床・壁・障害物・調べ対象・扉・プレイヤーの初期位置）を作る。サブクラスで実装する。
+  protected abstract buildRoom(): void;
+
   // マス座標をピクセル座標に変換する（マスの中心に表示物が来るよう、半マス分ずらす）
-  private gridToPx(gridCoord: number): number {
+  protected gridToPx(gridCoord: number): number {
     return gridCoord * TILE_SIZE_PX + TILE_SIZE_PX / 2;
   }
 
@@ -163,8 +125,14 @@ export class MainScene extends Phaser.Scene {
     return `${gridX},${gridY}`;
   }
 
+  // プレイヤーの初期マス座標を設定する（buildRoom()内から呼ぶ）
+  protected setPlayerStart(gridX: number, gridY: number): void {
+    this.playerGridX = gridX;
+    this.playerGridY = gridY;
+  }
+
   // 壁を1マス分置き、見た目の表示とblockedTilesへの登録を行う
-  private addWallTile(gridX: number, gridY: number): void {
+  protected addWallTile(gridX: number, gridY: number): void {
     const wall = this.add.sprite(
       this.gridToPx(gridX),
       this.gridToPx(gridY),
@@ -175,7 +143,7 @@ export class MainScene extends Phaser.Scene {
   }
 
   // 壁以外の障害物（テーブルなど）を1マス分置くヘルパー
-  private addObstacleTile(
+  protected addObstacleTile(
     gridX: number,
     gridY: number,
     textureKey: string,
@@ -190,7 +158,7 @@ export class MainScene extends Phaser.Scene {
   }
 
   // 調べられる物を1マスに配置するヘルパー。障害物として登録しないので、重ならない位置に置くか別途調整する。
-  private addExaminable(
+  protected addExaminable(
     gridX: number,
     gridY: number,
     textureKey: string,
@@ -213,6 +181,24 @@ export class MainScene extends Phaser.Scene {
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
+  // 扉を1マスに配置するヘルパー。障害物にはせず、プレイヤーが乗ったらシーン遷移する。
+  protected addDoor(
+    gridX: number,
+    gridY: number,
+    textureKey: string,
+    targetSceneKey: string,
+    spawnGridX: number,
+    spawnGridY: number,
+  ): void {
+    const sprite = this.add.sprite(
+      this.gridToPx(gridX),
+      this.gridToPx(gridY),
+      textureKey,
+    );
+    sprite.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
+    this.doors.push({ gridX, gridY, targetSceneKey, spawnGridX, spawnGridY });
+  }
+
   // 今押されている方向キーのうち、最初に見つかった1つを返す（グリッド移動では同時押し＝斜め移動を許可しない）
   private getPressedDirection(): Direction | null {
     if (this.cursors.left.isDown || this.wasd.left.isDown) return "left";
@@ -224,7 +210,6 @@ export class MainScene extends Phaser.Scene {
 
   // 毎フレーム（通常1秒60回）呼ばれ続ける。「今の状態」を毎回更新する処理。
   update(_time: number, _delta: number): void {
-    // 移動中（Tweenが完了していない）は新しい移動を開始しない
     if (!this.isMoving) {
       const direction = this.getPressedDirection();
       if (direction) {
@@ -233,13 +218,12 @@ export class MainScene extends Phaser.Scene {
       }
     }
 
-    // Zキーが押された瞬間に、プレイヤーの正面1マスにある調べ対象のセリフを表示する
     if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
       this.examine();
     }
   }
 
-  // 指定方向への1マス移動を試みる。障害物があれば移動せず、向きだけ変える。
+  // 指定方向への1マス移動を試みる。障害物があれば移動せず、向きだけ変える。扉のマスに乗ったら部屋を切り替える。
   private tryMove(direction: Direction): void {
     const { dx, dy } = DIRECTION_VECTORS[direction];
     const targetGridX = this.playerGridX + dx;
@@ -253,7 +237,6 @@ export class MainScene extends Phaser.Scene {
     this.playerGridX = targetGridX;
     this.playerGridY = targetGridY;
 
-    // Tweenで見た目の座標を滑らかに移動させる。完了したらisMovingを戻し、次の入力を受け付ける。
     this.tweens.add({
       targets: this.player,
       x: this.gridToPx(targetGridX),
@@ -261,8 +244,23 @@ export class MainScene extends Phaser.Scene {
       duration: MOVE_DURATION_MS,
       onComplete: () => {
         this.isMoving = false;
+        this.checkDoor(targetGridX, targetGridY);
       },
     });
+  }
+
+  // 移動先が扉のマスなら、Phaser.Scene.start()で別の部屋のシーンへ遷移する。
+  // 第2引数のオブジェクトは遷移先シーンのcreate()に渡され、出現位置として使われる。
+  private checkDoor(gridX: number, gridY: number): void {
+    const door = this.doors.find(
+      (d) => d.gridX === gridX && d.gridY === gridY,
+    );
+    if (door) {
+      this.scene.start(door.targetSceneKey, {
+        spawnGridX: door.spawnGridX,
+        spawnGridY: door.spawnGridY,
+      });
+    }
   }
 
   // プレイヤーが向いている方向の正面1マスを調べる

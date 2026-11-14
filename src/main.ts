@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { MainScene } from "./scenes/MainScene";
+import { MiraisRoomScene } from "./scenes/MiraisRoomScene";
+import { SharedSpaceScene } from "./scenes/SharedSpaceScene";
 
 // index.html → main.ts → Phaserの描画
 const config: Phaser.Types.Core.GameConfig = {
@@ -9,7 +10,8 @@ const config: Phaser.Types.Core.GameConfig = {
   height: 600,
   backgroundColor: "#2323aa",
   pixelArt: true,
-  scene: [MainScene],
+  // 配列の先頭のシーンが最初に起動する。ミライの個室から始まる。
+  scene: [MiraisRoomScene, SharedSpaceScene],
 };
 
 new Phaser.Game(config);
