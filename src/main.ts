@@ -9,6 +9,12 @@ const config: Phaser.Types.Core.GameConfig = {
   height: 600,
   backgroundColor: "#2323aa",
   pixelArt: true,
+  physics: {
+    default: "arcade",
+    arcade: {
+      gravity: { x: 0, y: 0 },
+    },
+  },
   scene: [MainScene],
 };
 
