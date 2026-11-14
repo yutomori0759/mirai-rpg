@@ -1,0 +1,81 @@
+import { RoomScene } from "./RoomScene";
+import {
+  DEV_ROOM,
+  SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM,
+} from "./roomLayouts";
+
+/**
+ * 開発室：day1.mdの「開発室」に相当する部屋。サエとユウジの作業場所。
+ * 左の扉で北廊下へつながる。
+ */
+export class DevRoomScene extends RoomScene {
+  constructor() {
+    super("DevRoomScene");
+  }
+
+  preload(): void {
+    this.load.image("mirai", "assets/placeholder/mirai.png");
+    this.load.image("wall", "assets/placeholder/wall.png");
+    this.load.image("tool", "assets/placeholder/tool.png");
+    this.load.image("door", "assets/placeholder/door.png");
+  }
+
+  protected buildRoom(): void {
+    this.add.text(
+      16,
+      16,
+      "矢印キー/WASDで移動　Zで調べる　Xでセーブ（開発室）",
+      { fontSize: "16px", color: "#ffffff" },
+    );
+
+    const { x: gx, y: gy, widthInTiles, heightInTiles } = DEV_ROOM;
+
+    this.add.rectangle(
+      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
+      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
+      widthInTiles * 32,
+      heightInTiles * 32,
+      0x3a3330,
+    );
+
+    const doorToNorthCorridorGridX = gx; // 左の壁
+    const doorToNorthCorridorGridY = gy + Math.floor(heightInTiles / 2);
+
+    for (let i = 0; i < widthInTiles; i++) {
+      this.addWallTile(gx + i, gy);
+      this.addWallTile(gx + i, gy + heightInTiles - 1);
+    }
+    for (let i = 0; i < heightInTiles; i++) {
+      if (gy + i !== doorToNorthCorridorGridY) {
+        this.addWallTile(gx, gy + i);
+      }
+      this.addWallTile(gx + widthInTiles - 1, gy + i);
+    }
+
+    // 調べられる物：工具・試作部品（day1.mdの開発室から引用）
+    this.addExaminable(
+      gx + widthInTiles - 3,
+      gy + heightInTiles - 3,
+      "tool",
+      "工具箱",
+      "工具がぴしっと並んでる。ユウジさんらしい",
+    );
+
+    // 扉：左の壁から「北廊下」へ
+    this.addDoor(
+      doorToNorthCorridorGridX,
+      doorToNorthCorridorGridY,
+      "door",
+      "NorthCorridorScene",
+      SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridX,
+      SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridY,
+    );
+
+    this.setPlayerStart(
+      gx + Math.floor(widthInTiles / 2),
+      gy + Math.floor(heightInTiles / 2),
+    );
+    this.player = this.add.sprite(0, 0, "mirai");
+    this.player.setDisplaySize(32, 32);
+  }
+}

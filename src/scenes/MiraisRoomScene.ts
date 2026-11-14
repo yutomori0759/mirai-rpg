@@ -1,9 +1,12 @@
 import { RoomScene } from "./RoomScene";
-import { MIRAIS_ROOM, SPAWN_IN_SHARED_SPACE } from "./roomLayouts";
+import {
+  MIRAIS_ROOM,
+  SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM,
+} from "./roomLayouts";
 
 /**
  * ミライの個室：day1.mdの「ミライの個室」に相当する部屋。
- * 鏡、集合写真を置く。起床地点、かつ共有スペースへの入り口になる。
+ * 鏡、集合写真を置く。起床地点。右の扉で南廊下へつながる。
  */
 export class MiraisRoomScene extends RoomScene {
   constructor() {
@@ -37,44 +40,43 @@ export class MiraisRoomScene extends RoomScene {
       0x2a2a40,
     );
 
-    // 扉の位置（上の壁の中央）を先に決め、壁を置くときにそのマスだけ避ける
-    const doorGridX = gx + Math.floor(widthInTiles / 2);
-    const doorGridY = gy;
+    const doorToSouthCorridorGridX = gx + widthInTiles - 1; // 右の壁
+    const doorToSouthCorridorGridY = gy + Math.floor(heightInTiles / 2);
 
     // 壁：床の外周のマスに置く（扉のマスは壁にしない）
     for (let i = 0; i < widthInTiles; i++) {
-      if (gx + i !== doorGridX) {
-        this.addWallTile(gx + i, gy);
-      }
+      this.addWallTile(gx + i, gy);
       this.addWallTile(gx + i, gy + heightInTiles - 1);
     }
     for (let i = 0; i < heightInTiles; i++) {
       this.addWallTile(gx, gy + i);
-      this.addWallTile(gx + widthInTiles - 1, gy + i);
+      if (gy + i !== doorToSouthCorridorGridY) {
+        this.addWallTile(gx + widthInTiles - 1, gy + i);
+      }
     }
 
     // 調べられる物：鏡と集合写真（day1.mdのミライの個室から引用）
     this.addExaminable(gx + 2, gy + 2, "mirror", "鏡", "よし、今日もかわいい！");
     this.addExaminable(
-      gx + widthInTiles - 3,
-      gy + 2,
+      gx + 2,
+      gy + heightInTiles - 3,
       "photo",
       "集合写真",
       "みんなで撮った写真だ！ ヒカリ、また変な顔してる。ふふっ",
     );
 
-    // 扉：上の壁の中央から「共有スペース」へ向かう
+    // 扉：右の壁から「南廊下」へ
     this.addDoor(
-      doorGridX,
-      doorGridY,
+      doorToSouthCorridorGridX,
+      doorToSouthCorridorGridY,
       "door",
-      "SharedSpaceScene",
-      SPAWN_IN_SHARED_SPACE.gridX,
-      SPAWN_IN_SHARED_SPACE.gridY,
+      "SouthCorridorScene",
+      SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM.gridX,
+      SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM.gridY,
     );
 
     // プレイヤーの初期位置（他の部屋から来ていない場合に使う＝ゲーム開始地点）
-    this.setPlayerStart(gx + Math.floor(widthInTiles / 2), gy + heightInTiles - 3);
+    this.setPlayerStart(gx + Math.floor(widthInTiles / 2), gy + Math.floor(heightInTiles / 2));
     this.player = this.add.sprite(0, 0, "mirai");
     this.player.setDisplaySize(32, 32);
   }

@@ -162,6 +162,39 @@ export abstract class RoomScene extends Phaser.Scene {
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
+  /**
+   * 十字形の廊下を作る。矩形の部屋領域のうち、中央を通る縦横の帯（通路）だけを床にし、
+   * 四隅を含むそれ以外の部分はすべて壁にする。これにより、上下左右の出入り口が
+   * 中央の交差点でしか繋がらない構造になり、1方向を塞ぐと本当に行き止まりになる。
+   *
+   * armWidthInTiles：通路の幅（マス数）。奇数にすると中央マスがちょうど交差点の中心になる。
+   */
+  protected buildCrossCorridor(
+    room: { x: number; y: number; widthInTiles: number; heightInTiles: number },
+    armWidthInTiles: number,
+  ): void {
+    const { x: gx, y: gy, widthInTiles, heightInTiles } = room;
+
+    // 縦の通路（上下に伸びる帯）のx範囲
+    const verticalArmStartX = gx + Math.floor((widthInTiles - armWidthInTiles) / 2);
+    const verticalArmEndX = verticalArmStartX + armWidthInTiles - 1;
+
+    // 横の通路（左右に伸びる帯）のy範囲
+    const horizontalArmStartY = gy + Math.floor((heightInTiles - armWidthInTiles) / 2);
+    const horizontalArmEndY = horizontalArmStartY + armWidthInTiles - 1;
+
+    for (let y = gy; y < gy + heightInTiles; y++) {
+      for (let x = gx; x < gx + widthInTiles; x++) {
+        const inVerticalArm = x >= verticalArmStartX && x <= verticalArmEndX;
+        const inHorizontalArm = y >= horizontalArmStartY && y <= horizontalArmEndY;
+        // 縦の帯、横の帯、どちらにも属さないマス（四隅）だけを壁にする
+        if (!inVerticalArm && !inHorizontalArm) {
+          this.addWallTile(x, y);
+        }
+      }
+    }
+  }
+
   // 壁以外の障害物（テーブルなど）を1マス分置くヘルパー
   protected addObstacleTile(
     gridX: number,

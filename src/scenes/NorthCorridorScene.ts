@@ -1,0 +1,112 @@
+import { RoomScene } from "./RoomScene";
+import {
+  NORTH_CORRIDOR,
+  SPAWN_IN_DEV_ROOM,
+  SPAWN_IN_NORTH_CORRIDOR_FROM_SHARED_SPACE,
+  SPAWN_IN_OLD_LAB,
+  SPAWN_IN_SHARED_SPACE_FROM_NORTH_CORRIDOR,
+  SPAWN_IN_SPACE_LAB,
+} from "./roomLayouts";
+
+// 十字の通路の幅（マス数）。中央の交差点を通らないと反対側へ行けない構造にする。
+const ARM_WIDTH = 3;
+
+/**
+ * 北廊下：共有スペースの北側にある十字形の廊下。
+ * 上＝博士の旧研究室、左＝空間研究室（ナオキ）、右＝開発室（サエ・ユウジ）、下＝共有スペース。
+ * 四隅は壁になっており、中央の交差点を通らないと反対側の腕へは行けない。
+ * day1.mdシーン8「博士の旧研究室へ向かう廊下・分岐」の舞台に相当する。
+ */
+export class NorthCorridorScene extends RoomScene {
+  constructor() {
+    super("NorthCorridorScene");
+  }
+
+  preload(): void {
+    this.load.image("mirai", "assets/placeholder/mirai.png");
+    this.load.image("wall", "assets/placeholder/wall.png");
+    this.load.image("door", "assets/placeholder/door.png");
+  }
+
+  protected buildRoom(): void {
+    this.add.text(
+      16,
+      16,
+      "矢印キー/WASDで移動　Zで調べる　Xでセーブ（北廊下）",
+      { fontSize: "16px", color: "#ffffff" },
+    );
+
+    const { x: gx, y: gy, widthInTiles, heightInTiles } = NORTH_CORRIDOR;
+
+    this.add.rectangle(
+      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
+      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
+      widthInTiles * 32,
+      heightInTiles * 32,
+      0x202020,
+    );
+
+    // 十字の中心（交差点）の座標
+    const centerX = gx + Math.floor(widthInTiles / 2);
+    const centerY = gy + Math.floor(heightInTiles / 2);
+
+    // 各腕の先端（部屋の最外周）に扉を置く
+    const doorToOldLabGridX = centerX;
+    const doorToOldLabGridY = gy; // 上端
+    const doorToSpaceLabGridX = gx; // 左端
+    const doorToSpaceLabGridY = centerY;
+    const doorToDevRoomGridX = gx + widthInTiles - 1; // 右端
+    const doorToDevRoomGridY = centerY;
+    const doorToSharedSpaceGridX = centerX;
+    const doorToSharedSpaceGridY = gy + heightInTiles - 1; // 下端
+
+    this.buildCrossCorridor(NORTH_CORRIDOR, ARM_WIDTH);
+
+    // 扉：上端から「博士の旧研究室」へ
+    this.addDoor(
+      doorToOldLabGridX,
+      doorToOldLabGridY,
+      "door",
+      "OldLabScene",
+      SPAWN_IN_OLD_LAB.gridX,
+      SPAWN_IN_OLD_LAB.gridY,
+    );
+
+    // 扉：左端から「空間研究室」へ
+    this.addDoor(
+      doorToSpaceLabGridX,
+      doorToSpaceLabGridY,
+      "door",
+      "SpaceLabScene",
+      SPAWN_IN_SPACE_LAB.gridX,
+      SPAWN_IN_SPACE_LAB.gridY,
+    );
+
+    // 扉：右端から「開発室」へ
+    this.addDoor(
+      doorToDevRoomGridX,
+      doorToDevRoomGridY,
+      "door",
+      "DevRoomScene",
+      SPAWN_IN_DEV_ROOM.gridX,
+      SPAWN_IN_DEV_ROOM.gridY,
+    );
+
+    // 扉：下端から「共有スペース」へ
+    this.addDoor(
+      doorToSharedSpaceGridX,
+      doorToSharedSpaceGridY,
+      "door",
+      "SharedSpaceScene",
+      SPAWN_IN_SHARED_SPACE_FROM_NORTH_CORRIDOR.gridX,
+      SPAWN_IN_SHARED_SPACE_FROM_NORTH_CORRIDOR.gridY,
+    );
+
+    this.setPlayerStart(
+      SPAWN_IN_NORTH_CORRIDOR_FROM_SHARED_SPACE.gridX,
+      SPAWN_IN_NORTH_CORRIDOR_FROM_SHARED_SPACE.gridY,
+    );
+    this.player = this.add.sprite(0, 0, "mirai");
+    this.player.setDisplaySize(32, 32);
+  }
+}

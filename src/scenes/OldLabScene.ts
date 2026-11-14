@@ -1,0 +1,81 @@
+import { RoomScene } from "./RoomScene";
+import {
+  OLD_LAB,
+  SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB,
+} from "./roomLayouts";
+
+/**
+ * 博士の旧研究室：day1.mdの「博士の旧研究室／タダユキの作業場所」に相当する部屋。
+ * 北廊下から1本道でつながる最奥の部屋。下の扉のみ。
+ */
+export class OldLabScene extends RoomScene {
+  constructor() {
+    super("OldLabScene");
+  }
+
+  preload(): void {
+    this.load.image("mirai", "assets/placeholder/mirai.png");
+    this.load.image("wall", "assets/placeholder/wall.png");
+    this.load.image("document", "assets/placeholder/document.png");
+    this.load.image("door", "assets/placeholder/door.png");
+  }
+
+  protected buildRoom(): void {
+    this.add.text(
+      16,
+      16,
+      "矢印キー/WASDで移動　Zで調べる　Xでセーブ（博士の旧研究室）",
+      { fontSize: "16px", color: "#ffffff" },
+    );
+
+    const { x: gx, y: gy, widthInTiles, heightInTiles } = OLD_LAB;
+
+    this.add.rectangle(
+      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
+      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
+      widthInTiles * 32,
+      heightInTiles * 32,
+      0x2a2515,
+    );
+
+    const doorToNorthCorridorGridX = gx + Math.floor(widthInTiles / 2);
+    const doorToNorthCorridorGridY = gy + heightInTiles - 1; // 下の壁
+
+    for (let i = 0; i < widthInTiles; i++) {
+      this.addWallTile(gx + i, gy);
+      if (gx + i !== doorToNorthCorridorGridX) {
+        this.addWallTile(gx + i, gy + heightInTiles - 1);
+      }
+    }
+    for (let i = 0; i < heightInTiles; i++) {
+      this.addWallTile(gx, gy + i);
+      this.addWallTile(gx + widthInTiles - 1, gy + i);
+    }
+
+    // 調べられる物：博士の散らかった研究資料（docs/story.md, docs/world.mdの博士の研究室の記述から）
+    this.addExaminable(
+      gx + Math.floor(widthInTiles / 2),
+      gy + 2,
+      "document",
+      "博士の資料",
+      "まだ読み解けていない記録が山ほどあるんだって……",
+    );
+
+    // 扉：下の壁から「北廊下」へ戻る
+    this.addDoor(
+      doorToNorthCorridorGridX,
+      doorToNorthCorridorGridY,
+      "door",
+      "NorthCorridorScene",
+      SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB.gridX,
+      SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB.gridY,
+    );
+
+    this.setPlayerStart(
+      gx + Math.floor(widthInTiles / 2),
+      gy + Math.floor(heightInTiles / 2),
+    );
+    this.player = this.add.sprite(0, 0, "mirai");
+    this.player.setDisplaySize(32, 32);
+  }
+}
