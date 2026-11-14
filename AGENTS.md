@@ -31,3 +31,8 @@ update(_time: number, delta: number): void {
   // ...
 }
 ```
+
+## コミット
+
+- 作業後に勝手にコミット・pushしない。コミットは指示があったときだけ行う。
+- 指示がない間は変更を作業ツリーに残し、`git diff` / `git status` で差分を確認できる状態にする。
