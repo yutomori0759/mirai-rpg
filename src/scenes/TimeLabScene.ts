@@ -17,6 +17,8 @@ export class TimeLabScene extends RoomScene {
     this.load.image("mirai", "assets/placeholder/mirai.png");
     this.load.image("wall", "assets/placeholder/wall.png");
     this.load.image("scanner", "assets/placeholder/scanner.png");
+    this.load.image("checklist", "assets/placeholder/checklist.png");
+    this.load.image("hikaris_desk", "assets/placeholder/hikaris_desk.png");
     this.load.image("door", "assets/placeholder/door.png");
   }
 
@@ -52,13 +54,27 @@ export class TimeLabScene extends RoomScene {
       this.addWallTile(gx + widthInTiles - 1, gy + i);
     }
 
-    // 調べられる物：歪曲波の計測器（day1.mdの時間研究室から引用）
+    // 調べられる物：計測器・実験チェック表・ヒカリの机（day1.mdの時間研究室から引用）
     this.addExaminable(
       gx + widthInTiles - 3,
       gy + 2,
       "scanner",
       "計測器",
       "いつも数字が動かないのに、今日は動いてる……！",
+    );
+    this.addExaminable(
+      gx + 2,
+      gy + 2,
+      "checklist",
+      "実験チェック表",
+      "同じ項目がずらーっと並んでる。毎日やってるもんね",
+    );
+    this.addExaminable(
+      gx + widthInTiles - 3,
+      gy + heightInTiles - 3,
+      "hikaris_desk",
+      "ヒカリの机",
+      "書類の隣にお菓子がある……ヒカリらしいなあ",
     );
 
     // 扉：左の壁から「南廊下」へ

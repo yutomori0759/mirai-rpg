@@ -25,6 +25,8 @@ export class NorthCorridorScene extends RoomScene {
   preload(): void {
     this.load.image("mirai", "assets/placeholder/mirai.png");
     this.load.image("wall", "assets/placeholder/wall.png");
+    this.load.image("lamp", "assets/placeholder/lamp.png");
+    this.load.image("notice", "assets/placeholder/notice.png");
     this.load.image("door", "assets/placeholder/door.png");
   }
 
@@ -61,6 +63,22 @@ export class NorthCorridorScene extends RoomScene {
     const doorToSharedSpaceGridY = gy + heightInTiles - 1; // 下端
 
     this.buildCrossCorridor(NORTH_CORRIDOR, ARM_WIDTH);
+
+    // 調べられる物：非常灯（博士の旧研究室側の腕）、空間研究室の扉の掲示（day1.mdの廊下から引用）
+    this.addExaminable(
+      centerX,
+      gy + 1,
+      "lamp",
+      "非常灯",
+      "ちゃんと点いてる。……ちょっと安心",
+    );
+    this.addExaminable(
+      gx + 1,
+      centerY,
+      "notice",
+      "空間研究室の扉の掲示",
+      "『本日：空間研究室・実験中につき立入禁止』……ナオキ、今日も実験中なんだ",
+    );
 
     // 扉：上端から「博士の旧研究室」へ
     this.addDoor(

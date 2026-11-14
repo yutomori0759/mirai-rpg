@@ -17,6 +17,8 @@ export class DevRoomScene extends RoomScene {
     this.load.image("mirai", "assets/placeholder/mirai.png");
     this.load.image("wall", "assets/placeholder/wall.png");
     this.load.image("tool", "assets/placeholder/tool.png");
+    this.load.image("prototype", "assets/placeholder/prototype.png");
+    this.load.image("memo", "assets/placeholder/memo.png");
     this.load.image("door", "assets/placeholder/door.png");
   }
 
@@ -52,13 +54,27 @@ export class DevRoomScene extends RoomScene {
       this.addWallTile(gx + widthInTiles - 1, gy + i);
     }
 
-    // 調べられる物：工具・試作部品（day1.mdの開発室から引用）
+    // 調べられる物：工具箱・試作品・サエの作業メモ（day1.mdの開発室から引用）
     this.addExaminable(
       gx + widthInTiles - 3,
       gy + heightInTiles - 3,
       "tool",
       "工具箱",
       "工具がぴしっと並んでる。ユウジさんらしい",
+    );
+    this.addExaminable(
+      gx + widthInTiles - 3,
+      gy + 2,
+      "prototype",
+      "試作品",
+      "これ、何に使うんだろ？",
+    );
+    this.addExaminable(
+      gx + 2,
+      gy + heightInTiles - 3,
+      "memo",
+      "サエの作業メモ",
+      "『使いやすさも性能のうち』……サエさんの字だ",
     );
 
     // 扉：左の壁から「北廊下」へ

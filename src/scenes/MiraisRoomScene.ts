@@ -18,6 +18,8 @@ export class MiraisRoomScene extends RoomScene {
     this.load.image("wall", "assets/placeholder/wall.png");
     this.load.image("mirror", "assets/placeholder/mirror.png");
     this.load.image("photo", "assets/placeholder/photo.png");
+    this.load.image("charger", "assets/placeholder/charger.png");
+    this.load.image("trinket", "assets/placeholder/trinket.png");
     this.load.image("door", "assets/placeholder/door.png");
   }
 
@@ -55,7 +57,7 @@ export class MiraisRoomScene extends RoomScene {
       }
     }
 
-    // 調べられる物：鏡と集合写真（day1.mdのミライの個室から引用）
+    // 調べられる物：鏡・集合写真・充電設備・机の上の小物（day1.mdのミライの個室から引用）
     this.addExaminable(gx + 2, gy + 2, "mirror", "鏡", "よし、今日もかわいい！");
     this.addExaminable(
       gx + 2,
@@ -63,6 +65,20 @@ export class MiraisRoomScene extends RoomScene {
       "photo",
       "集合写真",
       "みんなで撮った写真だ！ ヒカリ、また変な顔してる。ふふっ",
+    );
+    this.addExaminable(
+      gx + widthInTiles - 3,
+      gy + 2,
+      "charger",
+      "充電設備",
+      "今日も満タン！ これで一日元気に動けるね",
+    );
+    this.addExaminable(
+      gx + widthInTiles - 3,
+      gy + heightInTiles - 3,
+      "trinket",
+      "机の上の小物",
+      "これ、ヒカリにもらったんだ。かわいいでしょ",
     );
 
     // 扉：右の壁から「南廊下」へ
