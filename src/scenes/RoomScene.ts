@@ -1,4 +1,10 @@
 import Phaser from "phaser";
+import {
+  addDistortionWave,
+  getDistortionWave,
+  MOVE_INCREMENT,
+  SAVE_INCREMENT,
+} from "../systems/distortionWave";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
 export const TILE_SIZE_PX = 32;
@@ -70,8 +76,14 @@ export abstract class RoomScene extends Phaser.Scene {
   // Zキーで調べる操作をするためのキー
   private interactKey!: Phaser.Input.Keyboard.Key;
 
+  // Xキーでセーブ（仮実装）をするためのキー（Sは移動のwasd.downと衝突するため避ける）
+  private saveKey!: Phaser.Input.Keyboard.Key;
+
   // セリフ・説明文を表示するテキスト（最初は空で非表示）
   private dialogueText!: Phaser.GameObjects.Text;
+
+  // 歪曲波の蓄積量を表示するテキスト
+  private distortionWaveText!: Phaser.GameObjects.Text;
 
   // シーン開始時に1回だけ呼ばれる。サブクラスのbuildRoom()で部屋のレイアウトを作り、
   // 残りの共通セットアップ（キー入力・UI）はここで行う。
@@ -96,12 +108,20 @@ export abstract class RoomScene extends Phaser.Scene {
     this.interactKey = this.input.keyboard!.addKey(
       Phaser.Input.Keyboard.KeyCodes.Z,
     );
+    this.saveKey = this.input.keyboard!.addKey(
+      Phaser.Input.Keyboard.KeyCodes.X,
+    );
     this.dialogueText = this.add.text(16, 560, "", {
       fontSize: "16px",
       color: "#ffffff",
       backgroundColor: "#000000",
       padding: { x: 8, y: 4 },
     });
+    this.distortionWaveText = this.add.text(16, 40, "", {
+      fontSize: "16px",
+      color: "#ff6666",
+    });
+    this.updateDistortionWaveText();
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = {
@@ -221,6 +241,25 @@ export abstract class RoomScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
       this.examine();
     }
+
+    if (Phaser.Input.Keyboard.JustDown(this.saveKey)) {
+      this.save();
+    }
+  }
+
+  // 歪曲波の蓄積量の表示を、registryに保存されている現在値で更新する
+  private updateDistortionWaveText(): void {
+    this.distortionWaveText.setText(
+      `歪曲波: ${getDistortionWave(this)}`,
+    );
+  }
+
+  // セーブ（仮実装）。実際のセーブデータ保存はまだ行わず、歪曲波の蓄積のみ反映する。
+  // mechanics.mdの「セーブ／ロードは不可逆な負荷」という設計案の数値だけを仮に動かす。
+  private save(): void {
+    addDistortionWave(this, SAVE_INCREMENT);
+    this.updateDistortionWaveText();
+    this.dialogueText.setText("（セーブした）");
   }
 
   // 指定方向への1マス移動を試みる。障害物があれば移動せず、向きだけ変える。扉のマスに乗ったら部屋を切り替える。
@@ -236,6 +275,9 @@ export abstract class RoomScene extends Phaser.Scene {
     this.isMoving = true;
     this.playerGridX = targetGridX;
     this.playerGridY = targetGridY;
+
+    addDistortionWave(this, MOVE_INCREMENT);
+    this.updateDistortionWaveText();
 
     this.tweens.add({
       targets: this.player,

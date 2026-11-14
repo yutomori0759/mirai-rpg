@@ -19,10 +19,12 @@ export class MiraisRoomScene extends RoomScene {
   }
 
   protected buildRoom(): void {
-    this.add.text(16, 16, "矢印キー または WASD で移動（ミライの個室）", {
-      fontSize: "16px",
-      color: "#ffffff",
-    });
+    this.add.text(
+      16,
+      16,
+      "矢印キー/WASDで移動　Zで調べる　Xでセーブ（ミライの個室）",
+      { fontSize: "16px", color: "#ffffff" },
+    );
 
     const { x: gx, y: gy, widthInTiles, heightInTiles } = MIRAIS_ROOM;
 

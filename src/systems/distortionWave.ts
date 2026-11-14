@@ -1,0 +1,29 @@
+import Phaser from "phaser";
+
+// ゲーム全体のデータストア(registry)でこの値を管理するためのキー
+const REGISTRY_KEY = "distortionWave";
+
+// 歪曲波の蓄積が一定量に達するたびに敵が増える、という仮の閾値（docs/enemies.md想定の仮実装用）
+export const CRITICAL_THRESHOLD = 100;
+
+// 移動1回あたりの歪曲波の増加量（docs/mechanics.md「移動・操作で増える」の仮実装）
+export const MOVE_INCREMENT = 1;
+
+// セーブ1回あたりの歪曲波の増加量（docs/mechanics.md「セーブ／ロードは不可逆な負荷」の仮実装）
+export const SAVE_INCREMENT = 15;
+
+/**
+ * 歪曲波の蓄積値は、どの部屋（シーン）にいても共通で1つだけ存在する値。
+ * 各シーンのインスタンス変数ではなく、Phaserがゲーム全体に対して1つ持つ
+ * `this.registry`（Phaser.Data.DataManager）にキーを決めて保存することで、
+ * 部屋を移動してシーンが切り替わっても値が引き継がれる。
+ */
+export function getDistortionWave(scene: Phaser.Scene): number {
+  return scene.registry.get(REGISTRY_KEY) ?? 0;
+}
+
+export function addDistortionWave(scene: Phaser.Scene, amount: number): number {
+  const next = getDistortionWave(scene) + amount;
+  scene.registry.set(REGISTRY_KEY, next);
+  return next;
+}

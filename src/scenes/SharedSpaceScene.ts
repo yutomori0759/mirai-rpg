@@ -20,10 +20,12 @@ export class SharedSpaceScene extends RoomScene {
   }
 
   protected buildRoom(): void {
-    this.add.text(16, 16, "矢印キー または WASD で移動（共有スペース）", {
-      fontSize: "16px",
-      color: "#ffffff",
-    });
+    this.add.text(
+      16,
+      16,
+      "矢印キー/WASDで移動　Zで調べる　Xでセーブ（共有スペース）",
+      { fontSize: "16px", color: "#ffffff" },
+    );
 
     const { x: gx, y: gy, widthInTiles, heightInTiles } = SHARED_SPACE;
 
