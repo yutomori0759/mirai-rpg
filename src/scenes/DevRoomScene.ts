@@ -64,7 +64,10 @@ export class DevRoomScene extends RoomScene {
       gy + heightInTiles - 3,
       "tool",
       "工具箱",
-      "工具がぴしっと並んでる。ユウジさんらしい",
+      [
+        "工具がぴしっと並んでる。ユウジさんらしい",
+        "どれも使い込まれてる感じがする",
+      ],
     );
     // 右上を削ったため、試作品は少し中央寄りに置く
     this.addExaminable(
@@ -72,14 +75,20 @@ export class DevRoomScene extends RoomScene {
       gy + 3,
       "prototype",
       "試作品",
-      "これ、何に使うんだろ？",
+      [
+        "これ、何に使うんだろ？",
+        "……やっぱり分からない",
+      ],
     );
     this.addExaminable(
       gx + 2,
       gy + heightInTiles - 3,
       "memo",
       "サエの作業メモ",
-      "『使いやすさも性能のうち』……サエさんの字だ",
+      [
+        "『使いやすさも性能のうち』……サエさんの字だ",
+        "字がきれいで、読みやすいメモ",
+      ],
     );
 
     // 追加の調べられる物：作業台・予備の工具箱・金属ロッカー（家具充実）
@@ -88,21 +97,30 @@ export class DevRoomScene extends RoomScene {
       gy + 2,
       "workbench_tools",
       "作業台",
-      "いろんな工具が広げたまま置いてある。ユウジさんが使ったあとかな",
+      [
+        "いろんな工具が広げたまま置いてある。ユウジさんが使ったあとかな",
+        "まだ片付けてないみたい",
+      ],
     );
     this.addExaminable(
       gx + Math.floor(widthInTiles / 2),
       gy + heightInTiles - 3,
       "toolboxes",
       "予備の工具箱",
-      "いくつも並んでる。全部中身が違うのかな",
+      [
+        "いくつも並んでる。全部中身が違うのかな",
+        "重そうだから、持ち上げるのはやめておこう",
+      ],
     );
     this.addExaminable(
       gx + Math.floor(widthInTiles / 2),
       gy + 2,
       "locker",
       "金属ロッカー",
-      "鍵がかかってる。中身は分からない",
+      [
+        "鍵がかかってる。中身は分からない",
+        "やっぱり開かない",
+      ],
       48,
     );
 

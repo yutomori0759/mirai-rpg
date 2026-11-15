@@ -62,7 +62,10 @@ export class OldLabScene extends RoomScene {
       gy + 2,
       "document",
       "博士の資料",
-      "まだ読み解けていない記録が山ほどあるんだって……",
+      [
+        "まだ読み解けていない記録が山ほどあるんだって……",
+        "字が独特で、タダユキさんじゃないと読めないかも",
+      ],
     );
 
     // 追加の調べられる物：古い本棚・使い込まれたソファ・鍵のかかった棚（家具充実）
@@ -71,7 +74,10 @@ export class OldLabScene extends RoomScene {
       gy + heightInTiles - 3,
       "bookshelf",
       "古い本棚",
-      "博士の蔵書がぎっしり。ところどころ順番がばらばら",
+      [
+        "博士の蔵書がぎっしり。ところどころ順番がばらばら",
+        "同じ本が何冊も並んでるところがある",
+      ],
       52,
     );
     this.addExaminable(
@@ -79,7 +85,10 @@ export class OldLabScene extends RoomScene {
       gy + heightInTiles - 3,
       "sofa",
       "使い込まれたソファ",
-      "博士がよく座っていたのかな。少しへこんでる",
+      [
+        "博士がよく座っていたのかな。少しへこんでる",
+        "座ると、ふかふかで気持ちいい",
+      ],
     );
     // 右上を削ったため、鍵のかかった棚は少し中央寄りに置く
     this.addExaminable(
@@ -87,7 +96,10 @@ export class OldLabScene extends RoomScene {
       gy + 3,
       "chest_orange",
       "鍵のかかった棚",
-      "引き出しが固くて開かない……",
+      [
+        "引き出しが固くて開かない……",
+        "やっぱり開かない。鍵が必要みたい",
+      ],
     );
 
     // 扉：下の壁から「北廊下」へ戻る

@@ -62,27 +62,40 @@ export class MiraisRoomScene extends RoomScene {
 
     // 調べられる物：鏡・集合写真・充電設備・机の上の小物（day1.mdのミライの個室から引用）
     // 左上を削ったため、鏡は少し中央寄りに置く
-    this.addExaminable(gx + 4, gy + 3, "mirror", "鏡", "よし、今日もかわいい！");
+    // day1.mdの「もう一度調べる」セリフをそのまま2回目に割り当てている
+    this.addExaminable(gx + 4, gy + 3, "mirror", "鏡", [
+      "よし、今日もかわいい！",
+      "……うん。何回見てもかわいい！",
+    ]);
     this.addExaminable(
       gx + 2,
       gy + heightInTiles - 3,
       "photo",
       "集合写真",
-      "みんなで撮った写真だ！ ヒカリ、また変な顔してる。ふふっ",
+      [
+        "みんなで撮った写真だ！ ヒカリ、また変な顔してる。ふふっ",
+        "……この日、すごく楽しかったな",
+      ],
     );
     this.addExaminable(
       gx + widthInTiles - 3,
       gy + 2,
       "charger",
       "充電設備",
-      "今日も満タン！ これで一日元気に動けるね",
+      [
+        "今日も満タン！ これで一日元気に動けるね",
+        "充電中はちょっとだけ眠くなる",
+      ],
     );
     this.addExaminable(
       gx + widthInTiles - 3,
       gy + heightInTiles - 3,
       "trinket",
       "机の上の小物",
-      "これ、ヒカリにもらったんだ。かわいいでしょ",
+      [
+        "これ、ヒカリにもらったんだ。かわいいでしょ",
+        "大事にしてるんだ、これ",
+      ],
     );
 
     // 追加の調べられる物：スタンドランプ・飾られた写真（家具充実）

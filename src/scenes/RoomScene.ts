@@ -31,22 +31,28 @@ const CAMERA_ZOOM = 1.8;
 const MOVE_DURATION_MS = 150;
 
 // 調べられる物：マス座標と、調べたときに表示するセリフを持つ（調べる物は単発のメッセージのみ）
+// messagesは「1回目に調べたときのセリフ、2回目に調べたときのセリフ、……」の配列。
+// 配列の要素数より多く調べた場合は、配列の最後のセリフを繰り返す（新しい話がもう無いことを
+// プレイヤーに伝える演出）。visitCountは、これまでに調べた回数（表示後にインクリメントする）。
 type Examinable = {
   sprite: Phaser.GameObjects.Sprite;
   gridX: number;
   gridY: number;
-  message: string;
+  messages: string[];
+  visitCount: number;
 };
 
 // NPC：調べられる物と似た構造だが、「人物に話しかける」という別の概念として型を分けている。
-// 会話は複数行（DialogueLine[]）を持ち、話しかけるたびに1行ずつ進む。
-// unlocksTopicは、この会話を最後まで読み終えたときに解放される知識フラグ（任意）。
+// lineSetsは「1回目に話しかけたときの会話（複数行）、2回目に話しかけたときの会話、……」の配列。
+// 要素数より多く話しかけた場合は、配列の最後の会話を繰り返す（Examinableのmessagesと同じ考え方）。
+// unlocksTopicは、1回目の会話（lineSets[0]）を最後まで読み終えたときに解放される知識フラグ（任意）。
 type Npc = {
   sprite: Phaser.GameObjects.Sprite;
   gridX: number;
   gridY: number;
   name: string;
-  lines: DialogueLine[];
+  lineSets: DialogueLine[][];
+  visitCount: number;
   unlocksTopic?: KnowledgeTopic;
 };
 
@@ -685,12 +691,16 @@ export abstract class RoomScene extends Phaser.Scene {
   // 調べられる物を1マスに配置するヘルパー。障害物として登録しないので、重ならない位置に置くか別途調整する。
   // displayHeightPxを指定すると、1マス(32px)より高い家具を、横幅はマスに収めたまま縦に伸ばして表示できる
   // （本棚・ロッカーなど縦長の素材をそのままの比率に近い見た目にするため）。足元をマスの下端に合わせる。
+  //
+  // messagesは1文（string）でも、訪問回数ごとに変わる複数文（string[]）でも渡せる。
+  // 配列の場合、1回目はmessages[0]、2回目はmessages[1]……と進み、配列の末尾まで来たら
+  // 以降は最後の文を繰り返す（「もう新しい話は無い」とプレイヤーに伝える演出）。
   protected addExaminable(
     gridX: number,
     gridY: number,
     textureKey: string,
     label: string,
-    message: string,
+    messages: string | string[],
     displayHeightPx: number = TILE_SIZE_PX,
   ): void {
     const sprite = this.add.sprite(
@@ -713,20 +723,29 @@ export abstract class RoomScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
     this.registerWorldGameObject(labelText);
-    this.examinables.push({ sprite, gridX, gridY, message });
+    this.examinables.push({
+      sprite,
+      gridX,
+      gridY,
+      messages: Array.isArray(messages) ? messages : [messages],
+      visitCount: 0,
+    });
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
   // NPCを1マスに配置するヘルパー。調べ対象と同じく、通れない障害物として登録する。
-  // linesは会話の全行（DialogueLine[]）。話しかけるたびに1行ずつ進める。
   // 見た目は縦長（CHARACTER_DISPLAY_HEIGHT_PX）にし、原点を足元に合わせてマスの下端に立たせる。
-  // unlocksTopicを指定すると、この会話を最後まで読み終えたときにメニューの「記憶」の該当項目が解放される。
+  // unlocksTopicを指定すると、1回目の会話を最後まで読み終えたときにメニューの「記憶」の該当項目が解放される。
+  //
+  // linesは1回分の会話（DialogueLine[]）でも、話しかける回数ごとに変わる複数回分の会話
+  // （DialogueLine[][]）でも渡せる。考え方はaddExaminable()のmessagesと同じ：配列の末尾まで
+  // 来たら、以降は最後の会話セットを繰り返す。
   protected addNpc(
     gridX: number,
     gridY: number,
     textureKey: string,
     name: string,
-    lines: DialogueLine[],
+    lines: DialogueLine[] | DialogueLine[][],
     unlocksTopic?: KnowledgeTopic,
   ): void {
     const sprite = this.add.sprite(
@@ -744,7 +763,11 @@ export abstract class RoomScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.registerWorldGameObject(nameText);
-    this.npcs.push({ sprite, gridX, gridY, name, lines, unlocksTopic });
+    const lineSets: DialogueLine[][] =
+      lines.length > 0 && Array.isArray(lines[0])
+        ? (lines as DialogueLine[][])
+        : [lines as DialogueLine[]];
+    this.npcs.push({ sprite, gridX, gridY, name, lineSets, visitCount: 0, unlocksTopic });
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
@@ -789,6 +812,15 @@ export abstract class RoomScene extends Phaser.Scene {
       return;
     }
 
+    // 会話中（調べる物・NPCのセリフ表示中）は、移動とセーブを止め、
+    // 「次の行へ進める」操作だけを受け付ける。会話を読んでいる間にキャラが動いてしまうのを防ぐ。
+    if (this.activeDialogue) {
+      if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
+        this.advanceDialogue();
+      }
+      return;
+    }
+
     if (Phaser.Input.Keyboard.JustDown(this.menuKey)) {
       this.openMenu();
       return;
@@ -803,11 +835,7 @@ export abstract class RoomScene extends Phaser.Scene {
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-      if (this.activeDialogue) {
-        this.advanceDialogue();
-      } else {
-        this.examine();
-      }
+      this.examine();
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.saveKey)) {
@@ -915,8 +943,11 @@ export abstract class RoomScene extends Phaser.Scene {
       (n) => n.gridX === targetGridX && n.gridY === targetGridY,
     );
     if (npc) {
-      this.activeDialogue = new DialogueSession(npc.lines);
+      // 配列の末尾まで来たら、以降はずっと最後の会話セットを繰り返す
+      const setIndex = Math.min(npc.visitCount, npc.lineSets.length - 1);
+      this.activeDialogue = new DialogueSession(npc.lineSets[setIndex]);
       this.activeDialogueNpc = npc;
+      npc.visitCount += 1;
       this.showDialogueWindow();
       this.renderCurrentDialogueLine();
       return;
@@ -927,7 +958,10 @@ export abstract class RoomScene extends Phaser.Scene {
         examinable.gridX === targetGridX && examinable.gridY === targetGridY,
     );
     if (target) {
-      this.showSingleMessage("ミライ", "mirai", target.message);
+      // 配列の末尾まで来たら、以降はずっと最後の文を繰り返す
+      const messageIndex = Math.min(target.visitCount, target.messages.length - 1);
+      this.showSingleMessage("ミライ", "mirai", target.messages[messageIndex]);
+      target.visitCount += 1;
     }
   }
 }

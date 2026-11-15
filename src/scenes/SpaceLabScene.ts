@@ -63,7 +63,10 @@ export class SpaceLabScene extends RoomScene {
       gy + Math.floor(heightInTiles / 2),
       "device",
       "実験装置",
-      "空間制御の実験、今日もやってるんだ",
+      [
+        "空間制御の実験、今日もやってるんだ",
+        "ナオキ、今日も頑張ってるんだなあ",
+      ],
     );
 
     // 追加の調べられる物：資料戸棚・部品キャビネット・測定パネル（家具充実）
@@ -72,21 +75,30 @@ export class SpaceLabScene extends RoomScene {
       gy + 2,
       "cabinet_red",
       "資料戸棚",
-      "空間制御の実験記録がぎっしり詰まってる",
+      [
+        "空間制御の実験記録がぎっしり詰まってる",
+        "ナオキの字、意外ときれいなんだよね",
+      ],
     );
     this.addExaminable(
       gx + widthInTiles - 3,
       gy + heightInTiles - 3,
       "cabinet_gray",
       "部品キャビネット",
-      "見慣れない部品がいくつも並んでる",
+      [
+        "見慣れない部品がいくつも並んでる",
+        "触ったら壊れそうだから、見るだけにしておこう",
+      ],
     );
     this.addExaminable(
       gx + Math.floor(widthInTiles / 2),
       gy + 2,
       "panel_dark",
       "測定パネル",
-      "表示が真っ暗……今は使われていないみたい",
+      [
+        "表示が真っ暗……今は使われていないみたい",
+        "やっぱり何も映ってない",
+      ],
     );
 
     // 扉：右の壁から「北廊下」へ戻る（TODO: 実験中は施錠して入れなくする）

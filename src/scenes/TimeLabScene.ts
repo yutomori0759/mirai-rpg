@@ -63,14 +63,20 @@ export class TimeLabScene extends RoomScene {
       gy + 2,
       "scanner",
       "計測器",
-      "いつも数字が動かないのに、今日は動いてる……！",
+      [
+        "いつも数字が動かないのに、今日は動いてる……！",
+        "……うん、やっぱり動いてる。気のせいじゃなかった",
+      ],
     );
     this.addExaminable(
       gx + 2,
       gy + 2,
       "checklist",
       "実験チェック表",
-      "同じ項目がずらーっと並んでる。毎日やってるもんね",
+      [
+        "同じ項目がずらーっと並んでる。毎日やってるもんね",
+        "今日の分も、あとでちゃんと書いておかなきゃ",
+      ],
     );
     // 右下を削ったため、ヒカリの机は少し中央寄りに置く
     this.addExaminable(
@@ -78,7 +84,10 @@ export class TimeLabScene extends RoomScene {
       gy + heightInTiles - 3,
       "hikaris_desk",
       "ヒカリの机",
-      "書類の隣にお菓子がある……ヒカリらしいなあ",
+      [
+        "書類の隣にお菓子がある……ヒカリらしいなあ",
+        "このお菓子、ちょっともらいたくなる",
+      ],
     );
 
     // 追加の調べられる物：資料用の小さな棚・観葉植物（家具充実）
@@ -87,14 +96,20 @@ export class TimeLabScene extends RoomScene {
       gy + heightInTiles - 3,
       "small_shelf",
       "資料棚",
-      "小さなファイルがぎっしり並んでる",
+      [
+        "小さなファイルがぎっしり並んでる",
+        "どれも似たような見た目で、ちょっと迷子になりそう",
+      ],
     );
     this.addExaminable(
       gx + Math.floor(widthInTiles / 2),
       gy + heightInTiles - 3,
       "plant",
       "観葉植物",
-      "ヒカリが置いたのかな。研究室には珍しい",
+      [
+        "ヒカリが置いたのかな。研究室には珍しい",
+        "葉っぱがつやつやしてる。元気そう",
+      ],
       46,
     );
 
