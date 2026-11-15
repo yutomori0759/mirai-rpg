@@ -26,7 +26,7 @@ export class DevRoomScene extends RoomScene {
     this.add.text(
       16,
       16,
-      "矢印キー/WASDで移動　Zで調べる　Xでセーブ（開発室）",
+      "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（開発室）",
       { fontSize: "16px", color: "#ffffff" },
     );
 

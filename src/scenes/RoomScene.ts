@@ -3,9 +3,17 @@ import {
   addDistortionWave,
   getDistortionWave,
   MOVE_INCREMENT,
+  resetDistortionWave,
   SAVE_INCREMENT,
 } from "../systems/distortionWave";
 import { DialogueLine, DialogueSession } from "../systems/dialogue";
+import {
+  ALL_KNOWLEDGE_TOPICS,
+  isKnowledgeUnlocked,
+  KNOWLEDGE_TOPIC_LABELS,
+  KnowledgeTopic,
+  unlockKnowledge,
+} from "../systems/knowledge";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
 export const TILE_SIZE_PX = 32;
@@ -29,12 +37,14 @@ type Examinable = {
 
 // NPC：調べられる物と似た構造だが、「人物に話しかける」という別の概念として型を分けている。
 // 会話は複数行（DialogueLine[]）を持ち、話しかけるたびに1行ずつ進む。
+// unlocksTopicは、この会話を最後まで読み終えたときに解放される知識フラグ（任意）。
 type Npc = {
   sprite: Phaser.GameObjects.Sprite;
   gridX: number;
   gridY: number;
   name: string;
   lines: DialogueLine[];
+  unlocksTopic?: KnowledgeTopic;
 };
 
 // 扉：マス座標と、触れたときに遷移するシーンのキー・プレイヤーの出現位置を持つ
@@ -109,8 +119,23 @@ export abstract class RoomScene extends Phaser.Scene {
   // 今進行中の会話。会話していないときはnull。
   private activeDialogue: DialogueSession | null = null;
 
+  // 今進行中の会話の相手となっているNPC（会話終了時に知識解放の判定に使う）。NPC以外の会話（調べる物など）ではnull。
+  private activeDialogueNpc: Npc | null = null;
+
   // 歪曲波の蓄積量を表示するテキスト
   private distortionWaveText!: Phaser.GameObjects.Text;
+
+  // メニュー（画面右側のパネル）関連
+  private menuKey!: Phaser.Input.Keyboard.Key; // Enterキーでメニューを開閉する
+  private menuBackKey!: Phaser.Input.Keyboard.Key; // Escキーでメニューを閉じる/サブメニューから戻る
+  private menuUpKey!: Phaser.Input.Keyboard.Key;
+  private menuDownKey!: Phaser.Input.Keyboard.Key;
+  private menuContainer!: Phaser.GameObjects.Container;
+  private menuItemTexts: Phaser.GameObjects.Text[] = [];
+  private isMenuOpen = false;
+  // "main"：セーブ／時間を戻す／記憶／設定の一覧。"memory"：記憶のサブメニュー（職員／実験／この世界）。
+  private menuView: "main" | "memory" = "main";
+  private selectedMenuIndex = 0;
 
   // シーン開始時に1回だけ呼ばれる。サブクラスのbuildRoom()で部屋のレイアウトを作り、
   // 残りの共通セットアップ（キー入力・UI）はここで行う。
@@ -123,6 +148,10 @@ export abstract class RoomScene extends Phaser.Scene {
     this.isMoving = false;
     this.facingDirection = "down";
     this.activeDialogue = null;
+    this.activeDialogueNpc = null;
+    this.isMenuOpen = false;
+    this.menuView = "main";
+    this.selectedMenuIndex = 0;
 
     this.buildRoom();
 
@@ -140,8 +169,21 @@ export abstract class RoomScene extends Phaser.Scene {
     this.saveKey = this.input.keyboard!.addKey(
       Phaser.Input.Keyboard.KeyCodes.X,
     );
+    this.menuKey = this.input.keyboard!.addKey(
+      Phaser.Input.Keyboard.KeyCodes.ENTER,
+    );
+    this.menuBackKey = this.input.keyboard!.addKey(
+      Phaser.Input.Keyboard.KeyCodes.ESC,
+    );
+    this.menuUpKey = this.input.keyboard!.addKey(
+      Phaser.Input.Keyboard.KeyCodes.UP,
+    );
+    this.menuDownKey = this.input.keyboard!.addKey(
+      Phaser.Input.Keyboard.KeyCodes.DOWN,
+    );
 
     this.buildDialogueWindow();
+    this.buildMenu();
 
     this.distortionWaveText = this.add.text(16, 40, "", {
       fontSize: "16px",
@@ -228,6 +270,150 @@ export abstract class RoomScene extends Phaser.Scene {
     this.speakerNameText.setVisible(false);
     this.dialogueText.setVisible(false);
     this.continueIndicatorText.setVisible(false);
+  }
+
+  /**
+   * 画面右側に開く、docs/mechanics.mdの「メニューの『???』」に相当するメニューを作る。
+   * 最初は非表示にしておき、Enterキーで開閉する。
+   */
+  private buildMenu(): void {
+    const panelWidth = 260;
+    const panelX = 800 - panelWidth;
+
+    this.menuContainer = this.add.container(panelX, 0);
+    this.menuContainer.setDepth(100); // 会話ウィンドウより手前に表示する
+
+    const background = this.add
+      .rectangle(0, 0, panelWidth, 600, 0x000000, 0.9)
+      .setOrigin(0, 0)
+      .setStrokeStyle(2, 0xffffff);
+    this.menuContainer.add(background);
+
+    this.menuContainer.setVisible(false);
+  }
+
+  // メニューを開く。現在の表示内容（メイン or 記憶サブメニュー）を描画し直す。
+  private openMenu(): void {
+    this.isMenuOpen = true;
+    this.menuView = "main";
+    this.selectedMenuIndex = 0;
+    this.menuContainer.setVisible(true);
+    this.renderMenu();
+  }
+
+  // メニューを閉じる
+  private closeMenu(): void {
+    this.isMenuOpen = false;
+    this.menuContainer.setVisible(false);
+  }
+
+  // 今の menuView と selectedMenuIndex に応じて、メニューの項目テキストを作り直す。
+  // 項目数が画面によって変わる（メイン4つ／記憶サブメニュー3つ）ため、毎回全部作り直す単純な実装にしている。
+  private renderMenu(): void {
+    // 前回描画した項目テキストを一旦消す
+    this.menuItemTexts.forEach((text) => text.destroy());
+    this.menuItemTexts = [];
+
+    const labels = this.getCurrentMenuLabels();
+    const startY = 40;
+    const lineHeight = 36;
+
+    labels.forEach((label, index) => {
+      const isSelected = index === this.selectedMenuIndex;
+      const text = this.add.text(20, startY + index * lineHeight, label, {
+        fontSize: "16px",
+        color: isSelected ? "#ffff66" : "#ffffff",
+      });
+      this.menuItemTexts.push(text);
+      this.menuContainer.add(text);
+    });
+  }
+
+  // 現在のメニュー画面（main / memory）で表示すべき項目ラベルの配列を返す。
+  // サブメニュー（memory）の末尾には、Escキーを使わなくても戻れるよう「← 戻る」を項目として用意する。
+  private getCurrentMenuLabels(): string[] {
+    if (this.menuView === "memory") {
+      const topicLabels = ALL_KNOWLEDGE_TOPICS.map((topic) => {
+        const label = KNOWLEDGE_TOPIC_LABELS[topic];
+        return isKnowledgeUnlocked(this, topic) ? label : "???";
+      });
+      return [...topicLabels, "← 戻る"];
+    }
+    return ["セーブ", "時間を戻す", "記憶", "設定"];
+  }
+
+  // メニュー表示中の入力を処理する。update()から、メニューが開いている間だけ呼ばれる。
+  private handleMenuInput(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.menuBackKey)) {
+      if (this.menuView === "memory") {
+        this.menuView = "main";
+        this.selectedMenuIndex = 0;
+        this.renderMenu();
+      } else {
+        this.closeMenu();
+      }
+      return;
+    }
+
+    const labelCount = this.getCurrentMenuLabels().length;
+    if (Phaser.Input.Keyboard.JustDown(this.menuUpKey)) {
+      this.selectedMenuIndex =
+        (this.selectedMenuIndex - 1 + labelCount) % labelCount;
+      this.renderMenu();
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.menuDownKey)) {
+      this.selectedMenuIndex = (this.selectedMenuIndex + 1) % labelCount;
+      this.renderMenu();
+    }
+
+    if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
+      this.selectCurrentMenuItem();
+    }
+  }
+
+  // メニューで選択中の項目を決定（Zキー）したときの処理
+  private selectCurrentMenuItem(): void {
+    if (this.menuView === "memory") {
+      const labels = this.getCurrentMenuLabels();
+      const isBackItemSelected = this.selectedMenuIndex === labels.length - 1;
+      if (isBackItemSelected) {
+        this.menuView = "main";
+        this.selectedMenuIndex = 0;
+        this.renderMenu();
+      }
+      // 「← 戻る」以外（記憶の各項目）を選んでも、今は何も起きない（???のままか、解放済みの名前が見えるだけ）。
+      return;
+    }
+
+    switch (this.selectedMenuIndex) {
+      case 0: // セーブ
+        this.closeMenu();
+        this.save();
+        break;
+      case 1: // 時間を戻す
+        this.closeMenu();
+        this.rewindTime();
+        break;
+      case 2: // 記憶
+        this.menuView = "memory";
+        this.selectedMenuIndex = 0;
+        this.renderMenu();
+        break;
+      case 3: // 設定
+        // TODO: 設定項目は未実装。今は何も起きない。
+        break;
+    }
+  }
+
+  /**
+   * 「時間を戻す」の仮実装。docs/mechanics.mdの完全巻き戻しに相当する。
+   * 世界側の状態（歪曲波の蓄積）はリセットするが、プレイヤー側の記憶（知識フラグ）は
+   * 周回を越えて保持される設計のため、ここではリセットしない。
+   * 今回は最小実装として、ミライの個室の最初の状態にシーンを再起動する。
+   */
+  private rewindTime(): void {
+    resetDistortionWave(this);
+    this.scene.start("MiraisRoomScene");
   }
 
   // 会話ウィンドウの内容を、DialogueSessionの「今の行」に合わせて更新する
@@ -362,12 +548,14 @@ export abstract class RoomScene extends Phaser.Scene {
   // NPCを1マスに配置するヘルパー。調べ対象と同じく、通れない障害物として登録する。
   // linesは会話の全行（DialogueLine[]）。話しかけるたびに1行ずつ進める。
   // 見た目は縦長（CHARACTER_DISPLAY_HEIGHT_PX）にし、原点を足元に合わせてマスの下端に立たせる。
+  // unlocksTopicを指定すると、この会話を最後まで読み終えたときにメニューの「記憶」の該当項目が解放される。
   protected addNpc(
     gridX: number,
     gridY: number,
     textureKey: string,
     name: string,
     lines: DialogueLine[],
+    unlocksTopic?: KnowledgeTopic,
   ): void {
     const sprite = this.add.sprite(
       this.gridToPx(gridX),
@@ -382,7 +570,7 @@ export abstract class RoomScene extends Phaser.Scene {
         color: "#ffff99",
       })
       .setOrigin(0.5);
-    this.npcs.push({ sprite, gridX, gridY, name, lines });
+    this.npcs.push({ sprite, gridX, gridY, name, lines, unlocksTopic });
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
@@ -415,6 +603,22 @@ export abstract class RoomScene extends Phaser.Scene {
 
   // 毎フレーム（通常1秒60回）呼ばれ続ける。「今の状態」を毎回更新する処理。
   update(_time: number, _delta: number): void {
+    // メニューが開いている間は、移動・調べる・会話を全て止め、メニュー専用の入力だけを処理する。
+    if (this.isMenuOpen) {
+      // Enterキーはメニューの開閉を1つのキーでトグルする。開いている間にもう一度押すと閉じる。
+      if (Phaser.Input.Keyboard.JustDown(this.menuKey)) {
+        this.closeMenu();
+        return;
+      }
+      this.handleMenuInput();
+      return;
+    }
+
+    if (Phaser.Input.Keyboard.JustDown(this.menuKey)) {
+      this.openMenu();
+      return;
+    }
+
     if (!this.isMoving) {
       const direction = this.getPressedDirection();
       if (direction) {
@@ -445,7 +649,12 @@ export abstract class RoomScene extends Phaser.Scene {
     if (hasMore) {
       this.renderCurrentDialogueLine();
     } else {
+      // 会話が最後まで進んだタイミングで、そのNPCに紐づく知識フラグを解放する
+      if (this.activeDialogueNpc?.unlocksTopic) {
+        unlockKnowledge(this, this.activeDialogueNpc.unlocksTopic);
+      }
       this.activeDialogue = null;
+      this.activeDialogueNpc = null;
       this.hideDialogueWindow();
     }
   }
@@ -532,6 +741,7 @@ export abstract class RoomScene extends Phaser.Scene {
     );
     if (npc) {
       this.activeDialogue = new DialogueSession(npc.lines);
+      this.activeDialogueNpc = npc;
       this.showDialogueWindow();
       this.renderCurrentDialogueLine();
       return;

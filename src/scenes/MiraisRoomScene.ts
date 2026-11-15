@@ -27,7 +27,7 @@ export class MiraisRoomScene extends RoomScene {
     this.add.text(
       16,
       16,
-      "矢印キー/WASDで移動　Zで調べる　Xでセーブ（ミライの個室）",
+      "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（ミライの個室）",
       { fontSize: "16px", color: "#ffffff" },
     );
 

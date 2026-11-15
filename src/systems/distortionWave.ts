@@ -27,3 +27,12 @@ export function addDistortionWave(scene: Phaser.Scene, amount: number): number {
   scene.registry.set(REGISTRY_KEY, next);
   return next;
 }
+
+/**
+ * 完全巻き戻し（docs/mechanics.mdの「時間を戻す」）で歪曲波を0に戻す。
+ * 世界側の状態（歪曲波の蓄積）はリセットされるが、プレイヤー側の記憶（知識フラグ）は
+ * 別のレジストリキーで管理しているため、これを呼んでもリセットされない。
+ */
+export function resetDistortionWave(scene: Phaser.Scene): void {
+  scene.registry.set(REGISTRY_KEY, 0);
+}

@@ -6,6 +6,9 @@ import {
   SPAWN_IN_SOUTH_CORRIDOR_FROM_SHARED_SPACE,
 } from "./roomLayouts";
 
+// 誰の会話を最後まで読み終えたら、どの知識フラグが解放されるかの割り当て。
+// タダユキ→博士の研究室の話（職員）、ナオキ→空間制御の話（実験）、サエ→昔の地球の話（この世界）。
+
 // day1.mdシーン2「共有スペース」の初回会話をそのまま再現する。
 // ミライの発言も含めて1つの会話として進める。
 
@@ -107,7 +110,7 @@ export class SharedSpaceScene extends RoomScene {
     this.add.text(
       16,
       16,
-      "矢印キー/WASDで移動　Zで調べる・話す　Xでセーブ（共有スペース）",
+      "矢印キー/WASDで移動　Zで調べる・話す　Xでセーブ　Enterでメニュー（共有スペース）",
       { fontSize: "16px", color: "#ffffff" },
     );
 
@@ -164,10 +167,11 @@ export class SharedSpaceScene extends RoomScene {
     );
 
     // NPC：朝の全員集合（day1.mdシーン2「共有スペース」の初回会話から引用）
-    this.addNpc(gx + 2, deskGridY - 2, "tadayuki", "タダユキ", TADAYUKI_LINES);
-    this.addNpc(gx + widthInTiles - 3, deskGridY - 2, "sae", "サエ", SAE_LINES);
+    // 会話を最後まで読むと、対応する知識フラグ（メニューの「記憶」）が解放される。
+    this.addNpc(gx + 2, deskGridY - 2, "tadayuki", "タダユキ", TADAYUKI_LINES, "staff");
+    this.addNpc(gx + widthInTiles - 3, deskGridY - 2, "sae", "サエ", SAE_LINES, "world");
     this.addNpc(gx + 2, deskGridY + 2, "yuji", "ユウジ", YUJI_LINES);
-    this.addNpc(gx + widthInTiles - 3, deskGridY + 2, "naoki", "ナオキ", NAOKI_LINES);
+    this.addNpc(gx + widthInTiles - 3, deskGridY + 2, "naoki", "ナオキ", NAOKI_LINES, "experiments");
     this.addNpc(deskGridX + 3, deskGridY, "hikari", "ヒカリ", HIKARI_LINES);
 
     // 扉：上の壁から「北廊下」へ
