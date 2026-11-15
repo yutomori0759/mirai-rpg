@@ -26,23 +26,21 @@ export class MiraisRoomScene extends RoomScene {
   }
 
   protected buildRoom(): void {
-    this.add.text(
-      16,
-      16,
-      "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（ミライの個室）",
-      { fontSize: "16px", color: "#ffffff" },
+    this.registerUiGameObject(
+      this.add
+        .text(
+          16,
+          16,
+          "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（ミライの個室）",
+          { fontSize: "16px", color: "#ffffff" },
+        )
+        .setScrollFactor(0),
     );
 
     const { x: gx, y: gy, widthInTiles, heightInTiles } = MIRAIS_ROOM;
 
     // 床：見た目だけの矩形（当たり判定なし）
-    this.add.rectangle(
-      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
-      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
-      widthInTiles * 32,
-      heightInTiles * 32,
-      0x2a2a40,
-    );
+    this.addFloor(MIRAIS_ROOM, 0x2a2a40);
 
     const doorToSouthCorridorGridX = gx + widthInTiles - 1; // 右の壁
     const doorToSouthCorridorGridY = gy + Math.floor(heightInTiles / 2);
@@ -59,8 +57,12 @@ export class MiraisRoomScene extends RoomScene {
       }
     }
 
+    // 左上の角を削り、矩形そのままの部屋にならないようにする（L字型）
+    this.carveCorner(MIRAIS_ROOM, "topLeft", 4);
+
     // 調べられる物：鏡・集合写真・充電設備・机の上の小物（day1.mdのミライの個室から引用）
-    this.addExaminable(gx + 2, gy + 2, "mirror", "鏡", "よし、今日もかわいい！");
+    // 左上を削ったため、鏡は少し中央寄りに置く
+    this.addExaminable(gx + 4, gy + 3, "mirror", "鏡", "よし、今日もかわいい！");
     this.addExaminable(
       gx + 2,
       gy + heightInTiles - 3,

@@ -24,22 +24,20 @@ export class OldLabScene extends RoomScene {
   }
 
   protected buildRoom(): void {
-    this.add.text(
-      16,
-      16,
-      "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（博士の旧研究室）",
-      { fontSize: "16px", color: "#ffffff" },
+    this.registerUiGameObject(
+      this.add
+        .text(
+          16,
+          16,
+          "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（博士の旧研究室）",
+          { fontSize: "16px", color: "#ffffff" },
+        )
+        .setScrollFactor(0),
     );
 
     const { x: gx, y: gy, widthInTiles, heightInTiles } = OLD_LAB;
 
-    this.add.rectangle(
-      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
-      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
-      widthInTiles * 32,
-      heightInTiles * 32,
-      0x2a2515,
-    );
+    this.addFloor(OLD_LAB, 0x2a2515);
 
     const doorToNorthCorridorGridX = gx + Math.floor(widthInTiles / 2);
     const doorToNorthCorridorGridY = gy + heightInTiles - 1; // 下の壁
@@ -54,6 +52,9 @@ export class OldLabScene extends RoomScene {
       this.addWallTile(gx, gy + i);
       this.addWallTile(gx + widthInTiles - 1, gy + i);
     }
+
+    // 右上の角を削り、矩形そのままの部屋にならないようにする（L字型）
+    this.carveCorner(OLD_LAB, "topRight", 4);
 
     // 調べられる物：博士の散らかった研究資料（docs/story.md, docs/world.mdの博士の研究室の記述から）
     this.addExaminable(
@@ -80,9 +81,10 @@ export class OldLabScene extends RoomScene {
       "使い込まれたソファ",
       "博士がよく座っていたのかな。少しへこんでる",
     );
+    // 右上を削ったため、鍵のかかった棚は少し中央寄りに置く
     this.addExaminable(
-      gx + widthInTiles - 3,
-      gy + 2,
+      gx + widthInTiles - 5,
+      gy + 3,
       "chest_orange",
       "鍵のかかった棚",
       "引き出しが固くて開かない……",

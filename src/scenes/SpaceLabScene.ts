@@ -25,22 +25,20 @@ export class SpaceLabScene extends RoomScene {
   }
 
   protected buildRoom(): void {
-    this.add.text(
-      16,
-      16,
-      "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（空間研究室）",
-      { fontSize: "16px", color: "#ffffff" },
+    this.registerUiGameObject(
+      this.add
+        .text(
+          16,
+          16,
+          "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（空間研究室）",
+          { fontSize: "16px", color: "#ffffff" },
+        )
+        .setScrollFactor(0),
     );
 
     const { x: gx, y: gy, widthInTiles, heightInTiles } = SPACE_LAB;
 
-    this.add.rectangle(
-      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
-      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
-      widthInTiles * 32,
-      heightInTiles * 32,
-      0x2a1a30,
-    );
+    this.addFloor(SPACE_LAB, 0x2a1a30);
 
     const doorToNorthCorridorGridX = gx + widthInTiles - 1; // 右の壁
     const doorToNorthCorridorGridY = gy + Math.floor(heightInTiles / 2);
@@ -55,6 +53,9 @@ export class SpaceLabScene extends RoomScene {
         this.addWallTile(gx + widthInTiles - 1, gy + i);
       }
     }
+
+    // 左上の角を削り、矩形そのままの部屋にならないようにする（L字型）
+    this.carveCorner(SPACE_LAB, "topLeft", 4);
 
     // 調べられる物：空間制御の実験装置（docs/world.mdの初号機・空間制御の記述から）
     this.addExaminable(

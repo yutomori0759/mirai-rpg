@@ -24,6 +24,9 @@ export const TILE_SIZE_PX = 32;
 const CHARACTER_DISPLAY_WIDTH_PX = TILE_SIZE_PX;
 const CHARACTER_DISPLAY_HEIGHT_PX = TILE_SIZE_PX * 1.5;
 
+// カメラのズーム倍率。部屋を広げた分、1マスが画面に対して小さくなりすぎないよう拡大する。
+const CAMERA_ZOOM = 1.8;
+
 // 1マス移動が完了するまでの時間（ミリ秒）
 const MOVE_DURATION_MS = 150;
 
@@ -116,6 +119,17 @@ export abstract class RoomScene extends Phaser.Scene {
   private dialogueText!: Phaser.GameObjects.Text;
   private continueIndicatorText!: Phaser.GameObjects.Text;
 
+  // 画面に固定表示するUI（会話ウィンドウ・メニュー・操作説明・歪曲波の数値など）を集めたもの。
+  // メインカメラ（ズーム・追従あり）にはこれらを映さず、別に用意するUI専用カメラにだけ映す。
+  // setScrollFactor(0)だけではズームの拡大まではキャンセルできないため、カメラを分ける方式にする。
+  private uiGameObjects: Phaser.GameObjects.GameObject[] = [];
+  private uiCamera!: Phaser.Cameras.Scene2D.Camera;
+
+  // 部屋の中身（床・壁・家具・調べる物・NPC・プレイヤー）を集めたもの。
+  // UI専用カメラには、これらを映さないようにする（ズームなしのワールドが
+  // UI要素の背後に薄く重なって見えてしまうのを防ぐため）。
+  private worldGameObjects: Phaser.GameObjects.GameObject[] = [];
+
   // 今進行中の会話。会話していないときはnull。
   private activeDialogue: DialogueSession | null = null;
 
@@ -152,6 +166,9 @@ export abstract class RoomScene extends Phaser.Scene {
     this.isMenuOpen = false;
     this.menuView = "main";
     this.selectedMenuIndex = 0;
+    // buildRoom()内（各部屋の操作説明テキストなど）からもUI登録を呼べるよう、先にリセットする
+    this.uiGameObjects = [];
+    this.worldGameObjects = [];
 
     this.buildRoom();
 
@@ -162,6 +179,21 @@ export abstract class RoomScene extends Phaser.Scene {
       this.gridToPx(this.playerGridX),
       this.gridToFootPx(this.playerGridY),
     );
+
+    // カメラをプレイヤーにズームインして追従させる。部屋が画面(800x600)より広くなったため、
+    // ズームなしだと部屋全体は見えるが1マスが小さく見えすぎる。
+    this.cameras.main.setZoom(CAMERA_ZOOM);
+    this.cameras.main.startFollow(this.player, true);
+
+    // UI専用カメラ：ズーム・追従をかけない、画面に固定のカメラ。
+    // setScrollFactor(0)はスクロール（追従）の影響は打ち消せるが、ズームの拡大は打ち消せない。
+    // そのため「UIはメインカメラには映さず、ズームなしのこのカメラにだけ映す」という
+    // 2カメラ構成にする。シーンの再開（create()の再実行）で2つ目のカメラが重複して
+    // 追加されないよう、前回分があれば先に消してから作り直す。
+    if (this.uiCamera) {
+      this.cameras.remove(this.uiCamera);
+    }
+    this.uiCamera = this.cameras.add(0, 0, 800, 600);
 
     this.interactKey = this.input.keyboard!.addKey(
       Phaser.Input.Keyboard.KeyCodes.Z,
@@ -185,10 +217,13 @@ export abstract class RoomScene extends Phaser.Scene {
     this.buildDialogueWindow();
     this.buildMenu();
 
-    this.distortionWaveText = this.add.text(16, 40, "", {
-      fontSize: "16px",
-      color: "#ff6666",
-    });
+    this.distortionWaveText = this.add
+      .text(16, 40, "", {
+        fontSize: "16px",
+        color: "#ff6666",
+      })
+      .setScrollFactor(0);
+    this.registerUiGameObject(this.distortionWaveText);
     this.updateDistortionWaveText();
 
     this.cursors = this.input.keyboard!.createCursorKeys();
@@ -198,10 +233,41 @@ export abstract class RoomScene extends Phaser.Scene {
       left: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.A),
       right: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D),
     };
+
+    // buildRoom()・UI構築が全て終わったあとで、UIをメインカメラから除外する
+    // （各部屋のbuildRoom()内で操作説明テキストなども登録されるため、ここが最後になる）。
+    this.applyUiCameraSeparation();
   }
 
   // 各部屋のレイアウト（床・壁・障害物・調べ対象・扉・プレイヤーの初期位置）を作る。サブクラスで実装する。
   protected abstract buildRoom(): void;
+
+  // 画面に固定表示したいUIのGameObjectを登録する。あとでメインカメラから一括で除外するために使う。
+  // 各部屋のbuildRoom()内（操作説明テキストなど）からも呼べるようprotectedにしている。
+  protected registerUiGameObject<T extends Phaser.GameObjects.GameObject>(
+    gameObject: T,
+  ): T {
+    this.uiGameObjects.push(gameObject);
+    return gameObject;
+  }
+
+  // 部屋の中身（床・壁・家具など）のGameObjectを登録する。あとでUI専用カメラから一括で除外するために使う。
+  private registerWorldGameObject<T extends Phaser.GameObjects.GameObject>(
+    gameObject: T,
+  ): T {
+    this.worldGameObjects.push(gameObject);
+    return gameObject;
+  }
+
+  // 今まで登録したUIのGameObjectを、メインカメラ（ズーム・追従あり）には映さないようにする。
+  // UI専用カメラ（ズームなし）には通常どおり映るので、画面上は常に同じ位置・同じ大きさで見える。
+  // 逆に、部屋の中身（worldGameObjects）はUI専用カメラには映さない。これにより
+  // 「メインカメラ＝ズームした部屋の中身」「UI専用カメラ＝固定表示のUI」が重なって見える。
+  // buildRoom()が終わって両方が全部作られたあと、create()の最後で1回呼ぶ。
+  private applyUiCameraSeparation(): void {
+    this.cameras.main.ignore(this.uiGameObjects);
+    this.uiCamera.ignore(this.worldGameObjects);
+  }
 
   /**
    * 画面下部に、ADV/RPGでよく見る「吹き出し＋顔絵」形式の会話ウィンドウを作る。
@@ -211,44 +277,53 @@ export abstract class RoomScene extends Phaser.Scene {
     const windowY = 470;
     const windowHeight = 120;
 
-    this.dialogueWindow = this.add
-      .rectangle(400, windowY + windowHeight / 2, 780, windowHeight, 0x000000, 0.85)
-      .setStrokeStyle(2, 0xffffff);
+    this.dialogueWindow = this.registerUiGameObject(
+      this.add
+        .rectangle(400, windowY + windowHeight / 2, 780, windowHeight, 0x000000, 0.85)
+        .setStrokeStyle(2, 0xffffff)
+        .setScrollFactor(0),
+    );
 
     // 顔絵：ウィンドウ左側の正方形の枠
-    this.portraitSprite = this.add.sprite(
-      400 - 780 / 2 + 50,
-      windowY + windowHeight / 2,
-      "mirai", // 初期値として仮に設定。表示時に差し替える。
+    this.portraitSprite = this.registerUiGameObject(
+      this.add.sprite(
+        400 - 780 / 2 + 50,
+        windowY + windowHeight / 2,
+        "mirai", // 初期値として仮に設定。表示時に差し替える。
+      ),
     );
     this.portraitSprite.setDisplaySize(96, 96);
+    this.portraitSprite.setScrollFactor(0);
 
     // 名前欄：顔絵の右上
-    this.speakerNameText = this.add.text(
-      400 - 780 / 2 + 110,
-      windowY + 10,
-      "",
-      { fontSize: "14px", color: "#ffff99" },
+    this.speakerNameText = this.registerUiGameObject(
+      this.add
+        .text(400 - 780 / 2 + 110, windowY + 10, "", {
+          fontSize: "14px",
+          color: "#ffff99",
+        })
+        .setScrollFactor(0),
     );
 
     // セリフ本文：名前欄の下
-    this.dialogueText = this.add.text(
-      400 - 780 / 2 + 110,
-      windowY + 34,
-      "",
-      {
-        fontSize: "16px",
-        color: "#ffffff",
-        wordWrap: { width: 780 - 110 - 100 },
-      },
+    this.dialogueText = this.registerUiGameObject(
+      this.add
+        .text(400 - 780 / 2 + 110, windowY + 34, "", {
+          fontSize: "16px",
+          color: "#ffffff",
+          wordWrap: { width: 780 - 110 - 100 },
+        })
+        .setScrollFactor(0),
     );
 
     // 続きがあることを示すインジケーター：ウィンドウ右下
-    this.continueIndicatorText = this.add.text(
-      400 + 780 / 2 - 30,
-      windowY + windowHeight - 26,
-      "▼",
-      { fontSize: "16px", color: "#ffffff" },
+    this.continueIndicatorText = this.registerUiGameObject(
+      this.add
+        .text(400 + 780 / 2 - 30, windowY + windowHeight - 26, "▼", {
+          fontSize: "16px",
+          color: "#ffffff",
+        })
+        .setScrollFactor(0),
     );
 
     this.hideDialogueWindow();
@@ -280,8 +355,9 @@ export abstract class RoomScene extends Phaser.Scene {
     const panelWidth = 260;
     const panelX = 800 - panelWidth;
 
-    this.menuContainer = this.add.container(panelX, 0);
+    this.menuContainer = this.registerUiGameObject(this.add.container(panelX, 0));
     this.menuContainer.setDepth(100); // 会話ウィンドウより手前に表示する
+    this.menuContainer.setScrollFactor(0); // カメラのズーム・追従に関わらず画面右側に固定表示する
 
     const background = this.add
       .rectangle(0, 0, panelWidth, 600, 0x000000, 0.9)
@@ -326,6 +402,8 @@ export abstract class RoomScene extends Phaser.Scene {
       });
       this.menuItemTexts.push(text);
       this.menuContainer.add(text);
+      // コンテナに対するignore()は子要素には伝わらないため、新しく作るたびに個別に指定する
+      this.cameras.main.ignore(text);
     });
   }
 
@@ -459,7 +537,25 @@ export abstract class RoomScene extends Phaser.Scene {
     const sprite = this.add.sprite(0, 0, textureKey);
     sprite.setOrigin(0.5, 1);
     sprite.setDisplaySize(CHARACTER_DISPLAY_WIDTH_PX, CHARACTER_DISPLAY_HEIGHT_PX);
+    this.registerWorldGameObject(sprite);
     return sprite;
+  }
+
+  // 部屋の床（見た目だけの矩形、当たり判定なし）を1枚置くヘルパー。
+  // 各部屋のサイズ・原点から中心座標を計算し、room全体を覆う1枚の矩形を作る。
+  protected addFloor(
+    room: { x: number; y: number; widthInTiles: number; heightInTiles: number },
+    color: number,
+  ): void {
+    const { x: gx, y: gy, widthInTiles, heightInTiles } = room;
+    const floor = this.add.rectangle(
+      this.gridToPx(gx) + (widthInTiles * TILE_SIZE_PX) / 2 - TILE_SIZE_PX / 2,
+      this.gridToPx(gy) + (heightInTiles * TILE_SIZE_PX) / 2 - TILE_SIZE_PX / 2,
+      widthInTiles * TILE_SIZE_PX,
+      heightInTiles * TILE_SIZE_PX,
+      color,
+    );
+    this.registerWorldGameObject(floor);
   }
 
   // 壁を1マス分置き、見た目の表示とblockedTilesへの登録を行う
@@ -470,6 +566,7 @@ export abstract class RoomScene extends Phaser.Scene {
       "wall",
     );
     wall.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
+    this.registerWorldGameObject(wall);
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
@@ -506,6 +603,69 @@ export abstract class RoomScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * 十字廊下の4方向の先端（部屋の最外周）を壁で閉じ、扉を置くマスだけ壁にしない「田」の字の
+   * 構造にする。buildCrossCorridor()の直後に呼ぶ。これを呼ばないと、通路の先端が壁なしで
+   * 床のまま途切れ、扉だけが床の上にただ置かれているように見えてしまう。
+   *
+   * doorGapsは、壁にしない（扉を置く）マスの配列。{gridX, gridY}を渡す。
+   */
+  protected sealCorridorEnds(
+    room: { x: number; y: number; widthInTiles: number; heightInTiles: number },
+    doorGaps: { gridX: number; gridY: number }[],
+  ): void {
+    const { x: gx, y: gy, widthInTiles, heightInTiles } = room;
+    const isDoorGap = (x: number, y: number) =>
+      doorGaps.some((gap) => gap.gridX === x && gap.gridY === y);
+
+    for (let x = gx; x < gx + widthInTiles; x++) {
+      if (!isDoorGap(x, gy)) {
+        this.addWallTile(x, gy); // 上端
+      }
+      if (!isDoorGap(x, gy + heightInTiles - 1)) {
+        this.addWallTile(x, gy + heightInTiles - 1); // 下端
+      }
+    }
+    for (let y = gy; y < gy + heightInTiles; y++) {
+      if (!isDoorGap(gx, y)) {
+        this.addWallTile(gx, y); // 左端
+      }
+      if (!isDoorGap(gx + widthInTiles - 1, y)) {
+        this.addWallTile(gx + widthInTiles - 1, y); // 右端
+      }
+    }
+  }
+
+  /**
+   * 矩形の部屋の角を正方形に削り、壁で埋める。L字・コの字型の部屋を作るためのヘルパー。
+   * 部屋は常にタイルの矩形（データ構造上は長方形）だが、角を壁にすることで
+   * 歩けるスペースの輪郭だけを矩形以外の形に見せられる。
+   *
+   * corner：削る角（部屋の外周の4隅のうちどこか）。
+   * sizeInTiles：削る正方形の一辺の長さ（マス数）。部屋の幅・高さの半分未満にすること
+   * （半分以上にすると歩けるスペースが潰れてしまう）。
+   */
+  protected carveCorner(
+    room: { x: number; y: number; widthInTiles: number; heightInTiles: number },
+    corner: "topLeft" | "topRight" | "bottomLeft" | "bottomRight",
+    sizeInTiles: number,
+  ): void {
+    const { x: gx, y: gy, widthInTiles, heightInTiles } = room;
+
+    const startX = corner === "topLeft" || corner === "bottomLeft"
+      ? gx
+      : gx + widthInTiles - sizeInTiles;
+    const startY = corner === "topLeft" || corner === "topRight"
+      ? gy
+      : gy + heightInTiles - sizeInTiles;
+
+    for (let y = startY; y < startY + sizeInTiles; y++) {
+      for (let x = startX; x < startX + sizeInTiles; x++) {
+        this.addWallTile(x, y);
+      }
+    }
+  }
+
   // 壁以外の障害物（テーブルなど）を1マス分置くヘルパー
   protected addObstacleTile(
     gridX: number,
@@ -518,6 +678,7 @@ export abstract class RoomScene extends Phaser.Scene {
       textureKey,
     );
     obstacle.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
+    this.registerWorldGameObject(obstacle);
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
@@ -539,7 +700,8 @@ export abstract class RoomScene extends Phaser.Scene {
     );
     sprite.setOrigin(0.5, 1);
     sprite.setDisplaySize(TILE_SIZE_PX, displayHeightPx);
-    this.add
+    this.registerWorldGameObject(sprite);
+    const labelText = this.add
       .text(
         this.gridToPx(gridX),
         this.gridToFootPx(gridY) - displayHeightPx - 10,
@@ -550,6 +712,7 @@ export abstract class RoomScene extends Phaser.Scene {
         },
       )
       .setOrigin(0.5);
+    this.registerWorldGameObject(labelText);
     this.examinables.push({ sprite, gridX, gridY, message });
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
@@ -573,12 +736,14 @@ export abstract class RoomScene extends Phaser.Scene {
     );
     sprite.setOrigin(0.5, 1);
     sprite.setDisplaySize(CHARACTER_DISPLAY_WIDTH_PX, CHARACTER_DISPLAY_HEIGHT_PX);
-    this.add
+    this.registerWorldGameObject(sprite);
+    const nameText = this.add
       .text(this.gridToPx(gridX), this.gridToPx(gridY) - 24, name, {
         fontSize: "12px",
         color: "#ffff99",
       })
       .setOrigin(0.5);
+    this.registerWorldGameObject(nameText);
     this.npcs.push({ sprite, gridX, gridY, name, lines, unlocksTopic });
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
@@ -598,6 +763,7 @@ export abstract class RoomScene extends Phaser.Scene {
       textureKey,
     );
     sprite.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
+    this.registerWorldGameObject(sprite);
     this.doors.push({ gridX, gridY, targetSceneKey, spawnGridX, spawnGridY });
   }
 

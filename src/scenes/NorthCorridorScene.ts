@@ -31,22 +31,20 @@ export class NorthCorridorScene extends RoomScene {
   }
 
   protected buildRoom(): void {
-    this.add.text(
-      16,
-      16,
-      "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（北廊下）",
-      { fontSize: "16px", color: "#ffffff" },
+    this.registerUiGameObject(
+      this.add
+        .text(
+          16,
+          16,
+          "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（北廊下）",
+          { fontSize: "16px", color: "#ffffff" },
+        )
+        .setScrollFactor(0),
     );
 
     const { x: gx, y: gy, widthInTiles, heightInTiles } = NORTH_CORRIDOR;
 
-    this.add.rectangle(
-      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
-      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
-      widthInTiles * 32,
-      heightInTiles * 32,
-      0x202020,
-    );
+    this.addFloor(NORTH_CORRIDOR, 0x202020);
 
     // 十字の中心（交差点）の座標
     const centerX = gx + Math.floor(widthInTiles / 2);
@@ -63,6 +61,14 @@ export class NorthCorridorScene extends RoomScene {
     const doorToSharedSpaceGridY = gy + heightInTiles - 1; // 下端
 
     this.buildCrossCorridor(NORTH_CORRIDOR, ARM_WIDTH);
+
+    // 十字の4方向の先端を壁で閉じ、扉のマスだけ開けて「田」の字にする
+    this.sealCorridorEnds(NORTH_CORRIDOR, [
+      { gridX: doorToOldLabGridX, gridY: doorToOldLabGridY },
+      { gridX: doorToSpaceLabGridX, gridY: doorToSpaceLabGridY },
+      { gridX: doorToDevRoomGridX, gridY: doorToDevRoomGridY },
+      { gridX: doorToSharedSpaceGridX, gridY: doorToSharedSpaceGridY },
+    ]);
 
     // 調べられる物：非常灯（博士の旧研究室側の腕）、空間研究室の扉の掲示（day1.mdの廊下から引用）
     this.addExaminable(

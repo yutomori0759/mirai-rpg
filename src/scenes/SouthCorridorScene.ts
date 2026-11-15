@@ -27,22 +27,20 @@ export class SouthCorridorScene extends RoomScene {
   }
 
   protected buildRoom(): void {
-    this.add.text(
-      16,
-      16,
-      "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（南廊下）",
-      { fontSize: "16px", color: "#ffffff" },
+    this.registerUiGameObject(
+      this.add
+        .text(
+          16,
+          16,
+          "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（南廊下）",
+          { fontSize: "16px", color: "#ffffff" },
+        )
+        .setScrollFactor(0),
     );
 
     const { x: gx, y: gy, widthInTiles, heightInTiles } = SOUTH_CORRIDOR;
 
-    this.add.rectangle(
-      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
-      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
-      widthInTiles * 32,
-      heightInTiles * 32,
-      0x202020,
-    );
+    this.addFloor(SOUTH_CORRIDOR, 0x202020);
 
     const centerX = gx + Math.floor(widthInTiles / 2);
     const centerY = gy + Math.floor(heightInTiles / 2);
@@ -56,6 +54,14 @@ export class SouthCorridorScene extends RoomScene {
     // 下端は現時点では扉を置かない（将来拡張用）
 
     this.buildCrossCorridor(SOUTH_CORRIDOR, ARM_WIDTH);
+
+    // 十字の4方向の先端を壁で閉じ、扉のマスだけ開けて「田」の字にする
+    // （下端は現時点で扉を置いていないため、通路の先端として壁で閉じる）
+    this.sealCorridorEnds(SOUTH_CORRIDOR, [
+      { gridX: doorToSharedSpaceGridX, gridY: doorToSharedSpaceGridY },
+      { gridX: doorToMiraisRoomGridX, gridY: doorToMiraisRoomGridY },
+      { gridX: doorToTimeLabGridX, gridY: doorToTimeLabGridY },
+    ]);
 
     // 扉：上端から「共有スペース」へ
     this.addDoor(

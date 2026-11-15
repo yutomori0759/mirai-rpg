@@ -25,22 +25,20 @@ export class TimeLabScene extends RoomScene {
   }
 
   protected buildRoom(): void {
-    this.add.text(
-      16,
-      16,
-      "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（時間研究室）",
-      { fontSize: "16px", color: "#ffffff" },
+    this.registerUiGameObject(
+      this.add
+        .text(
+          16,
+          16,
+          "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（時間研究室）",
+          { fontSize: "16px", color: "#ffffff" },
+        )
+        .setScrollFactor(0),
     );
 
     const { x: gx, y: gy, widthInTiles, heightInTiles } = TIME_LAB;
 
-    this.add.rectangle(
-      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
-      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
-      widthInTiles * 32,
-      heightInTiles * 32,
-      0x253a40,
-    );
+    this.addFloor(TIME_LAB, 0x253a40);
 
     const doorToSouthCorridorGridX = gx; // 左の壁
     const doorToSouthCorridorGridY = gy + Math.floor(heightInTiles / 2);
@@ -55,6 +53,9 @@ export class TimeLabScene extends RoomScene {
       }
       this.addWallTile(gx + widthInTiles - 1, gy + i);
     }
+
+    // 右下の角を削り、矩形そのままの部屋にならないようにする（L字型）
+    this.carveCorner(TIME_LAB, "bottomRight", 4);
 
     // 調べられる物：計測器・実験チェック表・ヒカリの机（day1.mdの時間研究室から引用）
     this.addExaminable(
@@ -71,8 +72,9 @@ export class TimeLabScene extends RoomScene {
       "実験チェック表",
       "同じ項目がずらーっと並んでる。毎日やってるもんね",
     );
+    // 右下を削ったため、ヒカリの机は少し中央寄りに置く
     this.addExaminable(
-      gx + widthInTiles - 3,
+      gx + widthInTiles - 5,
       gy + heightInTiles - 3,
       "hikaris_desk",
       "ヒカリの机",

@@ -109,23 +109,21 @@ export class SharedSpaceScene extends RoomScene {
   }
 
   protected buildRoom(): void {
-    this.add.text(
-      16,
-      16,
-      "矢印キー/WASDで移動　Zで調べる・話す　Xでセーブ　Enterでメニュー（共有スペース）",
-      { fontSize: "16px", color: "#ffffff" },
+    this.registerUiGameObject(
+      this.add
+        .text(
+          16,
+          16,
+          "矢印キー/WASDで移動　Zで調べる・話す　Xでセーブ　Enterでメニュー（共有スペース）",
+          { fontSize: "16px", color: "#ffffff" },
+        )
+        .setScrollFactor(0),
     );
 
     const { x: gx, y: gy, widthInTiles, heightInTiles } = SHARED_SPACE;
 
     // 床：見た目だけの矩形（当たり判定なし）
-    this.add.rectangle(
-      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
-      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
-      widthInTiles * 32,
-      heightInTiles * 32,
-      0x3a3a3a,
-    );
+    this.addFloor(SHARED_SPACE, 0x3a3a3a);
 
     const doorToNorthCorridorGridX = gx + Math.floor(widthInTiles / 2);
     const doorToNorthCorridorGridY = gy; // 上の壁
@@ -146,6 +144,12 @@ export class SharedSpaceScene extends RoomScene {
       this.addWallTile(gx + widthInTiles - 1, gy + i);
     }
 
+    // 四隅を小さく削り、矩形そのままの部屋にならないようにする（八角形に近い印象）
+    this.carveCorner(SHARED_SPACE, "topLeft", 3);
+    this.carveCorner(SHARED_SPACE, "topRight", 3);
+    this.carveCorner(SHARED_SPACE, "bottomLeft", 3);
+    this.carveCorner(SHARED_SPACE, "bottomRight", 3);
+
     // テーブル：部屋の中央あたりの2x2マスに置く
     const deskGridX = gx + Math.floor(widthInTiles / 2);
     const deskGridY = gy + Math.floor(heightInTiles / 2);
@@ -153,16 +157,17 @@ export class SharedSpaceScene extends RoomScene {
     this.addObstacleTile(deskGridX + 1, deskGridY, "desk");
 
     // 調べられる物：コーヒーメーカーと古い新聞（day1.mdの共有スペースから引用）
+    // 四隅を削った分、少し中央寄りに置く
     this.addExaminable(
-      gx + 2,
-      gy + 2,
+      gx + 4,
+      gy + 3,
       "coffeemaker",
       "コーヒーメーカー",
       "いい匂い〜。私も一杯もらおうかな",
     );
     this.addExaminable(
-      gx + widthInTiles - 3,
-      gy + 2,
+      gx + widthInTiles - 5,
+      gy + 3,
       "newspaper",
       "古い新聞",
       "『地上の天気予報』……天気を気にしてた時代があったんだなあ",
@@ -170,15 +175,15 @@ export class SharedSpaceScene extends RoomScene {
 
     // 追加の調べられる物：休憩用のソファ・観葉植物（家具充実）
     this.addExaminable(
-      gx + 2,
-      gy + heightInTiles - 3,
+      gx + 4,
+      gy + heightInTiles - 4,
       "sofa",
       "休憩用のソファ",
       "みんなが交代で休憩に使ってるんだって",
     );
     this.addExaminable(
-      gx + widthInTiles - 3,
-      gy + heightInTiles - 3,
+      gx + widthInTiles - 5,
+      gy + heightInTiles - 4,
       "plant",
       "観葉植物",
       "地下でも元気に育ってる。誰が水をあげてるんだろう",

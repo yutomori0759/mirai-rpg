@@ -26,22 +26,20 @@ export class DevRoomScene extends RoomScene {
   }
 
   protected buildRoom(): void {
-    this.add.text(
-      16,
-      16,
-      "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（開発室）",
-      { fontSize: "16px", color: "#ffffff" },
+    this.registerUiGameObject(
+      this.add
+        .text(
+          16,
+          16,
+          "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（開発室）",
+          { fontSize: "16px", color: "#ffffff" },
+        )
+        .setScrollFactor(0),
     );
 
     const { x: gx, y: gy, widthInTiles, heightInTiles } = DEV_ROOM;
 
-    this.add.rectangle(
-      this.gridToPx(gx) + (widthInTiles * 32) / 2 - 16,
-      this.gridToPx(gy) + (heightInTiles * 32) / 2 - 16,
-      widthInTiles * 32,
-      heightInTiles * 32,
-      0x3a3330,
-    );
+    this.addFloor(DEV_ROOM, 0x3a3330);
 
     const doorToNorthCorridorGridX = gx; // 左の壁
     const doorToNorthCorridorGridY = gy + Math.floor(heightInTiles / 2);
@@ -57,6 +55,9 @@ export class DevRoomScene extends RoomScene {
       this.addWallTile(gx + widthInTiles - 1, gy + i);
     }
 
+    // 右上の角を削り、矩形そのままの部屋にならないようにする（L字型）
+    this.carveCorner(DEV_ROOM, "topRight", 4);
+
     // 調べられる物：工具箱・試作品・サエの作業メモ（day1.mdの開発室から引用）
     this.addExaminable(
       gx + widthInTiles - 3,
@@ -65,9 +66,10 @@ export class DevRoomScene extends RoomScene {
       "工具箱",
       "工具がぴしっと並んでる。ユウジさんらしい",
     );
+    // 右上を削ったため、試作品は少し中央寄りに置く
     this.addExaminable(
-      gx + widthInTiles - 3,
-      gy + 2,
+      gx + widthInTiles - 5,
+      gy + 3,
       "prototype",
       "試作品",
       "これ、何に使うんだろ？",
