@@ -19,6 +19,9 @@ export class SpaceLabScene extends RoomScene {
     this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
     this.load.image("device", "assets/placeholder/items/device.png");
     this.load.image("door", "assets/placeholder/backgrounds/door.png");
+    this.load.image("cabinet_red", "assets/tiles/postapoc/cabinet_red.png");
+    this.load.image("cabinet_gray", "assets/tiles/postapoc/cabinet_gray.png");
+    this.load.image("panel_dark", "assets/tiles/postapoc/panel_dark.png");
   }
 
   protected buildRoom(): void {
@@ -60,6 +63,29 @@ export class SpaceLabScene extends RoomScene {
       "device",
       "実験装置",
       "空間制御の実験、今日もやってるんだ",
+    );
+
+    // 追加の調べられる物：資料戸棚・部品キャビネット・測定パネル（家具充実）
+    this.addExaminable(
+      gx + widthInTiles - 3,
+      gy + 2,
+      "cabinet_red",
+      "資料戸棚",
+      "空間制御の実験記録がぎっしり詰まってる",
+    );
+    this.addExaminable(
+      gx + widthInTiles - 3,
+      gy + heightInTiles - 3,
+      "cabinet_gray",
+      "部品キャビネット",
+      "見慣れない部品がいくつも並んでる",
+    );
+    this.addExaminable(
+      gx + Math.floor(widthInTiles / 2),
+      gy + 2,
+      "panel_dark",
+      "測定パネル",
+      "表示が真っ暗……今は使われていないみたい",
     );
 
     // 扉：右の壁から「北廊下」へ戻る（TODO: 実験中は施錠して入れなくする）

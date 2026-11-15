@@ -522,24 +522,33 @@ export abstract class RoomScene extends Phaser.Scene {
   }
 
   // 調べられる物を1マスに配置するヘルパー。障害物として登録しないので、重ならない位置に置くか別途調整する。
+  // displayHeightPxを指定すると、1マス(32px)より高い家具を、横幅はマスに収めたまま縦に伸ばして表示できる
+  // （本棚・ロッカーなど縦長の素材をそのままの比率に近い見た目にするため）。足元をマスの下端に合わせる。
   protected addExaminable(
     gridX: number,
     gridY: number,
     textureKey: string,
     label: string,
     message: string,
+    displayHeightPx: number = TILE_SIZE_PX,
   ): void {
     const sprite = this.add.sprite(
       this.gridToPx(gridX),
-      this.gridToPx(gridY),
+      this.gridToFootPx(gridY),
       textureKey,
     );
-    sprite.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
+    sprite.setOrigin(0.5, 1);
+    sprite.setDisplaySize(TILE_SIZE_PX, displayHeightPx);
     this.add
-      .text(this.gridToPx(gridX), this.gridToPx(gridY) - 24, label, {
-        fontSize: "12px",
-        color: "#ffffff",
-      })
+      .text(
+        this.gridToPx(gridX),
+        this.gridToFootPx(gridY) - displayHeightPx - 10,
+        label,
+        {
+          fontSize: "12px",
+          color: "#ffffff",
+        },
+      )
       .setOrigin(0.5);
     this.examinables.push({ sprite, gridX, gridY, message });
     this.blockedTiles.add(this.tileKey(gridX, gridY));

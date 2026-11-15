@@ -104,6 +104,8 @@ export class SharedSpaceScene extends RoomScene {
     this.load.image("yuji", "assets/placeholder/characters/yuji/yuji.png");
     this.load.image("naoki", "assets/placeholder/characters/naoki/naoki.png");
     this.load.image("hikari", "assets/placeholder/characters/hikari/hikari.png");
+    this.load.image("sofa", "assets/tiles/midcentury/sofa.png");
+    this.load.image("plant", "assets/tiles/midcentury/plant.png");
   }
 
   protected buildRoom(): void {
@@ -164,6 +166,23 @@ export class SharedSpaceScene extends RoomScene {
       "newspaper",
       "古い新聞",
       "『地上の天気予報』……天気を気にしてた時代があったんだなあ",
+    );
+
+    // 追加の調べられる物：休憩用のソファ・観葉植物（家具充実）
+    this.addExaminable(
+      gx + 2,
+      gy + heightInTiles - 3,
+      "sofa",
+      "休憩用のソファ",
+      "みんなが交代で休憩に使ってるんだって",
+    );
+    this.addExaminable(
+      gx + widthInTiles - 3,
+      gy + heightInTiles - 3,
+      "plant",
+      "観葉植物",
+      "地下でも元気に育ってる。誰が水をあげてるんだろう",
+      46,
     );
 
     // NPC：朝の全員集合（day1.mdシーン2「共有スペース」の初回会話から引用）

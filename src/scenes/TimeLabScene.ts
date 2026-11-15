@@ -20,6 +20,8 @@ export class TimeLabScene extends RoomScene {
     this.load.image("checklist", "assets/placeholder/items/checklist.png");
     this.load.image("hikaris_desk", "assets/placeholder/items/hikaris_desk.png");
     this.load.image("door", "assets/placeholder/backgrounds/door.png");
+    this.load.image("small_shelf", "assets/tiles/postapoc/small_shelf.png");
+    this.load.image("plant", "assets/tiles/midcentury/plant.png");
   }
 
   protected buildRoom(): void {
@@ -75,6 +77,23 @@ export class TimeLabScene extends RoomScene {
       "hikaris_desk",
       "ヒカリの机",
       "書類の隣にお菓子がある……ヒカリらしいなあ",
+    );
+
+    // 追加の調べられる物：資料用の小さな棚・観葉植物（家具充実）
+    this.addExaminable(
+      gx + 2,
+      gy + heightInTiles - 3,
+      "small_shelf",
+      "資料棚",
+      "小さなファイルがぎっしり並んでる",
+    );
+    this.addExaminable(
+      gx + Math.floor(widthInTiles / 2),
+      gy + heightInTiles - 3,
+      "plant",
+      "観葉植物",
+      "ヒカリが置いたのかな。研究室には珍しい",
+      46,
     );
 
     // 扉：左の壁から「南廊下」へ

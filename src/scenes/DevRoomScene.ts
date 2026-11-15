@@ -20,6 +20,9 @@ export class DevRoomScene extends RoomScene {
     this.load.image("prototype", "assets/placeholder/items/prototype.png");
     this.load.image("memo", "assets/placeholder/items/memo.png");
     this.load.image("door", "assets/placeholder/backgrounds/door.png");
+    this.load.image("workbench_tools", "assets/tiles/postapoc/workbench_tools.png");
+    this.load.image("toolboxes", "assets/tiles/postapoc/toolboxes.png");
+    this.load.image("locker", "assets/tiles/postapoc/locker.png");
   }
 
   protected buildRoom(): void {
@@ -75,6 +78,30 @@ export class DevRoomScene extends RoomScene {
       "memo",
       "サエの作業メモ",
       "『使いやすさも性能のうち』……サエさんの字だ",
+    );
+
+    // 追加の調べられる物：作業台・予備の工具箱・金属ロッカー（家具充実）
+    this.addExaminable(
+      gx + 4,
+      gy + 2,
+      "workbench_tools",
+      "作業台",
+      "いろんな工具が広げたまま置いてある。ユウジさんが使ったあとかな",
+    );
+    this.addExaminable(
+      gx + Math.floor(widthInTiles / 2),
+      gy + heightInTiles - 3,
+      "toolboxes",
+      "予備の工具箱",
+      "いくつも並んでる。全部中身が違うのかな",
+    );
+    this.addExaminable(
+      gx + Math.floor(widthInTiles / 2),
+      gy + 2,
+      "locker",
+      "金属ロッカー",
+      "鍵がかかってる。中身は分からない",
+      48,
     );
 
     // 扉：左の壁から「北廊下」へ

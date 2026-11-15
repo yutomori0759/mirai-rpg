@@ -18,6 +18,9 @@ export class OldLabScene extends RoomScene {
     this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
     this.load.image("document", "assets/placeholder/items/document.png");
     this.load.image("door", "assets/placeholder/backgrounds/door.png");
+    this.load.image("bookshelf", "assets/tiles/midcentury/bookshelf.png");
+    this.load.image("sofa", "assets/tiles/midcentury/sofa.png");
+    this.load.image("chest_orange", "assets/tiles/midcentury/chest_orange.png");
   }
 
   protected buildRoom(): void {
@@ -59,6 +62,30 @@ export class OldLabScene extends RoomScene {
       "document",
       "博士の資料",
       "まだ読み解けていない記録が山ほどあるんだって……",
+    );
+
+    // 追加の調べられる物：古い本棚・使い込まれたソファ・鍵のかかった棚（家具充実）
+    this.addExaminable(
+      gx + 2,
+      gy + heightInTiles - 3,
+      "bookshelf",
+      "古い本棚",
+      "博士の蔵書がぎっしり。ところどころ順番がばらばら",
+      52,
+    );
+    this.addExaminable(
+      gx + widthInTiles - 3,
+      gy + heightInTiles - 3,
+      "sofa",
+      "使い込まれたソファ",
+      "博士がよく座っていたのかな。少しへこんでる",
+    );
+    this.addExaminable(
+      gx + widthInTiles - 3,
+      gy + 2,
+      "chest_orange",
+      "鍵のかかった棚",
+      "引き出しが固くて開かない……",
     );
 
     // 扉：下の壁から「北廊下」へ戻る

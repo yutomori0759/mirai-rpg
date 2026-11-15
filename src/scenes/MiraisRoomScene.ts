@@ -21,6 +21,8 @@ export class MiraisRoomScene extends RoomScene {
     this.load.image("charger", "assets/placeholder/items/charger.png");
     this.load.image("trinket", "assets/placeholder/items/trinket.png");
     this.load.image("door", "assets/placeholder/backgrounds/door.png");
+    this.load.image("lamp_mcm", "assets/tiles/midcentury/lamp.png");
+    this.load.image("frames", "assets/tiles/midcentury/frames.png");
   }
 
   protected buildRoom(): void {
@@ -79,6 +81,23 @@ export class MiraisRoomScene extends RoomScene {
       "trinket",
       "机の上の小物",
       "これ、ヒカリにもらったんだ。かわいいでしょ",
+    );
+
+    // 追加の調べられる物：スタンドランプ・飾られた写真（家具充実）
+    this.addExaminable(
+      gx + Math.floor(widthInTiles / 2),
+      gy + 2,
+      "lamp_mcm",
+      "スタンドランプ",
+      "この部屋、思ったより明るいかも",
+      44,
+    );
+    this.addExaminable(
+      gx + Math.floor(widthInTiles / 2),
+      gy + heightInTiles - 3,
+      "frames",
+      "飾られた写真",
+      "小さい写真が2枚、並べて置かれてる",
     );
 
     // 扉：右の壁から「南廊下」へ
