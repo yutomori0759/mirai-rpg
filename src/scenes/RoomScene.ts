@@ -5,14 +5,21 @@ import {
   MOVE_INCREMENT,
   SAVE_INCREMENT,
 } from "../systems/distortionWave";
+import { DialogueLine, DialogueSession } from "../systems/dialogue";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
 export const TILE_SIZE_PX = 32;
 
+// キャラクター（プレイヤー・NPC）の表示サイズ。
+// 当たり判定・移動は1マス(32x32)のままだが、見た目は人間らしい縦長の比率にするため
+// 高さをタイルの1.5倍にする。横幅はタイル幅と合わせ、1マスの中に収まるようにする。
+const CHARACTER_DISPLAY_WIDTH_PX = TILE_SIZE_PX;
+const CHARACTER_DISPLAY_HEIGHT_PX = TILE_SIZE_PX * 1.5;
+
 // 1マス移動が完了するまでの時間（ミリ秒）
 const MOVE_DURATION_MS = 150;
 
-// 調べられる物：マス座標と、調べたときに表示するセリフを持つ
+// 調べられる物：マス座標と、調べたときに表示するセリフを持つ（調べる物は単発のメッセージのみ）
 type Examinable = {
   sprite: Phaser.GameObjects.Sprite;
   gridX: number;
@@ -21,13 +28,13 @@ type Examinable = {
 };
 
 // NPC：調べられる物と似た構造だが、「人物に話しかける」という別の概念として型を分けている。
-// 将来、複数セリフの会話や好感度・フラグ分岐を持たせる拡張がしやすいようにするため。
+// 会話は複数行（DialogueLine[]）を持ち、話しかけるたびに1行ずつ進む。
 type Npc = {
   sprite: Phaser.GameObjects.Sprite;
   gridX: number;
   gridY: number;
   name: string;
-  message: string;
+  lines: DialogueLine[];
 };
 
 // 扉：マス座標と、触れたときに遷移するシーンのキー・プレイヤーの出現位置を持つ
@@ -92,8 +99,15 @@ export abstract class RoomScene extends Phaser.Scene {
   // Xキーでセーブ（仮実装）をするためのキー（Sは移動のwasd.downと衝突するため避ける）
   private saveKey!: Phaser.Input.Keyboard.Key;
 
-  // セリフ・説明文を表示するテキスト（最初は空で非表示）
+  // 会話ウィンドウ（画面下部の帯）の各パーツ
+  private dialogueWindow!: Phaser.GameObjects.Rectangle;
+  private portraitSprite!: Phaser.GameObjects.Sprite;
+  private speakerNameText!: Phaser.GameObjects.Text;
   private dialogueText!: Phaser.GameObjects.Text;
+  private continueIndicatorText!: Phaser.GameObjects.Text;
+
+  // 今進行中の会話。会話していないときはnull。
+  private activeDialogue: DialogueSession | null = null;
 
   // 歪曲波の蓄積量を表示するテキスト
   private distortionWaveText!: Phaser.GameObjects.Text;
@@ -108,6 +122,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.doors = [];
     this.isMoving = false;
     this.facingDirection = "down";
+    this.activeDialogue = null;
 
     this.buildRoom();
 
@@ -116,7 +131,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.playerGridY = data?.spawnGridY ?? this.playerGridY;
     this.player.setPosition(
       this.gridToPx(this.playerGridX),
-      this.gridToPx(this.playerGridY),
+      this.gridToFootPx(this.playerGridY),
     );
 
     this.interactKey = this.input.keyboard!.addKey(
@@ -125,12 +140,9 @@ export abstract class RoomScene extends Phaser.Scene {
     this.saveKey = this.input.keyboard!.addKey(
       Phaser.Input.Keyboard.KeyCodes.X,
     );
-    this.dialogueText = this.add.text(16, 560, "", {
-      fontSize: "16px",
-      color: "#ffffff",
-      backgroundColor: "#000000",
-      padding: { x: 8, y: 4 },
-    });
+
+    this.buildDialogueWindow();
+
     this.distortionWaveText = this.add.text(16, 40, "", {
       fontSize: "16px",
       color: "#ff6666",
@@ -149,9 +161,96 @@ export abstract class RoomScene extends Phaser.Scene {
   // 各部屋のレイアウト（床・壁・障害物・調べ対象・扉・プレイヤーの初期位置）を作る。サブクラスで実装する。
   protected abstract buildRoom(): void;
 
+  /**
+   * 画面下部に、ADV/RPGでよく見る「吹き出し＋顔絵」形式の会話ウィンドウを作る。
+   * 最初は非表示（visible = false）にしておき、調べる・話しかけるタイミングで表示する。
+   */
+  private buildDialogueWindow(): void {
+    const windowY = 470;
+    const windowHeight = 120;
+
+    this.dialogueWindow = this.add
+      .rectangle(400, windowY + windowHeight / 2, 780, windowHeight, 0x000000, 0.85)
+      .setStrokeStyle(2, 0xffffff);
+
+    // 顔絵：ウィンドウ左側の正方形の枠
+    this.portraitSprite = this.add.sprite(
+      400 - 780 / 2 + 50,
+      windowY + windowHeight / 2,
+      "mirai", // 初期値として仮に設定。表示時に差し替える。
+    );
+    this.portraitSprite.setDisplaySize(96, 96);
+
+    // 名前欄：顔絵の右上
+    this.speakerNameText = this.add.text(
+      400 - 780 / 2 + 110,
+      windowY + 10,
+      "",
+      { fontSize: "14px", color: "#ffff99" },
+    );
+
+    // セリフ本文：名前欄の下
+    this.dialogueText = this.add.text(
+      400 - 780 / 2 + 110,
+      windowY + 34,
+      "",
+      {
+        fontSize: "16px",
+        color: "#ffffff",
+        wordWrap: { width: 780 - 110 - 100 },
+      },
+    );
+
+    // 続きがあることを示すインジケーター：ウィンドウ右下
+    this.continueIndicatorText = this.add.text(
+      400 + 780 / 2 - 30,
+      windowY + windowHeight - 26,
+      "▼",
+      { fontSize: "16px", color: "#ffffff" },
+    );
+
+    this.hideDialogueWindow();
+  }
+
+  // 会話ウィンドウを表示する
+  private showDialogueWindow(): void {
+    this.dialogueWindow.setVisible(true);
+    this.portraitSprite.setVisible(true);
+    this.speakerNameText.setVisible(true);
+    this.dialogueText.setVisible(true);
+    this.continueIndicatorText.setVisible(true);
+  }
+
+  // 会話ウィンドウを隠す
+  private hideDialogueWindow(): void {
+    this.dialogueWindow.setVisible(false);
+    this.portraitSprite.setVisible(false);
+    this.speakerNameText.setVisible(false);
+    this.dialogueText.setVisible(false);
+    this.continueIndicatorText.setVisible(false);
+  }
+
+  // 会話ウィンドウの内容を、DialogueSessionの「今の行」に合わせて更新する
+  private renderCurrentDialogueLine(): void {
+    if (!this.activeDialogue) {
+      return;
+    }
+    const line = this.activeDialogue.currentLine;
+    this.portraitSprite.setTexture(line.portraitKey);
+    this.speakerNameText.setText(line.speakerName);
+    this.dialogueText.setText(line.text);
+    this.continueIndicatorText.setVisible(this.activeDialogue.hasNext);
+  }
+
   // マス座標をピクセル座標に変換する（マスの中心に表示物が来るよう、半マス分ずらす）
   protected gridToPx(gridCoord: number): number {
     return gridCoord * TILE_SIZE_PX + TILE_SIZE_PX / 2;
+  }
+
+  // マスのY座標を「そのマスの下端」のピクセル座標に変換する。
+  // 縦長のキャラクター（原点を足元(0.5, 1)にしたSprite）をマスの中に立たせる際に使う。
+  private gridToFootPx(gridY: number): number {
+    return this.gridToPx(gridY) + TILE_SIZE_PX / 2;
   }
 
   // マス座標を障害物集合のキー文字列に変換する
@@ -163,6 +262,18 @@ export abstract class RoomScene extends Phaser.Scene {
   protected setPlayerStart(gridX: number, gridY: number): void {
     this.playerGridX = gridX;
     this.playerGridY = gridY;
+  }
+
+  /**
+   * プレイヤー（ミライ）のスプライトを作る。NPCと同じく、見た目は縦長にして
+   * 原点を足元に合わせる。座標は後でcreate()側のsetPosition()で確定するため、
+   * ここでは仮の(0, 0)に置く。
+   */
+  protected createPlayerSprite(textureKey: string): Phaser.GameObjects.Sprite {
+    const sprite = this.add.sprite(0, 0, textureKey);
+    sprite.setOrigin(0.5, 1);
+    sprite.setDisplaySize(CHARACTER_DISPLAY_WIDTH_PX, CHARACTER_DISPLAY_HEIGHT_PX);
+    return sprite;
   }
 
   // 壁を1マス分置き、見た目の表示とblockedTilesへの登録を行う
@@ -249,26 +360,29 @@ export abstract class RoomScene extends Phaser.Scene {
   }
 
   // NPCを1マスに配置するヘルパー。調べ対象と同じく、通れない障害物として登録する。
+  // linesは会話の全行（DialogueLine[]）。話しかけるたびに1行ずつ進める。
+  // 見た目は縦長（CHARACTER_DISPLAY_HEIGHT_PX）にし、原点を足元に合わせてマスの下端に立たせる。
   protected addNpc(
     gridX: number,
     gridY: number,
     textureKey: string,
     name: string,
-    message: string,
+    lines: DialogueLine[],
   ): void {
     const sprite = this.add.sprite(
       this.gridToPx(gridX),
-      this.gridToPx(gridY),
+      this.gridToFootPx(gridY),
       textureKey,
     );
-    sprite.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
+    sprite.setOrigin(0.5, 1);
+    sprite.setDisplaySize(CHARACTER_DISPLAY_WIDTH_PX, CHARACTER_DISPLAY_HEIGHT_PX);
     this.add
       .text(this.gridToPx(gridX), this.gridToPx(gridY) - 24, name, {
         fontSize: "12px",
         color: "#ffff99",
       })
       .setOrigin(0.5);
-    this.npcs.push({ sprite, gridX, gridY, name, message });
+    this.npcs.push({ sprite, gridX, gridY, name, lines });
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
@@ -310,11 +424,29 @@ export abstract class RoomScene extends Phaser.Scene {
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-      this.examine();
+      if (this.activeDialogue) {
+        this.advanceDialogue();
+      } else {
+        this.examine();
+      }
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.saveKey)) {
       this.save();
+    }
+  }
+
+  // 進行中の会話を1行進める。もう後が無ければ会話を終了する。
+  private advanceDialogue(): void {
+    if (!this.activeDialogue) {
+      return;
+    }
+    const hasMore = this.activeDialogue.advance();
+    if (hasMore) {
+      this.renderCurrentDialogueLine();
+    } else {
+      this.activeDialogue = null;
+      this.hideDialogueWindow();
     }
   }
 
@@ -330,7 +462,20 @@ export abstract class RoomScene extends Phaser.Scene {
   private save(): void {
     addDistortionWave(this, SAVE_INCREMENT);
     this.updateDistortionWaveText();
-    this.dialogueText.setText("（セーブした）");
+    this.showSingleMessage("ミライ", "mirai", "（セーブした）");
+  }
+
+  // 会話ウィンドウを使って、1行だけのメッセージを表示する（調べる物・セーブなど、会話にならない反応に使う）
+  private showSingleMessage(
+    speakerName: string,
+    portraitKey: string,
+    text: string,
+  ): void {
+    this.activeDialogue = new DialogueSession([
+      { speakerName, portraitKey, text },
+    ]);
+    this.showDialogueWindow();
+    this.renderCurrentDialogueLine();
   }
 
   // 指定方向への1マス移動を試みる。障害物があれば移動せず、向きだけ変える。扉のマスに乗ったら部屋を切り替える。
@@ -353,7 +498,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.player,
       x: this.gridToPx(targetGridX),
-      y: this.gridToPx(targetGridY),
+      y: this.gridToFootPx(targetGridY),
       duration: MOVE_DURATION_MS,
       onComplete: () => {
         this.isMoving = false;
@@ -386,7 +531,9 @@ export abstract class RoomScene extends Phaser.Scene {
       (n) => n.gridX === targetGridX && n.gridY === targetGridY,
     );
     if (npc) {
-      this.dialogueText.setText(`${npc.name}「${npc.message}」`);
+      this.activeDialogue = new DialogueSession(npc.lines);
+      this.showDialogueWindow();
+      this.renderCurrentDialogueLine();
       return;
     }
 
@@ -395,7 +542,7 @@ export abstract class RoomScene extends Phaser.Scene {
         examinable.gridX === targetGridX && examinable.gridY === targetGridY,
     );
     if (target) {
-      this.dialogueText.setText(target.message);
+      this.showSingleMessage("ミライ", "mirai", target.message);
     }
   }
 }

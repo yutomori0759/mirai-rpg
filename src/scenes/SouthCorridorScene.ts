@@ -21,9 +21,9 @@ export class SouthCorridorScene extends RoomScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/mirai.png");
-    this.load.image("wall", "assets/placeholder/wall.png");
-    this.load.image("door", "assets/placeholder/door.png");
+    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
+    this.load.image("door", "assets/placeholder/backgrounds/door.png");
   }
 
   protected buildRoom(): void {
@@ -91,7 +91,6 @@ export class SouthCorridorScene extends RoomScene {
       SPAWN_IN_SOUTH_CORRIDOR_FROM_SHARED_SPACE.gridX,
       SPAWN_IN_SOUTH_CORRIDOR_FROM_SHARED_SPACE.gridY,
     );
-    this.player = this.add.sprite(0, 0, "mirai");
-    this.player.setDisplaySize(32, 32);
+    this.player = this.createPlayerSprite("mirai");
   }
 }

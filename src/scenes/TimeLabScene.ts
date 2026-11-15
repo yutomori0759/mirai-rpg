@@ -14,12 +14,12 @@ export class TimeLabScene extends RoomScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/mirai.png");
-    this.load.image("wall", "assets/placeholder/wall.png");
-    this.load.image("scanner", "assets/placeholder/scanner.png");
-    this.load.image("checklist", "assets/placeholder/checklist.png");
-    this.load.image("hikaris_desk", "assets/placeholder/hikaris_desk.png");
-    this.load.image("door", "assets/placeholder/door.png");
+    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
+    this.load.image("scanner", "assets/placeholder/items/scanner.png");
+    this.load.image("checklist", "assets/placeholder/items/checklist.png");
+    this.load.image("hikaris_desk", "assets/placeholder/items/hikaris_desk.png");
+    this.load.image("door", "assets/placeholder/backgrounds/door.png");
   }
 
   protected buildRoom(): void {
@@ -91,7 +91,6 @@ export class TimeLabScene extends RoomScene {
       gx + Math.floor(widthInTiles / 2),
       gy + Math.floor(heightInTiles / 2),
     );
-    this.player = this.add.sprite(0, 0, "mirai");
-    this.player.setDisplaySize(32, 32);
+    this.player = this.createPlayerSprite("mirai");
   }
 }

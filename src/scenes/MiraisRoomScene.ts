@@ -14,13 +14,13 @@ export class MiraisRoomScene extends RoomScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/mirai.png");
-    this.load.image("wall", "assets/placeholder/wall.png");
-    this.load.image("mirror", "assets/placeholder/mirror.png");
-    this.load.image("photo", "assets/placeholder/photo.png");
-    this.load.image("charger", "assets/placeholder/charger.png");
-    this.load.image("trinket", "assets/placeholder/trinket.png");
-    this.load.image("door", "assets/placeholder/door.png");
+    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
+    this.load.image("mirror", "assets/placeholder/items/mirror.png");
+    this.load.image("photo", "assets/placeholder/items/photo.png");
+    this.load.image("charger", "assets/placeholder/items/charger.png");
+    this.load.image("trinket", "assets/placeholder/items/trinket.png");
+    this.load.image("door", "assets/placeholder/backgrounds/door.png");
   }
 
   protected buildRoom(): void {
@@ -93,7 +93,6 @@ export class MiraisRoomScene extends RoomScene {
 
     // プレイヤーの初期位置（他の部屋から来ていない場合に使う＝ゲーム開始地点）
     this.setPlayerStart(gx + Math.floor(widthInTiles / 2), gy + Math.floor(heightInTiles / 2));
-    this.player = this.add.sprite(0, 0, "mirai");
-    this.player.setDisplaySize(32, 32);
+    this.player = this.createPlayerSprite("mirai");
   }
 }

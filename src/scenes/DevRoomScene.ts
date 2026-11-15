@@ -14,12 +14,12 @@ export class DevRoomScene extends RoomScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/mirai.png");
-    this.load.image("wall", "assets/placeholder/wall.png");
-    this.load.image("tool", "assets/placeholder/tool.png");
-    this.load.image("prototype", "assets/placeholder/prototype.png");
-    this.load.image("memo", "assets/placeholder/memo.png");
-    this.load.image("door", "assets/placeholder/door.png");
+    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
+    this.load.image("tool", "assets/placeholder/items/tool.png");
+    this.load.image("prototype", "assets/placeholder/items/prototype.png");
+    this.load.image("memo", "assets/placeholder/items/memo.png");
+    this.load.image("door", "assets/placeholder/backgrounds/door.png");
   }
 
   protected buildRoom(): void {
@@ -91,7 +91,6 @@ export class DevRoomScene extends RoomScene {
       gx + Math.floor(widthInTiles / 2),
       gy + Math.floor(heightInTiles / 2),
     );
-    this.player = this.add.sprite(0, 0, "mirai");
-    this.player.setDisplaySize(32, 32);
+    this.player = this.createPlayerSprite("mirai");
   }
 }

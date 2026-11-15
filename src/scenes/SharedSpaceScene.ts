@@ -1,9 +1,83 @@
 import { RoomScene } from "./RoomScene";
+import { DialogueLine } from "../systems/dialogue";
 import {
   SHARED_SPACE,
   SPAWN_IN_NORTH_CORRIDOR_FROM_SHARED_SPACE,
   SPAWN_IN_SOUTH_CORRIDOR_FROM_SHARED_SPACE,
 } from "./roomLayouts";
+
+// day1.mdシーン2「共有スペース」の初回会話をそのまま再現する。
+// ミライの発言も含めて1つの会話として進める。
+
+const TADAYUKI_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "タダユキさん、おはよう！" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "おはよう、ミライ。今日も元気だね" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "何読んでるの？" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "博士が残した昔の新聞だよ" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "博士って、本当に何でも取っておくよね" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "そうだね。片付けは、あまり得意ではなかったから" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "あはは！ タダユキさんは整理整頓得意なのにね" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……博士の研究室を見れば、まだまだだと思うよ" },
+];
+
+const SAE_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "サエさん、おはよー！" },
+  { speakerName: "サエ", portraitKey: "sae", text: "おはよう、ミライ。今日も元気ね" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "今日もいい天気かな？" },
+  { speakerName: "サエ", portraitKey: "sae", text: "ふふ。地下にいると、天気は分からないわね" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "そっかあ。私、本物の青空って見たことないんだよね" },
+  { speakerName: "サエ", portraitKey: "sae", text: "……いつか見られるといいわね" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "うん！ 私がちゃんと時間を戻せるようになったら、みんなで昔の地球に行こうよ！" },
+  { speakerName: "サエ", portraitKey: "sae", text: "昔の地球に？" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "そう！ 青空の下でピクニックするの！" },
+  { speakerName: "サエ", portraitKey: "sae", text: "……それは素敵ね" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "サエさんも来てね！" },
+  { speakerName: "サエ", portraitKey: "sae", text: "もちろんよ" },
+];
+
+const YUJI_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "ユウジさん、おはよう！" },
+  { speakerName: "ユウジ", portraitKey: "yuji", text: "おはようございます" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "何読んでるの？" },
+  { speakerName: "ユウジ", portraitKey: "yuji", text: "昨日の試作品の測定記録です" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "何か壊れちゃった？" },
+  { speakerName: "ユウジ", portraitKey: "yuji", text: "いいえ。正常に動いています" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "じゃあ、もう完成じゃない？" },
+  { speakerName: "ユウジ", portraitKey: "yuji", text: "同じ動作を百回繰り返したところ、一回だけ応答が〇・〇二秒遅れました" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……それ、分かるの？" },
+  { speakerName: "ユウジ", portraitKey: "yuji", text: "測れば分かります" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "そうじゃなくて！ 気になるの？" },
+  { speakerName: "ユウジ", portraitKey: "yuji", text: "はい。原因が分からないので" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……ユウジさんって、そういうところあるよね" },
+  { speakerName: "ユウジ", portraitKey: "yuji", text: "どういうところでしょうか" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "そういうところ！" },
+];
+
+const NAOKI_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "ナオキ、おはよ！" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "おっす！ ミライ、ちょっと聞いてくれよ" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "なになに？" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "昨日アップグレードした身体拡張、マジですごいんだって！" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "またその話？" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "ミライ、昨日もずっと聞かされたんだよ" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "ずっとじゃないって！ せいぜい20分！" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "長いよ！" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "あ、そうだ。今日、俺の研究室は実験中だから入らないでね" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "えー、また？" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "空間制御って危ないんだって。安全第一！" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "はーい" },
+];
+
+const HIKARI_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "ヒカリ、おはよう！" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "おはよ、ミライ！" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "今日も一緒に研究？" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "もちろん。いつものテスト、よろしくね！" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "今日こそ何か起きたりして！" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "あはは。そうだったら嬉しいけどね" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "私、頑張るよ！" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "知ってる！ じゃ、あとで研究室でね" },
+];
 
 /**
  * 共有スペース：day1.mdの「共有スペース」に相当する部屋。マップ全体の中心。
@@ -16,24 +90,24 @@ export class SharedSpaceScene extends RoomScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/mirai.png");
-    this.load.image("wall", "assets/placeholder/wall.png");
-    this.load.image("desk", "assets/placeholder/desk.png");
-    this.load.image("coffeemaker", "assets/placeholder/coffeemaker.png");
-    this.load.image("newspaper", "assets/placeholder/newspaper.png");
-    this.load.image("door", "assets/placeholder/door.png");
-    this.load.image("tadayuki", "assets/placeholder/tadayuki.png");
-    this.load.image("sae", "assets/placeholder/sae.png");
-    this.load.image("yuji", "assets/placeholder/yuji.png");
-    this.load.image("naoki", "assets/placeholder/naoki.png");
-    this.load.image("hikari", "assets/placeholder/hikari.png");
+    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
+    this.load.image("desk", "assets/placeholder/items/desk.png");
+    this.load.image("coffeemaker", "assets/placeholder/items/coffeemaker.png");
+    this.load.image("newspaper", "assets/placeholder/items/newspaper.png");
+    this.load.image("door", "assets/placeholder/backgrounds/door.png");
+    this.load.image("tadayuki", "assets/placeholder/characters/tadayuki/tadayuki.png");
+    this.load.image("sae", "assets/placeholder/characters/sae/sae.png");
+    this.load.image("yuji", "assets/placeholder/characters/yuji/yuji.png");
+    this.load.image("naoki", "assets/placeholder/characters/naoki/naoki.png");
+    this.load.image("hikari", "assets/placeholder/characters/hikari/hikari.png");
   }
 
   protected buildRoom(): void {
     this.add.text(
       16,
       16,
-      "矢印キー/WASDで移動　Zで調べる　Xでセーブ（共有スペース）",
+      "矢印キー/WASDで移動　Zで調べる・話す　Xでセーブ（共有スペース）",
       { fontSize: "16px", color: "#ffffff" },
     );
 
@@ -90,41 +164,11 @@ export class SharedSpaceScene extends RoomScene {
     );
 
     // NPC：朝の全員集合（day1.mdシーン2「共有スペース」の初回会話から引用）
-    this.addNpc(
-      gx + 2,
-      deskGridY - 2,
-      "tadayuki",
-      "タダユキ",
-      "おはよう、ミライ。今日も元気だね",
-    );
-    this.addNpc(
-      gx + widthInTiles - 3,
-      deskGridY - 2,
-      "sae",
-      "サエ",
-      "おはよう、ミライ。今日も元気ね",
-    );
-    this.addNpc(
-      gx + 2,
-      deskGridY + 2,
-      "yuji",
-      "ユウジ",
-      "おはようございます",
-    );
-    this.addNpc(
-      gx + widthInTiles - 3,
-      deskGridY + 2,
-      "naoki",
-      "ナオキ",
-      "おっす！ ミライ、ちょっと聞いてくれよ",
-    );
-    this.addNpc(
-      deskGridX + 3,
-      deskGridY,
-      "hikari",
-      "ヒカリ",
-      "おはよ、ミライ！",
-    );
+    this.addNpc(gx + 2, deskGridY - 2, "tadayuki", "タダユキ", TADAYUKI_LINES);
+    this.addNpc(gx + widthInTiles - 3, deskGridY - 2, "sae", "サエ", SAE_LINES);
+    this.addNpc(gx + 2, deskGridY + 2, "yuji", "ユウジ", YUJI_LINES);
+    this.addNpc(gx + widthInTiles - 3, deskGridY + 2, "naoki", "ナオキ", NAOKI_LINES);
+    this.addNpc(deskGridX + 3, deskGridY, "hikari", "ヒカリ", HIKARI_LINES);
 
     // 扉：上の壁から「北廊下」へ
     this.addDoor(
@@ -148,7 +192,6 @@ export class SharedSpaceScene extends RoomScene {
 
     // プレイヤーの初期位置（他の部屋から来ていない場合に使う）
     this.setPlayerStart(deskGridX, gy + heightInTiles - 3);
-    this.player = this.add.sprite(0, 0, "mirai");
-    this.player.setDisplaySize(32, 32);
+    this.player = this.createPlayerSprite("mirai");
   }
 }
