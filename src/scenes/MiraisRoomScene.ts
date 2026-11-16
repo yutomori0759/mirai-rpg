@@ -3,6 +3,16 @@ import {
   MIRAIS_ROOM,
   SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM,
 } from "./roomLayouts";
+import { DialogueLine } from "../systems/dialogue";
+import { getGamePhase, setGamePhase } from "../systems/gamePhase";
+
+// day1.mdシーン1「起床 — 今日も頑張るぞー！」の第一声。
+// オープニングナレーションの直後、ゲームで最初に自由行動が始まる前に1回だけ再生する。
+const FIRST_MORNING_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "んん〜……！" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "よーし！ 今日も頑張るぞー！" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "みんな、もう集まってるかな？" },
+];
 
 /**
  * ミライの個室：day1.mdの「ミライの個室」に相当する部屋。
@@ -128,5 +138,18 @@ export class MiraisRoomScene extends RoomScene {
     // プレイヤーの初期位置（他の部屋から来ていない場合に使う＝ゲーム開始地点）
     this.setPlayerStart(gx + Math.floor(widthInTiles / 2), gy + Math.floor(heightInTiles / 2));
     this.player = this.createPlayerSprite("mirai");
+  }
+
+  // ゲーム開始直後（フェーズが"opening"のまま）だけ、ミライの第一声を再生してから
+  // "day01_morning"に進める。一度進めたあとは、この部屋に何度戻ってきても再生しない。
+  // 「時間を戻す」操作ではフェーズが戻らないため、巻き戻し後もここは素通りする。
+  protected onRoomReady(): void {
+    if (getGamePhase(this) !== "opening") {
+      return;
+    }
+    this.startNarratedDialogue(FIRST_MORNING_LINES, () => {
+      setGamePhase(this, "day01_morning");
+      this.updateGamePhaseText();
+    });
   }
 }

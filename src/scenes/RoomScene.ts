@@ -14,6 +14,8 @@ import {
   KnowledgeTopic,
   unlockKnowledge,
 } from "../systems/knowledge";
+import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
+import { getGamePhase } from "../systems/gamePhase";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
 export const TILE_SIZE_PX = 32;
@@ -46,13 +48,18 @@ type Examinable = {
 // lineSetsは「1回目に話しかけたときの会話（複数行）、2回目に話しかけたときの会話、……」の配列。
 // 要素数より多く話しかけた場合は、配列の最後の会話を繰り返す（Examinableのmessagesと同じ考え方）。
 // unlocksTopicは、1回目の会話（lineSets[0]）を最後まで読み終えたときに解放される知識フラグ（任意）。
+//
+// 調べる物（Examinable）とは違い、NPCの訪問回数（何回話しかけたか）はこのオブジェクトではなく
+// systems/npcVisits.ts（registry）で管理する。部屋を出入りしても会話の続きを覚えていてほしい
+// （研究員は同じ部屋にずっといるわけではなく、ミライが部屋を出て戻ってくることも多いため）。
+// npcKeyはそのための一意な識別子（「シーン名:NPC名」）。
 type Npc = {
   sprite: Phaser.GameObjects.Sprite;
   gridX: number;
   gridY: number;
   name: string;
+  npcKey: string;
   lineSets: DialogueLine[][];
-  visitCount: number;
   unlocksTopic?: KnowledgeTopic;
 };
 
@@ -142,8 +149,15 @@ export abstract class RoomScene extends Phaser.Scene {
   // 今進行中の会話の相手となっているNPC（会話終了時に知識解放の判定に使う）。NPC以外の会話（調べる物など）ではnull。
   private activeDialogueNpc: Npc | null = null;
 
+  // startNarratedDialogue()で始めた会話が最後まで終わったときに呼ぶコールバック。
+  // 会話中でなければnull。NPCとの通常会話や単発メッセージでは使わない。
+  private onNarratedDialogueEnd: (() => void) | null = null;
+
   // 歪曲波の蓄積量を表示するテキスト
   private distortionWaveText!: Phaser.GameObjects.Text;
+
+  // デバッグ用：今のゲーム進行フェーズ（gamePhase.ts）を表示するテキスト
+  private gamePhaseText!: Phaser.GameObjects.Text;
 
   // メニュー（画面右側のパネル）関連
   private menuKey!: Phaser.Input.Keyboard.Key; // Enterキーでメニューを開閉する
@@ -169,6 +183,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.facingDirection = "down";
     this.activeDialogue = null;
     this.activeDialogueNpc = null;
+    this.onNarratedDialogueEnd = null;
     this.isMenuOpen = false;
     this.menuView = "main";
     this.selectedMenuIndex = 0;
@@ -232,6 +247,15 @@ export abstract class RoomScene extends Phaser.Scene {
     this.registerUiGameObject(this.distortionWaveText);
     this.updateDistortionWaveText();
 
+    // デバッグ用：今のゲーム進行フェーズを画面に表示する。gamePhase.tsの実装確認用。
+    this.gamePhaseText = this.add
+      .text(16, 60, `phase: ${getGamePhase(this)}`, {
+        fontSize: "14px",
+        color: "#66ff99",
+      })
+      .setScrollFactor(0);
+    this.registerUiGameObject(this.gamePhaseText);
+
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = {
       up: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W),
@@ -243,10 +267,21 @@ export abstract class RoomScene extends Phaser.Scene {
     // buildRoom()・UI構築が全て終わったあとで、UIをメインカメラから除外する
     // （各部屋のbuildRoom()内で操作説明テキストなども登録されるため、ここが最後になる）。
     this.applyUiCameraSeparation();
+
+    // 部屋の構築・会話ウィンドウなどのUIが全て準備できたあとに呼ぶフック。
+    // ゲーム開始直後の第一声（MiraisRoomScene）のように、会話ウィンドウを使う
+    // 「部屋に入った瞬間の特別な演出」をサブクラスに実装させるために用意している。
+    this.onRoomReady();
   }
 
   // 各部屋のレイアウト（床・壁・障害物・調べ対象・扉・プレイヤーの初期位置）を作る。サブクラスで実装する。
   protected abstract buildRoom(): void;
+
+  // buildRoom()・UIの準備が全て終わったあとに1回呼ばれるフック。既定では何もしない。
+  // 必要な部屋だけオーバーライドする（例：MiraisRoomSceneのゲーム開始時の第一声）。
+  protected onRoomReady(): void {
+    // 既定では何もしない
+  }
 
   // 画面に固定表示したいUIのGameObjectを登録する。あとでメインカメラから一括で除外するために使う。
   // 各部屋のbuildRoom()内（操作説明テキストなど）からも呼べるようprotectedにしている。
@@ -491,12 +526,15 @@ export abstract class RoomScene extends Phaser.Scene {
 
   /**
    * 「時間を戻す」の仮実装。docs/mechanics.mdの完全巻き戻しに相当する。
-   * 世界側の状態（歪曲波の蓄積）はリセットするが、プレイヤー側の記憶（知識フラグ）は
-   * 周回を越えて保持される設計のため、ここではリセットしない。
+   * 世界側の状態（歪曲波の蓄積、研究員たちの記憶＝NPCの会話の進み具合）はリセットするが、
+   * プレイヤー側の記憶（知識フラグ）は周回を越えて保持される設計のため、ここではリセットしない。
+   * ゲーム全体の進行フェーズ（gamePhase）もリセットしない。巻き戻しはday01_morningという
+   * フェーズの中で起きる出来事であり、フェーズそのものを後退させるものではないため。
    * 今回は最小実装として、ミライの個室の最初の状態にシーンを再起動する。
    */
   private rewindTime(): void {
     resetDistortionWave(this);
+    resetAllNpcVisits(this);
     this.scene.start("MiraisRoomScene");
   }
 
@@ -767,7 +805,9 @@ export abstract class RoomScene extends Phaser.Scene {
       lines.length > 0 && Array.isArray(lines[0])
         ? (lines as DialogueLine[][])
         : [lines as DialogueLine[]];
-    this.npcs.push({ sprite, gridX, gridY, name, lineSets, visitCount: 0, unlocksTopic });
+    // 同じ部屋に同名のNPCが複数いることは想定していないため、「シーン名:NPC名」で一意にする
+    const npcKey = `${this.scene.key}:${name}`;
+    this.npcs.push({ sprite, gridX, gridY, name, npcKey, lineSets, unlocksTopic });
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
@@ -856,9 +896,14 @@ export abstract class RoomScene extends Phaser.Scene {
       if (this.activeDialogueNpc?.unlocksTopic) {
         unlockKnowledge(this, this.activeDialogueNpc.unlocksTopic);
       }
+      // startNarratedDialogue()で始めた会話なら、終了コールバックを呼ぶ
+      // （フェーズを進めるタイミングなど、呼び出し元が後処理をしたい場合に使う）
+      const onEnd = this.onNarratedDialogueEnd;
       this.activeDialogue = null;
       this.activeDialogueNpc = null;
+      this.onNarratedDialogueEnd = null;
       this.hideDialogueWindow();
+      onEnd?.();
     }
   }
 
@@ -867,6 +912,12 @@ export abstract class RoomScene extends Phaser.Scene {
     this.distortionWaveText.setText(
       `歪曲波: ${getDistortionWave(this)}`,
     );
+  }
+
+  // デバッグ用のフェーズ表示を、registryに保存されている現在値で更新する。
+  // フェーズを進めるタイミング（MiraisRoomSceneの第一声の終了時など）で呼ぶ。
+  protected updateGamePhaseText(): void {
+    this.gamePhaseText.setText(`phase: ${getGamePhase(this)}`);
   }
 
   // セーブ（仮実装）。実際のセーブデータ保存はまだ行わず、歪曲波の蓄積のみ反映する。
@@ -886,6 +937,20 @@ export abstract class RoomScene extends Phaser.Scene {
     this.activeDialogue = new DialogueSession([
       { speakerName, portraitKey, text },
     ]);
+    this.showDialogueWindow();
+    this.renderCurrentDialogueLine();
+  }
+
+  // 会話ウィンドウを使って、複数行の会話を開始する（NPCとの会話ではなく、ゲーム開始時の第一声のような
+  // 「部屋に入った瞬間に自動で始まる演出」用）。update()の通常の会話進行（activeDialogueを見て
+  // 次の行へ進める処理）にそのまま乗る。onDialogueEndを渡すと、会話が最後まで終わったときに呼ばれる。
+  protected startNarratedDialogue(
+    lines: DialogueLine[],
+    onDialogueEnd?: () => void,
+  ): void {
+    this.activeDialogue = new DialogueSession(lines);
+    this.activeDialogueNpc = null;
+    this.onNarratedDialogueEnd = onDialogueEnd ?? null;
     this.showDialogueWindow();
     this.renderCurrentDialogueLine();
   }
@@ -943,11 +1008,13 @@ export abstract class RoomScene extends Phaser.Scene {
       (n) => n.gridX === targetGridX && n.gridY === targetGridY,
     );
     if (npc) {
+      // NPCの訪問回数はregistry（部屋を出入りしても消えない）で管理する。
       // 配列の末尾まで来たら、以降はずっと最後の会話セットを繰り返す
-      const setIndex = Math.min(npc.visitCount, npc.lineSets.length - 1);
+      const visitCount = getNpcVisitCount(this, npc.npcKey);
+      const setIndex = Math.min(visitCount, npc.lineSets.length - 1);
       this.activeDialogue = new DialogueSession(npc.lineSets[setIndex]);
       this.activeDialogueNpc = npc;
-      npc.visitCount += 1;
+      incrementNpcVisitCount(this, npc.npcKey);
       this.showDialogueWindow();
       this.renderCurrentDialogueLine();
       return;
