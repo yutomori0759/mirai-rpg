@@ -1,10 +1,11 @@
 import Phaser from "phaser";
 import { getDistortionWave, setDistortionWave } from "./distortionWave";
 import {
-  getAllKnowledgeUnlocked,
-  KnowledgeTopic,
-  restoreKnowledgeUnlocked,
-} from "./knowledge";
+  getAllMemoryUnlocked,
+  getAllMemoryViewed,
+  restoreMemoryUnlocked,
+  restoreMemoryViewed,
+} from "./memory";
 import { getAllNpcVisitCounts, restoreNpcVisitCounts } from "./npcVisits";
 
 // 1回分のセーブデータ。docs/mechanics.mdのセーブ／ロードに相当する、仮実装のスナップショット。
@@ -16,7 +17,8 @@ type SaveSnapshot = {
   playerGridY: number;
   distortionWave: number;
   npcVisitCounts: Record<string, number>;
-  knowledgeUnlocked: Record<KnowledgeTopic, boolean>;
+  memoryUnlocked: Record<string, boolean>;
+  memoryViewed: Record<string, boolean>;
 };
 
 const REGISTRY_KEY = "saveSnapshot";
@@ -38,7 +40,8 @@ export function saveSnapshot(
     playerGridY,
     distortionWave: getDistortionWave(scene),
     npcVisitCounts: getAllNpcVisitCounts(scene),
-    knowledgeUnlocked: getAllKnowledgeUnlocked(scene),
+    memoryUnlocked: getAllMemoryUnlocked(scene),
+    memoryViewed: getAllMemoryViewed(scene),
   };
   scene.registry.set(REGISTRY_KEY, snapshot);
 }
@@ -66,7 +69,8 @@ export function loadSnapshot(
   }
 
   restoreNpcVisitCounts(scene, snapshot.npcVisitCounts);
-  restoreKnowledgeUnlocked(scene, snapshot.knowledgeUnlocked);
+  restoreMemoryUnlocked(scene, snapshot.memoryUnlocked);
+  restoreMemoryViewed(scene, snapshot.memoryViewed);
   setDistortionWave(scene, snapshot.distortionWave + loadDistortionWaveIncrement);
 
   return {

@@ -246,12 +246,30 @@ export class SharedSpaceScene extends RoomScene {
     );
 
     // NPC：朝の全員集合（day1.mdシーン2「共有スペース」の初回会話・再会話から引用）
-    // 1回目の会話を最後まで読むと、対応する知識フラグ（メニューの「記憶」）が解放される。
-    this.addNpc(gx + 2, deskGridY - 2, "tadayuki", "タダユキ", TADAYUKI_LINE_SETS, "staff");
-    this.addNpc(gx + widthInTiles - 3, deskGridY - 2, "sae", "サエ", SAE_LINE_SETS, "world");
-    this.addNpc(gx + 2, deskGridY + 2, "yuji", "ユウジ", YUJI_LINE_SETS);
-    this.addNpc(gx + widthInTiles - 3, deskGridY + 2, "naoki", "ナオキ", NAOKI_LINE_SETS, "experiments");
-    this.addNpc(deskGridX + 3, deskGridY, "hikari", "ヒカリ", HIKARI_LINE_SETS);
+    // 1回目の会話を最後まで読むと、対応する記憶（メニューの「記憶」）が解放される。
+    // 各人物の1番目（年齢・立場の概要）はゲーム開始時点で既に解放済み（initiallyUnlocked）のため、
+    // ここでは2番目（day1.mdシーン2相当の人物像）の記憶を解放先にしている。
+    // TODO: 記憶データ（systems/memory.ts）は仮実装のため、どの会話がどの記憶を解放するかは暫定の対応。
+    this.addNpc(gx + 2, deskGridY - 2, "tadayuki", "タダユキ", TADAYUKI_LINE_SETS, {
+      category: "staff",
+      entryId: "tadayuki-2",
+    });
+    this.addNpc(gx + widthInTiles - 3, deskGridY - 2, "sae", "サエ", SAE_LINE_SETS, {
+      category: "staff",
+      entryId: "sae-2",
+    });
+    this.addNpc(gx + 2, deskGridY + 2, "yuji", "ユウジ", YUJI_LINE_SETS, {
+      category: "staff",
+      entryId: "yuji-2",
+    });
+    this.addNpc(gx + widthInTiles - 3, deskGridY + 2, "naoki", "ナオキ", NAOKI_LINE_SETS, {
+      category: "staff",
+      entryId: "naoki-2",
+    });
+    this.addNpc(deskGridX + 3, deskGridY, "hikari", "ヒカリ", HIKARI_LINE_SETS, {
+      category: "staff",
+      entryId: "hikari-2",
+    });
 
     // 扉：上の壁から「北廊下」へ
     this.addDoor(
