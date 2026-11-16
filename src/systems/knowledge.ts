@@ -38,3 +38,30 @@ export const ALL_KNOWLEDGE_TOPICS: KnowledgeTopic[] = [
   "experiments",
   "world",
 ];
+
+/**
+ * セーブ機能（systems/saveData.ts）用：全トピックの解放状態をまとめて取得する。
+ */
+export function getAllKnowledgeUnlocked(
+  scene: Phaser.Scene,
+): Record<KnowledgeTopic, boolean> {
+  const snapshot = {} as Record<KnowledgeTopic, boolean>;
+  ALL_KNOWLEDGE_TOPICS.forEach((topic) => {
+    snapshot[topic] = isKnowledgeUnlocked(scene, topic);
+  });
+  return snapshot;
+}
+
+/**
+ * セーブ機能用：保存しておいたスナップショットから、知識フラグの解放状態を復元する。
+ * NPC訪問回数と同じく、ロードはセーブ時点の状態にそのまま置き換える（trueでもfalseでも上書きする）。
+ * セーブ後に新しく解放した知識は、ロードすると失われる。
+ */
+export function restoreKnowledgeUnlocked(
+  scene: Phaser.Scene,
+  snapshot: Record<KnowledgeTopic, boolean>,
+): void {
+  ALL_KNOWLEDGE_TOPICS.forEach((topic) => {
+    scene.registry.set(REGISTRY_KEY_PREFIX + topic, snapshot[topic]);
+  });
+}

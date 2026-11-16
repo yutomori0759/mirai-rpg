@@ -16,6 +16,8 @@ import {
 } from "../systems/knowledge";
 import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
 import { getGamePhase } from "../systems/gamePhase";
+import { shouldSpawnEnemyOnMove } from "../systems/enemies";
+import { hasSaveSnapshot, loadSnapshot, saveSnapshot } from "../systems/saveData";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
 export const TILE_SIZE_PX = 32;
@@ -31,6 +33,18 @@ const CAMERA_ZOOM = 1.8;
 
 // 1マス移動が完了するまでの時間（ミリ秒）
 const MOVE_DURATION_MS = 150;
+
+// 敵（黒い影）の見た目の大きさ（1マスよりやや小さくして、プレイヤーと重なっても分かりやすくする）
+const ENEMY_SIZE_PX = TILE_SIZE_PX * 0.8;
+
+// 敵がプレイヤーに近づく速さ（ピクセル/秒）。プレイヤーの移動速度より遅くする
+// （docs/enemies.mdの「単体ではミライより遅く」という確定仕様）。
+const ENEMY_MOVE_SPEED_PX_PER_SEC = 40;
+
+// ゲームオーバー画面で「ロード」したときに加算される歪曲波。セーブ（SAVE_INCREMENT）より
+// かなり軽くする想定（ロードのたびに詰んでいくバランスを避けるため）。
+// TODO: バランス調整が済んだら適切な値に変更する。
+const LOAD_DISTORTION_WAVE_INCREMENT = 5;
 
 // 調べられる物：マス座標と、調べたときに表示するセリフを持つ（調べる物は単発のメッセージのみ）
 // messagesは「1回目に調べたときのセリフ、2回目に調べたときのセリフ、……」の配列。
@@ -70,6 +84,13 @@ type Door = {
   targetSceneKey: string;
   spawnGridX: number;
   spawnGridY: number;
+};
+
+// 敵（docs/enemies.mdの「黒い影」の仮実装）。見た目はまだ黒い四角形のみ。
+// マス単位ではなく自由なピクセル座標でゆっくりプレイヤーに向かって移動する
+// （壁やタイルとの当たり判定は今回のスコープ外。壁をすり抜ける前提の仮実装）。
+type Enemy = {
+  shape: Phaser.GameObjects.Rectangle;
 };
 
 // 上下左右の4方向。向きの管理と移動先マスの計算に使う。
@@ -119,6 +140,23 @@ export abstract class RoomScene extends Phaser.Scene {
   // 扉。配列で持ち、「プレイヤーが今いるマス」と一致するかで判定する。
   private doors: Door[] = [];
 
+  // 敵（黒い影）。今回は常に0体か1体のみ（蓄積量に応じて複数出現する仕様は未実装）。
+  // 部屋を移動するとシーンが作り直されるため、自然に全部消える（＝「逃げ切り」の仮実装）。
+  private enemies: Enemy[] = [];
+
+  // 敵が1体以上いる間はtrue。「影に追われているモード」として、NPCに話しかけられなくする
+  // （調べる物は許可する。逃げ場所を探して調べる、という自然な行動は妨げない）。
+  private get isBeingChased(): boolean {
+    return this.enemies.length > 0;
+  }
+
+  // ゲームオーバー画面（影に接触したあとの「ロード」選択画面）が開いているかどうか
+  private isGameOver = false;
+  private gameOverContainer!: Phaser.GameObjects.Container;
+  private gameOverMessageText!: Phaser.GameObjects.Text;
+  private gameOverOptionTexts: Phaser.GameObjects.Text[] = [];
+  private selectedGameOverIndex = 0;
+
   // Zキーで調べる操作をするためのキー
   private interactKey!: Phaser.Input.Keyboard.Key;
 
@@ -159,6 +197,9 @@ export abstract class RoomScene extends Phaser.Scene {
   // デバッグ用：今のゲーム進行フェーズ（gamePhase.ts）を表示するテキスト
   private gamePhaseText!: Phaser.GameObjects.Text;
 
+  // デバッグ用：今の操作モード（通常／会話中／メニュー中／影に追われている）を表示するテキスト
+  private interactionModeText!: Phaser.GameObjects.Text;
+
   // メニュー（画面右側のパネル）関連
   private menuKey!: Phaser.Input.Keyboard.Key; // Enterキーでメニューを開閉する
   private menuBackKey!: Phaser.Input.Keyboard.Key; // Escキーでメニューを閉じる/サブメニューから戻る
@@ -179,6 +220,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.examinables = [];
     this.npcs = [];
     this.doors = [];
+    this.enemies = [];
     this.isMoving = false;
     this.facingDirection = "down";
     this.activeDialogue = null;
@@ -187,6 +229,8 @@ export abstract class RoomScene extends Phaser.Scene {
     this.isMenuOpen = false;
     this.menuView = "main";
     this.selectedMenuIndex = 0;
+    this.isGameOver = false;
+    this.selectedGameOverIndex = 0;
     // buildRoom()内（各部屋の操作説明テキストなど）からもUI登録を呼べるよう、先にリセットする
     this.uiGameObjects = [];
     this.worldGameObjects = [];
@@ -237,6 +281,7 @@ export abstract class RoomScene extends Phaser.Scene {
 
     this.buildDialogueWindow();
     this.buildMenu();
+    this.buildGameOverOverlay();
 
     this.distortionWaveText = this.add
       .text(16, 40, "", {
@@ -255,6 +300,16 @@ export abstract class RoomScene extends Phaser.Scene {
       })
       .setScrollFactor(0);
     this.registerUiGameObject(this.gamePhaseText);
+
+    // デバッグ用：今の操作モード（通常／会話中／メニュー中／影に追われている）を画面に表示する。
+    this.interactionModeText = this.add
+      .text(16, 80, "", {
+        fontSize: "14px",
+        color: "#ffaa66",
+      })
+      .setScrollFactor(0);
+    this.registerUiGameObject(this.interactionModeText);
+    this.updateInteractionModeText();
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = {
@@ -407,6 +462,100 @@ export abstract class RoomScene extends Phaser.Scene {
     this.menuContainer.add(background);
 
     this.menuContainer.setVisible(false);
+  }
+
+  /**
+   * 影に接触したときに表示する、画面全体を覆うゲームオーバーのオーバーレイを作る。
+   * 最初は非表示にしておき、triggerGameOver()で表示する。
+   */
+  private buildGameOverOverlay(): void {
+    this.gameOverContainer = this.registerUiGameObject(this.add.container(0, 0));
+    this.gameOverContainer.setDepth(200); // メニューより更に手前に表示する
+    this.gameOverContainer.setScrollFactor(0);
+
+    const background = this.add.rectangle(0, 0, 800, 600, 0x000000, 0.85).setOrigin(0, 0);
+    this.gameOverContainer.add(background);
+
+    this.gameOverMessageText = this.add
+      .text(400, 220, "ゲームオーバー", {
+        fontSize: "22px",
+        color: "#ffffff",
+        align: "center",
+      })
+      .setOrigin(0.5);
+    this.gameOverContainer.add(this.gameOverMessageText);
+
+    this.gameOverContainer.setVisible(false);
+  }
+
+  // 敵がプレイヤーに接触したときに呼ぶ。ゲームオーバーのオーバーレイを表示し、
+  // 以降の移動・調べる・会話・メニュー操作を止める（update()の先頭でisGameOverを見て止める）。
+  private triggerGameOver(): void {
+    if (this.isGameOver) {
+      return; // 既にゲームオーバー処理中なら何もしない（多重発火防止）
+    }
+    this.isGameOver = true;
+    this.selectedGameOverIndex = 0;
+    this.gameOverContainer.setVisible(true);
+    this.renderGameOverOptions();
+  }
+
+  // ゲームオーバー画面の選択肢（ロード／セーブが無ければメッセージのみ）を描画し直す。
+  private renderGameOverOptions(): void {
+    this.gameOverOptionTexts.forEach((text) => text.destroy());
+    this.gameOverOptionTexts = [];
+
+    const labels = hasSaveSnapshot(this)
+      ? ["ロード"]
+      : ["セーブデータがない……ゲームをやり直す"];
+    const startY = 320;
+    const lineHeight = 36;
+
+    labels.forEach((label, index) => {
+      const isSelected = index === this.selectedGameOverIndex;
+      const text = this.add
+        .text(400, startY + index * lineHeight, label, {
+          fontSize: "18px",
+          color: isSelected ? "#ffff66" : "#ffffff",
+        })
+        .setOrigin(0.5);
+      this.gameOverOptionTexts.push(text);
+      this.gameOverContainer.add(text);
+      this.cameras.main.ignore(text); // menuContainerの項目と同じ理由で、動的生成分は個別にignore()する
+    });
+  }
+
+  // ゲームオーバー画面での入力処理。update()から、isGameOverの間だけ呼ばれる。
+  // 今は選択肢が1つだけ（ロード、またはセーブが無ければやり直しのみ）なので上下キーは使わないが、
+  // 将来選択肢が増えることを見据えてmenuと同じ構造にしている。
+  private handleGameOverInput(): void {
+    if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
+      this.confirmGameOverSelection();
+    }
+  }
+
+  // ゲームオーバー画面で選択を決定したときの処理。
+  // セーブがあればロードし、無ければゲーム開始時点（day01_morningの最初の部屋）へ戻す。
+  private confirmGameOverSelection(): void {
+    // ロード時の歪曲波の増加量。セーブよりかなり軽くする（docs/mechanics.mdの「ゲームオーバー自体に
+    // 特別なペナルティはない」という設計意図を踏まえつつ、ロードという干渉自体のコストは残す）。
+    // TODO: バランス調整が済んだら適切な値に変更する。
+    const loaded = loadSnapshot(this, LOAD_DISTORTION_WAVE_INCREMENT);
+
+    this.isGameOver = false;
+    this.gameOverContainer.setVisible(false);
+
+    if (loaded) {
+      this.scene.start(loaded.sceneKey, {
+        spawnGridX: loaded.spawnGridX,
+        spawnGridY: loaded.spawnGridY,
+      });
+    } else {
+      // セーブが一度も無い場合は、ゲーム開始時点の部屋へ戻す
+      // （this.updateDistortionWaveText()を呼べないほど状態が無いため、歪曲波はリセットする）
+      resetDistortionWave(this);
+      this.scene.start("MiraisRoomScene");
+    }
   }
 
   // メニューを開く。現在の表示内容（メイン or 記憶サブメニュー）を描画し直す。
@@ -840,7 +989,17 @@ export abstract class RoomScene extends Phaser.Scene {
   }
 
   // 毎フレーム（通常1秒60回）呼ばれ続ける。「今の状態」を毎回更新する処理。
-  update(_time: number, _delta: number): void {
+  update(_time: number, delta: number): void {
+    // 敵は、メニューや会話で操作がブロックされている間も止めずに近づいてくる（緊張感を保つため）。
+    this.updateEnemies(delta);
+    this.updateInteractionModeText();
+
+    // ゲームオーバー画面が出ている間は、ロード選択の入力だけを受け付け、他は全て無視する。
+    if (this.isGameOver) {
+      this.handleGameOverInput();
+      return;
+    }
+
     // メニューが開いている間は、移動・調べる・会話を全て止め、メニュー専用の入力だけを処理する。
     if (this.isMenuOpen) {
       // Enterキーはメニューの開閉を1つのキーでトグルする。開いている間にもう一度押すと閉じる。
@@ -920,11 +1079,30 @@ export abstract class RoomScene extends Phaser.Scene {
     this.gamePhaseText.setText(`phase: ${getGamePhase(this)}`);
   }
 
-  // セーブ（仮実装）。実際のセーブデータ保存はまだ行わず、歪曲波の蓄積のみ反映する。
-  // mechanics.mdの「セーブ／ロードは不可逆な負荷」という設計案の数値だけを仮に動かす。
+  // デバッグ用の操作モード表示を、今の状態から計算して更新する。毎フレーム呼んでも軽い処理のみ。
+  private updateInteractionModeText(): void {
+    let mode: string;
+    if (this.isGameOver) {
+      mode = "gameOver";
+    } else if (this.isMenuOpen) {
+      mode = "menu";
+    } else if (this.activeDialogue) {
+      mode = "dialogue";
+    } else if (this.isBeingChased) {
+      mode = "chased";
+    } else {
+      mode = "free";
+    }
+    this.interactionModeText.setText(`mode: ${mode}`);
+  }
+
+  // セーブ。mechanics.mdの「セーブ／ロードは不可逆な負荷」という設計案の数値を仮に動かす。
+  // 歪曲波を増やしたあとの状態をスナップショットとして保存する（セーブという行為自体が
+  // 干渉として歪曲波を増やすため、増えた後の値を保存するのが正しい＝docs/mechanics.md 1章）。
   private save(): void {
     addDistortionWave(this, SAVE_INCREMENT);
     this.updateDistortionWaveText();
+    saveSnapshot(this, this.playerGridX, this.playerGridY);
     this.showSingleMessage("ミライ", "mirai", "（セーブした）");
   }
 
@@ -955,6 +1133,60 @@ export abstract class RoomScene extends Phaser.Scene {
     this.renderCurrentDialogueLine();
   }
 
+  // 敵（黒い影）を1体出現させる。プレイヤーから少し離れたランダムな位置に置き、
+  // update()側で毎フレーム少しずつプレイヤーに近づけていく。
+  private spawnEnemy(): void {
+    const angle = Math.random() * Math.PI * 2;
+    const spawnDistancePx = TILE_SIZE_PX * 4;
+    const playerPx = this.player.x + Math.cos(angle) * spawnDistancePx;
+    const playerPy = this.player.y + Math.sin(angle) * spawnDistancePx;
+
+    const shape = this.add.rectangle(
+      playerPx,
+      playerPy,
+      ENEMY_SIZE_PX,
+      ENEMY_SIZE_PX,
+      0x000000,
+    );
+    this.registerWorldGameObject(shape);
+    // applyUiCameraSeparation()はcreate()の最後に1回しか呼ばれないため、
+    // ゲームプレイ中に動的に生成するこの敵は、UI専用カメラにも映ってしまう
+    // （ズームなし・固定位置のため、画面上は「カメラに張り付いた別の影」に見える）。
+    // 生成した直後に個別でignore()を呼び、メインカメラ側にだけ映すようにする。
+    this.uiCamera.ignore(shape);
+    this.enemies.push({ shape });
+  }
+
+  // 敵をプレイヤーに向けて毎フレーム少しずつ近づける。壁やタイルとの当たり判定はまだ無い仮実装。
+  // 敵がプレイヤーに十分近づいたら「接触した」とみなし、ゲームオーバーにする。
+  private updateEnemies(deltaMs: number): void {
+    // ゲームオーバー画面が出ている間は、敵をこれ以上動かさない（止まった絵のままにする）
+    if (this.isGameOver) {
+      return;
+    }
+
+    const moveDistancePx = (ENEMY_MOVE_SPEED_PX_PER_SEC * deltaMs) / 1000;
+    const contactDistancePx = (TILE_SIZE_PX + ENEMY_SIZE_PX) / 2;
+
+    this.enemies.forEach((enemy) => {
+      const dx = this.player.x - enemy.shape.x;
+      const dy = this.player.y - enemy.shape.y;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance <= contactDistancePx) {
+        this.triggerGameOver();
+        return;
+      }
+
+      if (distance <= moveDistancePx || distance === 0) {
+        enemy.shape.setPosition(this.player.x, this.player.y);
+        return;
+      }
+      enemy.shape.x += (dx / distance) * moveDistancePx;
+      enemy.shape.y += (dy / distance) * moveDistancePx;
+    });
+  }
+
   // 指定方向への1マス移動を試みる。障害物があれば移動せず、向きだけ変える。扉のマスに乗ったら部屋を切り替える。
   private tryMove(direction: Direction): void {
     const { dx, dy } = DIRECTION_VECTORS[direction];
@@ -971,6 +1203,12 @@ export abstract class RoomScene extends Phaser.Scene {
 
     addDistortionWave(this, MOVE_INCREMENT);
     this.updateDistortionWaveText();
+
+    // 歪曲波が閾値を超えている間、移動するたびに一定確率で敵（黒い影）が出現する。
+    // 今回は常に0体か1体のみを想定し、すでに1体いる間は新たに出現させない。
+    if (this.enemies.length === 0 && shouldSpawnEnemyOnMove(this)) {
+      this.spawnEnemy();
+    }
 
     this.tweens.add({
       targets: this.player,
@@ -1000,6 +1238,11 @@ export abstract class RoomScene extends Phaser.Scene {
 
   // プレイヤーが向いている方向の正面1マスを調べる。NPCがいれば話しかけ、いなければ物を調べる。
   private examine(): void {
+    // 影に追われている間は、NPCとの会話も物を調べる余裕もない（逃げるのに専念させる）
+    if (this.isBeingChased) {
+      return;
+    }
+
     const { dx, dy } = DIRECTION_VECTORS[this.facingDirection];
     const targetGridX = this.playerGridX + dx;
     const targetGridY = this.playerGridY + dy;

@@ -29,3 +29,31 @@ export function incrementNpcVisitCount(scene: Phaser.Scene, npcKey: string): voi
 export function resetAllNpcVisits(scene: Phaser.Scene): void {
   knownKeys.forEach((registryKey) => scene.registry.set(registryKey, 0));
 }
+
+/**
+ * セーブ機能（systems/saveData.ts）用：今までに使われた全NPCキーと、そのときの訪問回数を
+ * まとめて取得する。スナップショットとして保存するために使う。
+ */
+export function getAllNpcVisitCounts(scene: Phaser.Scene): Record<string, number> {
+  const snapshot: Record<string, number> = {};
+  knownKeys.forEach((registryKey) => {
+    const npcKey = registryKey.slice(REGISTRY_KEY_PREFIX.length);
+    snapshot[npcKey] = getNpcVisitCount(scene, npcKey);
+  });
+  return snapshot;
+}
+
+/**
+ * セーブ機能用：保存しておいたスナップショットから、NPCの訪問回数を復元する。
+ * スナップショットに含まれないNPCキー（セーブ後に新しく話しかけたNPCなど）は変更しない。
+ */
+export function restoreNpcVisitCounts(
+  scene: Phaser.Scene,
+  snapshot: Record<string, number>,
+): void {
+  Object.entries(snapshot).forEach(([npcKey, count]) => {
+    const registryKey = REGISTRY_KEY_PREFIX + npcKey;
+    knownKeys.add(registryKey);
+    scene.registry.set(registryKey, count);
+  });
+}

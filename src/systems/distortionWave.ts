@@ -28,6 +28,12 @@ export function addDistortionWave(scene: Phaser.Scene, amount: number): number {
   return next;
 }
 
+// セーブ機能（systems/saveData.ts）でスナップショットを復元するときに使う。
+// addDistortionWave()と違い、増減ではなく値そのものを置き換える。
+export function setDistortionWave(scene: Phaser.Scene, value: number): void {
+  scene.registry.set(REGISTRY_KEY, value);
+}
+
 /**
  * 完全巻き戻し（docs/mechanics.mdの「時間を戻す」）で歪曲波を0に戻す。
  * 世界側の状態（歪曲波の蓄積）はリセットされるが、プレイヤー側の記憶（知識フラグ）は
