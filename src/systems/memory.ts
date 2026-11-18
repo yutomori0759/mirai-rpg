@@ -1,14 +1,15 @@
 import Phaser from "phaser";
 
-// 記憶を分類する3つのカテゴリ。メニューの「記憶を確認」で、まずこの単位を選ぶ。
-// 本数・配分は仮（docs/world.md・docs/story.md・docs/characters.mdの確定設定に基づき整理済み。
-// 内容は実装時のレビューでさらに調整する想定）。
-export type MemoryCategory = "staff" | "research" | "world";
+// 記憶を分類する4つのカテゴリ。メニューの「記憶を確認」で、まずこの単位を選ぶ。
+// 本数・配分は仮（docs/world.md・docs/story.md・docs/characters.md・docs/enemies.mdの確定設定に
+// 基づき整理済み。内容は実装時のレビューでさらに調整する想定）。
+export type MemoryCategory = "staff" | "research" | "world" | "shadow";
 
 export const MEMORY_CATEGORY_LABELS: Record<MemoryCategory, string> = {
   staff: "研究所メンバー",
   research: "研究内容",
   world: "この世界について",
+  shadow: "影",
 };
 
 // 「研究所メンバー」カテゴリだけ、さらに人物ごとのサブカテゴリを持つ。
@@ -222,6 +223,18 @@ export const WORLD_MEMORIES: MemoryEntry[] = [
   { id: "world-6", title: "保留", content: "（仮）内容未決定。" },
 ];
 
+// 影カテゴリ：ミライを追ってくる敵そのものについての記憶（軽→重の想定）。
+// docs/enemies.mdの確定事項に基づく。全項目、ゲーム開始時点では???（initiallyUnlockedなし）。
+// 1番目は「初めて逃げ切った」体験そのものを指し、RoomScene.tsのexitChasingMode()から
+// 最初の1回だけ解放する想定（詳細はRoomScene.ts参照）。
+export const SHADOW_MEMORIES: MemoryEntry[] = [
+  { id: "shadow-1", title: "初めて、逃げ切った", content: "（仮）黒いもや状の何かに追われ、十分な距離を取ると見失わせられることを知った。倒す方法は分からない。" },
+  { id: "shadow-2", title: "帳 — 誰もいなくなる感覚", content: "（仮）追われている間、周りにいたはずの研究員の姿がふっと消え、画面全体が薄暗くなる感覚があった。助けを呼んでも誰にも届かない。" },
+  { id: "shadow-3", title: "蓄積が増えるほど数が増える", content: "（仮）歪曲波の蓄積量が多いときほど、現れる影の数が増える傾向がある。" },
+  { id: "shadow-4", title: "回収という行為", content: "（仮）影に接触した対象は、黒いもやに包まれて「回収」される。回収先がどこなのか、何が起きるのかは分からない。" },
+  { id: "shadow-5", title: "秩序を守る者", content: "（仮）影は悪意や感情を示さない。倒せないほどの完全な時空操作能力を持ち、むしろ何らかの秩序を守るために行動しているように見える。" },
+];
+
 // registryに保存するキーのプレフィックス。記憶1件ごとに一意のキーにする。
 const REGISTRY_KEY_PREFIX = "memory:";
 
@@ -327,7 +340,7 @@ export function markMemoryViewed(
 }
 
 // メニューの「記憶を確認」に表示するカテゴリの順序
-export const ALL_MEMORY_CATEGORIES: MemoryCategory[] = ["staff", "research", "world"];
+export const ALL_MEMORY_CATEGORIES: MemoryCategory[] = ["staff", "research", "world", "shadow"];
 
 // 研究所メンバーの表示順序（古参順：博士→タダユキ→サエ→ユウジ→ナオキ→ヒカリ→ミライ）
 export const ALL_STAFF_MEMBERS: StaffMember[] = [
@@ -347,6 +360,8 @@ export function getMemoriesInCategory(category: Exclude<MemoryCategory, "staff">
       return RESEARCH_MEMORIES;
     case "world":
       return WORLD_MEMORIES;
+    case "shadow":
+      return SHADOW_MEMORIES;
   }
 }
 
@@ -361,7 +376,7 @@ function getAllMemoryKeys(): FlatMemoryKey[] {
       keys.push({ category: "staff", staffMember: member, entryId: entry.id });
     });
   });
-  (["research", "world"] as const).forEach((category) => {
+  (["research", "world", "shadow"] as const).forEach((category) => {
     getMemoriesInCategory(category).forEach((entry) => {
       keys.push({ category, entryId: entry.id });
     });

@@ -18,6 +18,7 @@ import {
   MEMORY_CATEGORY_LABELS,
   MemoryCategory,
   MemoryEntry,
+  SHADOW_MEMORIES,
   STAFF_MEMBER_LABELS,
   STAFF_MEMORIES,
   StaffMember,
@@ -45,6 +46,9 @@ const MOVE_DURATION_MS = 150;
 
 // 敵（黒い影）の見た目の大きさ（1マスよりやや小さくして、プレイヤーと重なっても分かりやすくする）
 const ENEMY_SIZE_PX = TILE_SIZE_PX * 0.8;
+
+// 敵の表示色。背景が暗い部屋や、帳の暗転オーバーレイと重なっても見やすいよう赤系にしている。
+const ENEMY_COLOR = 0xcc1a1a;
 
 // 敵がプレイヤーに近づく速さ（ピクセル/秒）。プレイヤーの移動速度より遅くする
 // （docs/enemies.mdの「単体ではミライより遅く」という確定仕様）。
@@ -78,6 +82,7 @@ type Examinable = {
 // npcKeyはそのための一意な識別子（「シーン名:NPC名」）。
 type Npc = {
   sprite: Phaser.GameObjects.Sprite;
+  nameText: Phaser.GameObjects.Text;
   gridX: number;
   gridY: number;
   name: string;
@@ -159,6 +164,10 @@ export abstract class RoomScene extends Phaser.Scene {
     return this.enemies.length > 0;
   }
 
+  // 直前のフレームでisBeingChasedだったかどうか。update()で「falseに変わった瞬間」を検知し、
+  // exitChasingMode()（NPC再表示・画面を明るく戻す）を呼ぶために使う。
+  private wasBeingChased = false;
+
   // ゲームオーバー画面（影に接触したあとの「ロード」選択画面）が開いているかどうか
   private isGameOver = false;
   private gameOverContainer!: Phaser.GameObjects.Container;
@@ -170,6 +179,10 @@ export abstract class RoomScene extends Phaser.Scene {
   private memoryToastContainer!: Phaser.GameObjects.Container;
   private memoryToastText!: Phaser.GameObjects.Text;
   private memoryToastHideTimer?: Phaser.Time.TimerEvent;
+
+  // 影に追われている間（帳の中）、画面を薄暗くする半透明オーバーレイ。
+  // 影が秩序維持者として「対象以外の生命体を干渉外に置く」演出の一部（docs/enemies.md参照）。
+  private chaseOverlay!: Phaser.GameObjects.Rectangle;
 
   // Zキーで調べる操作をするためのキー
   private interactKey!: Phaser.Input.Keyboard.Key;
@@ -249,6 +262,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.npcs = [];
     this.doors = [];
     this.enemies = [];
+    this.wasBeingChased = false;
     this.isMoving = false;
     this.facingDirection = "down";
     this.activeDialogue = null;
@@ -315,6 +329,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.buildDialogueWindow();
     this.buildMenu();
     this.buildGameOverOverlay();
+    this.buildChaseOverlay();
     this.buildMemoryToast();
 
     this.distortionWaveText = this.add
@@ -496,6 +511,21 @@ export abstract class RoomScene extends Phaser.Scene {
     this.menuContainer.add(background);
 
     this.menuContainer.setVisible(false);
+  }
+
+  /**
+   * 影に追われている間、画面全体を薄暗くする半透明の矩形を作る。
+   * ワールド座標ではなく画面に固定し、メインカメラ・UI専用カメラの両方に映す
+   * （NPCの手前、会話ウィンドウ・メニューより奥に表示したいので、個別にdepthを指定する）。
+   * 最初は非表示にしておき、enterChasingMode()/exitChasingMode()で切り替える。
+   */
+  private buildChaseOverlay(): void {
+    // registerUiGameObject()は使わない。メインカメラ（ズームした部屋の中身）にも
+    // UI専用カメラ（固定表示のUI）にも、両方に重ねて表示したいため。
+    this.chaseOverlay = this.add.rectangle(0, 0, 800, 600, 0x000000, 0.55).setOrigin(0, 0);
+    this.chaseOverlay.setDepth(90); // NPC・プレイヤーより手前、会話ウィンドウ・メニューより奥
+    this.chaseOverlay.setScrollFactor(0);
+    this.chaseOverlay.setVisible(false);
   }
 
   /**
@@ -1283,7 +1313,7 @@ export abstract class RoomScene extends Phaser.Scene {
         : [lines as DialogueLine[]];
     // 同じ部屋に同名のNPCが複数いることは想定していないため、「シーン名:NPC名」で一意にする
     const npcKey = `${this.scene.key}:${name}`;
-    this.npcs.push({ sprite, gridX, gridY, name, npcKey, lineSets, unlocksMemory });
+    this.npcs.push({ sprite, nameText, gridX, gridY, name, npcKey, lineSets, unlocksMemory });
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
@@ -1319,6 +1349,13 @@ export abstract class RoomScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     // 敵は、メニューや会話で操作がブロックされている間も止めずに近づいてくる（緊張感を保つため）。
     this.updateEnemies(delta);
+    // 敵が1体もいなくなったフレームで、帳（NPC非表示・画面暗転）を解除する。
+    // enterChasingMode()は敵の出現時（tryMove内）に個別に呼ぶが、終了は「0体になった」ことで検知する
+    // 方式にしておくことで、将来「逃げ切ったら敵が消える」機能が実装されても自動的に連動する。
+    if (this.wasBeingChased && !this.isBeingChased) {
+      this.exitChasingMode();
+    }
+    this.wasBeingChased = this.isBeingChased;
     this.updateInteractionModeText();
 
     // ゲームオーバー画面が出ている間は、ロード選択の入力だけを受け付け、他は全て無視する。
@@ -1465,6 +1502,34 @@ export abstract class RoomScene extends Phaser.Scene {
     this.renderCurrentDialogueLine();
   }
 
+  /**
+   * 影が「帳」を展開し、ミライ以外の生命体を一時的に干渉の外へ置く演出（docs/enemies.md参照）。
+   * 同室のNPCを画面上から一時的に隠し、画面全体を薄暗くする。最初の敵が出現したときに呼ぶ。
+   */
+  private enterChasingMode(): void {
+    this.npcs.forEach((npc) => {
+      npc.sprite.setVisible(false);
+      npc.nameText.setVisible(false);
+    });
+    this.chaseOverlay.setVisible(true);
+  }
+
+  // 帳が解除され、NPC・画面の明るさを元に戻す。敵が1体もいなくなったときに呼ぶ。
+  private exitChasingMode(): void {
+    this.npcs.forEach((npc) => {
+      npc.sprite.setVisible(true);
+      npc.nameText.setVisible(true);
+    });
+    this.chaseOverlay.setVisible(false);
+
+    // 初めて影から逃げ切ったときだけ、「影」カテゴリの最初の記憶を解放する。
+    const firstShadowMemoryId = SHADOW_MEMORIES[0].id;
+    if (!isMemoryUnlocked(this, "shadow", firstShadowMemoryId)) {
+      unlockMemory(this, "shadow", firstShadowMemoryId);
+      this.showMemoryUnlockToast(getMemoryUnlockToastText("shadow", firstShadowMemoryId));
+    }
+  }
+
   // 敵（黒い影）を1体出現させる。プレイヤーから少し離れたランダムな位置に置き、
   // update()側で毎フレーム少しずつプレイヤーに近づけていく。
   private spawnEnemy(): void {
@@ -1478,7 +1543,7 @@ export abstract class RoomScene extends Phaser.Scene {
       playerPy,
       ENEMY_SIZE_PX,
       ENEMY_SIZE_PX,
-      0x000000,
+      ENEMY_COLOR,
     );
     this.registerWorldGameObject(shape);
     // applyUiCameraSeparation()はcreate()の最後に1回しか呼ばれないため、
@@ -1540,6 +1605,7 @@ export abstract class RoomScene extends Phaser.Scene {
     // 今回は常に0体か1体のみを想定し、すでに1体いる間は新たに出現させない。
     if (this.enemies.length === 0 && shouldSpawnEnemyOnMove(this)) {
       this.spawnEnemy();
+      this.enterChasingMode();
     }
 
     this.tweens.add({
