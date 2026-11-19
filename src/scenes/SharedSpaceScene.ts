@@ -1,5 +1,8 @@
-import { RoomScene } from "./RoomScene";
+import { RoomScene, Npc } from "./RoomScene";
 import { DialogueLine } from "../systems/dialogue";
+import { getNpcVisitCount } from "../systems/npcVisits";
+import { getGamePhase } from "../systems/gamePhase";
+import { runDay01MorningMeeting } from "../events/day01MorningMeeting";
 import {
   SHARED_SPACE,
   SPAWN_IN_NORTH_CORRIDOR_FROM_SHARED_SPACE,
@@ -131,6 +134,10 @@ const HIKARI_LINE_SETS: DialogueLine[][] = [
  * 上の扉で北廊下、下の扉で南廊下へつながる。
  */
 export class SharedSpaceScene extends RoomScene {
+  // テーブル（2x2マス）の左上のマス座標。buildRoom()で設定し、朝の会議イベント（events/day01MorningMeeting.ts）に渡す。
+  private deskGridX = 0;
+  private deskGridY = 0;
+
   constructor() {
     super("SharedSpaceScene");
   }
@@ -194,8 +201,10 @@ export class SharedSpaceScene extends RoomScene {
     this.carveCorner(SHARED_SPACE, "bottomRight", 3);
 
     // テーブル：部屋の中央あたりの2x2マスに置く
-    const deskGridX = gx + Math.floor(widthInTiles / 2);
-    const deskGridY = gy + Math.floor(heightInTiles / 2);
+    this.deskGridX = gx + Math.floor(widthInTiles / 2);
+    this.deskGridY = gy + Math.floor(heightInTiles / 2);
+    const deskGridX = this.deskGridX;
+    const deskGridY = this.deskGridY;
     this.addObstacleTile(deskGridX, deskGridY, "desk");
     this.addObstacleTile(deskGridX + 1, deskGridY, "desk");
 
@@ -294,5 +303,22 @@ export class SharedSpaceScene extends RoomScene {
     // プレイヤーの初期位置（他の部屋から来ていない場合に使う）
     this.setPlayerStart(deskGridX, gy + heightInTiles - 3);
     this.player = this.createPlayerSprite("mirai");
+  }
+
+  // NPCとの会話が終わるたびに呼ばれる。5人全員と1回以上会話済みなら朝の会議イベント（day01MorningMeeting）を始める。
+  protected onNpcDialogueEnd(_npc: Npc): void {
+    if (getGamePhase(this) !== "day01_morning") {
+      return; // day01_morning以外（会議済み、または別のフェーズ）では何もしない
+    }
+    if (!this.haveAllFiveTalkedAtLeastOnce()) {
+      return;
+    }
+    runDay01MorningMeeting(this, this.deskGridX, this.deskGridY);
+  }
+
+  // タダユキ・サエ・ユウジ・ナオキ・ヒカリの5人全員が、1回以上会話済みかどうかを判定する。
+  private haveAllFiveTalkedAtLeastOnce(): boolean {
+    const names = ["タダユキ", "サエ", "ユウジ", "ナオキ", "ヒカリ"];
+    return names.every((name) => getNpcVisitCount(this, `${this.scene.key}:${name}`) >= 1);
   }
 }

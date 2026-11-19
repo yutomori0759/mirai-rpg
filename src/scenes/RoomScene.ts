@@ -25,7 +25,7 @@ import {
   unlockMemory,
 } from "../systems/memory";
 import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
-import { getGamePhase } from "../systems/gamePhase";
+import { getGamePhase, setGamePhase } from "../systems/gamePhase";
 import { shouldSpawnEnemyOnMove } from "../systems/enemies";
 import { hasSaveSnapshot, loadSnapshot, saveSnapshot } from "../systems/saveData";
 
@@ -80,7 +80,7 @@ type Examinable = {
 // systems/npcVisits.ts（registry）で管理する。部屋を出入りしても会話の続きを覚えていてほしい
 // （研究員は同じ部屋にずっといるわけではなく、ミライが部屋を出て戻ってくることも多いため）。
 // npcKeyはそのための一意な識別子（「シーン名:NPC名」）。
-type Npc = {
+export type Npc = {
   sprite: Phaser.GameObjects.Sprite;
   nameText: Phaser.GameObjects.Text;
   gridX: number;
@@ -184,6 +184,15 @@ export abstract class RoomScene extends Phaser.Scene {
   // 影が秩序維持者として「対象以外の生命体を干渉外に置く」演出の一部（docs/enemies.md参照）。
   private chaseOverlay!: Phaser.GameObjects.Rectangle;
 
+  // イベントシーンへの切り替わりを示す、一瞬だけ画面を真っ白にするフラッシュ演出用のオーバーレイ。
+  // 最初は透明（非表示）にしておき、playWhiteFlash()でフェードイン→フェードアウトさせる。
+  private whiteFlashOverlay!: Phaser.GameObjects.Rectangle;
+
+  // 白フラッシュ演出の最中、プレイヤーの移動・メニュー操作を一時的にロックするためのフラグ。
+  // フラッシュが終わってナレーション会話（activeDialogue）が始まれば、そちらが通常の入力ブロックを
+  // 引き継ぐので、このフラグはフラッシュ再生中だけtrueにする。
+  private isCutsceneLocked = false;
+
   // Zキーで調べる操作をするためのキー
   private interactKey!: Phaser.Input.Keyboard.Key;
 
@@ -263,6 +272,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.doors = [];
     this.enemies = [];
     this.wasBeingChased = false;
+    this.isCutsceneLocked = false;
     this.isMoving = false;
     this.facingDirection = "down";
     this.activeDialogue = null;
@@ -330,6 +340,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.buildMenu();
     this.buildGameOverOverlay();
     this.buildChaseOverlay();
+    this.buildWhiteFlashOverlay();
     this.buildMemoryToast();
 
     this.distortionWaveText = this.add
@@ -526,6 +537,50 @@ export abstract class RoomScene extends Phaser.Scene {
     this.chaseOverlay.setDepth(90); // NPC・プレイヤーより手前、会話ウィンドウ・メニューより奥
     this.chaseOverlay.setScrollFactor(0);
     this.chaseOverlay.setVisible(false);
+  }
+
+  /**
+   * イベントシーンへの切り替わりを示す、一瞬だけ画面を真っ白にするフラッシュ用の矩形を作る。
+   * chaseOverlayと同じ理由で、メインカメラ・UI専用カメラの両方に重ねて表示する。
+   * 最初は透明度0（見えない状態）にしておき、playWhiteFlash()でアルファ値をアニメーションさせる。
+   */
+  private buildWhiteFlashOverlay(): void {
+    // メインカメラはズーム・スクロールしているため、setScrollFactor(0)だけでは
+    // 画面全体を覆う位置に固定できない（ズーム倍率の影響を受けてずれる）。
+    // registerUiGameObject()でUI専用カメラ側だけに表示させることで、確実に画面全体を覆う。
+    // RectangleのfillAlpha（塗りの濃さ）とGameObjectのalpha（全体の不透明度）は別物。
+    // fillAlphaは最初から1（塗りは真っ白）にしておき、playWhiteFlash()ではGameObjectの
+    // alphaだけをアニメーションさせることで、見た目の透明度を制御する。
+    this.whiteFlashOverlay = this.registerUiGameObject(
+      this.add.rectangle(0, 0, 800, 600, 0xffffff, 1).setOrigin(0, 0),
+    );
+    this.whiteFlashOverlay.setDepth(95); // chaseOverlayより手前、会話ウィンドウ・メニューより奥
+    this.whiteFlashOverlay.setScrollFactor(0);
+    this.whiteFlashOverlay.setAlpha(0);
+  }
+
+  // 画面を一瞬真っ白にするフラッシュ演出。完全に白い状態の間にonPeakを呼ぶ（ここでイベント用のシーン切り替えを行う想定）。
+  public playWhiteFlash(onPeak?: () => void): void {
+    this.isCutsceneLocked = true;
+    this.tweens.add({
+      targets: this.whiteFlashOverlay,
+      alpha: { from: 0, to: 1 },
+      duration: 220,
+      onComplete: () => {
+        // 完全に白い状態を1秒ほど保持する間に、カメラ・NPCの配置替えなどをonPeakで行う。
+        onPeak?.();
+        this.time.delayedCall(1000, () => {
+          this.tweens.add({
+            targets: this.whiteFlashOverlay,
+            alpha: { from: 1, to: 0 },
+            duration: 320,
+            onComplete: () => {
+              this.isCutsceneLocked = false;
+            },
+          });
+        });
+      },
+    });
   }
 
   /**
@@ -1034,13 +1089,18 @@ export abstract class RoomScene extends Phaser.Scene {
    * 「時間を戻す」の仮実装。docs/mechanics.mdの完全巻き戻しに相当する。
    * 世界側の状態（歪曲波の蓄積、研究員たちの記憶＝NPCの会話の進み具合）はリセットするが、
    * プレイヤー側の記憶（知識フラグ）は周回を越えて保持される設計のため、ここではリセットしない。
-   * ゲーム全体の進行フェーズ（gamePhase）もリセットしない。巻き戻しはday01_morningという
-   * フェーズの中で起きる出来事であり、フェーズそのものを後退させるものではないため。
+   * ゲーム全体の進行フェーズ（gamePhase）は、openingの先（day01_morning系）に限っては
+   * 一緒にリセットする。day01_morning_meeting_doneのようなday01_morning内の細かい進行状況は、
+   * NPCの会話進行と同じ「世界側の状態」のため、巻き戻しで一緒に戻してよい
+   * （openingそのものへは戻さない。巻き戻しはday01_morningの中で起きる出来事のため）。
    * 今回は最小実装として、ミライの個室の最初の状態にシーンを再起動する。
    */
   private rewindTime(): void {
     resetDistortionWave(this);
     resetAllNpcVisits(this);
+    if (getGamePhase(this) !== "opening") {
+      setGamePhase(this, "day01_morning");
+    }
     this.scene.start("MiraisRoomScene");
   }
 
@@ -1063,13 +1123,50 @@ export abstract class RoomScene extends Phaser.Scene {
 
   // マスのY座標を「そのマスの下端」のピクセル座標に変換する。
   // 縦長のキャラクター（原点を足元(0.5, 1)にしたSprite）をマスの中に立たせる際に使う。
-  private gridToFootPx(gridY: number): number {
+  protected gridToFootPx(gridY: number): number {
     return this.gridToPx(gridY) + TILE_SIZE_PX / 2;
   }
 
   // マス座標を障害物集合のキー文字列に変換する
   private tileKey(gridX: number, gridY: number): string {
     return `${gridX},${gridY}`;
+  }
+
+  // 名前からNPCを探す。会議シーンなどで、特定のNPCの見た目の位置を動かすために使う。
+  public findNpcByName(name: string): Npc | undefined {
+    return this.npcs.find((npc) => npc.name === name);
+  }
+
+  // NPCの見た目（スプライト・名前テキスト）だけを、指定したマス座標の位置に瞬間移動する。npc.gridX/gridY（話しかけ判定に使う元の位置）は変更しない。
+  public moveNpcSpriteTo(npc: Npc, gridX: number, gridY: number): void {
+    npc.sprite.setPosition(this.gridToPx(gridX), this.gridToFootPx(gridY));
+    npc.nameText.setPosition(this.gridToPx(gridX), this.gridToPx(gridY) - 24);
+  }
+
+  // NPCの見た目を、本来のgrid座標（npc.gridX/gridY）の位置に戻す。
+  public resetNpcSpriteToHomePosition(npc: Npc): void {
+    this.moveNpcSpriteTo(npc, npc.gridX, npc.gridY);
+  }
+
+  // プレイヤーの見た目だけを、指定したマス座標の位置に瞬間移動する。playerGridX/playerGridY（移動判定に使う元の位置）は変更しない。
+  public movePlayerSpriteTo(gridX: number, gridY: number): void {
+    this.player.setPosition(this.gridToPx(gridX), this.gridToFootPx(gridY));
+  }
+
+  // プレイヤーの見た目を、本来のgrid座標（playerGridX/playerGridY）の位置に戻す。
+  public resetPlayerSpriteToHomePosition(): void {
+    this.movePlayerSpriteTo(this.playerGridX, this.playerGridY);
+  }
+
+  // カメラの追従をプレイヤーから外し、指定したマス座標を画面中央に固定する。
+  public focusCameraOnGrid(gridX: number, gridY: number): void {
+    this.cameras.main.stopFollow();
+    this.cameras.main.centerOn(this.gridToPx(gridX), this.gridToPx(gridY));
+  }
+
+  // focusCameraOnGrid()で外したカメラの追従を、プレイヤーに戻す。
+  public resumeCameraFollowingPlayer(): void {
+    this.cameras.main.startFollow(this.player, true);
   }
 
   // プレイヤーの初期マス座標を設定する（buildRoom()内から呼ぶ）
@@ -1364,6 +1461,11 @@ export abstract class RoomScene extends Phaser.Scene {
       return;
     }
 
+    // 白フラッシュ演出の最中は、移動・メニューなどの入力を一切受け付けない。
+    if (this.isCutsceneLocked) {
+      return;
+    }
+
     // メニューが開いている間は、移動・調べる・会話を全て止め、メニュー専用の入力だけを処理する。
     if (this.isMenuOpen) {
       // Enterキーはメニューの開閉を1つのキーでトグルする。開いている間にもう一度押すと閉じる。
@@ -1424,6 +1526,9 @@ export abstract class RoomScene extends Phaser.Scene {
           this.showMemoryUnlockToast(getMemoryUnlockToastText(category, entryId));
         }
       }
+      // NPCとの通常会話（調べる物・ナレーションではない）が終わったタイミングで、
+      // サブクラス（各部屋）がイベント発生などの判定をできるようにするフック。
+      const finishedNpc = this.activeDialogueNpc;
       // startNarratedDialogue()で始めた会話なら、終了コールバックを呼ぶ
       // （フェーズを進めるタイミングなど、呼び出し元が後処理をしたい場合に使う）
       const onEnd = this.onNarratedDialogueEnd;
@@ -1432,7 +1537,17 @@ export abstract class RoomScene extends Phaser.Scene {
       this.onNarratedDialogueEnd = null;
       this.hideDialogueWindow();
       onEnd?.();
+      if (finishedNpc) {
+        this.onNpcDialogueEnd(finishedNpc);
+      }
     }
+  }
+
+  // NPCとの通常会話（話しかけて始まる会話）が最後まで終わったときに呼ばれるフック。
+  // 各部屋（RoomSceneのサブクラス）でオーバーライドして、イベント発生の判定などに使う。
+  // 例：SharedSpaceSceneで「5人全員と1回ずつ会話した」ら朝の会議イベントを始める。
+  protected onNpcDialogueEnd(_npc: Npc): void {
+    // デフォルトでは何もしない
   }
 
   // 歪曲波の蓄積量の表示を、registryに保存されている現在値で更新する
@@ -1444,7 +1559,7 @@ export abstract class RoomScene extends Phaser.Scene {
 
   // デバッグ用のフェーズ表示を、registryに保存されている現在値で更新する。
   // フェーズを進めるタイミング（MiraisRoomSceneの第一声の終了時など）で呼ぶ。
-  protected updateGamePhaseText(): void {
+  public updateGamePhaseText(): void {
     this.gamePhaseText.setText(`phase: ${getGamePhase(this)}`);
   }
 
@@ -1453,6 +1568,8 @@ export abstract class RoomScene extends Phaser.Scene {
     let mode: string;
     if (this.isGameOver) {
       mode = "gameOver";
+    } else if (this.isCutsceneLocked) {
+      mode = "cutscene";
     } else if (this.isMenuOpen) {
       mode = "menu";
     } else if (this.activeDialogue) {
@@ -1491,7 +1608,7 @@ export abstract class RoomScene extends Phaser.Scene {
   // 会話ウィンドウを使って、複数行の会話を開始する（NPCとの会話ではなく、ゲーム開始時の第一声のような
   // 「部屋に入った瞬間に自動で始まる演出」用）。update()の通常の会話進行（activeDialogueを見て
   // 次の行へ進める処理）にそのまま乗る。onDialogueEndを渡すと、会話が最後まで終わったときに呼ばれる。
-  protected startNarratedDialogue(
+  public startNarratedDialogue(
     lines: DialogueLine[],
     onDialogueEnd?: () => void,
   ): void {
