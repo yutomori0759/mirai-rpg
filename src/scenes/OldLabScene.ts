@@ -3,6 +3,8 @@ import {
   OLD_LAB,
   SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB,
 } from "./roomLayouts";
+import { getGamePhase } from "../systems/gamePhase";
+import { TADAYUKI_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting";
 
 /**
  * 博士の旧研究室：day1.mdの「博士の旧研究室／タダユキの作業場所」に相当する部屋。
@@ -21,6 +23,7 @@ export class OldLabScene extends BaseGameplayScene {
     this.load.image("bookshelf", "assets/tiles/midcentury/bookshelf.png");
     this.load.image("sofa", "assets/tiles/midcentury/sofa.png");
     this.load.image("chest_orange", "assets/tiles/midcentury/chest_orange.png");
+    this.load.image("tadayuki", "assets/placeholder/characters/tadayuki/tadayuki.png");
   }
 
   protected buildRoom(): void {
@@ -101,6 +104,18 @@ export class OldLabScene extends BaseGameplayScene {
         "やっぱり開かない。鍵が必要みたい",
       ],
     );
+
+    // NPC：タダユキ（day1.mdシーン2「朝の締め」の後、博士の旧研究室で資料を読んでいる）。
+    // day01_morningの間（まだ共有スペースにいる）はここには配置しない。
+    if (getGamePhase(this) !== "day01_morning") {
+      this.addNpc(
+        gx + Math.floor(widthInTiles / 2),
+        gy + heightInTiles - 3,
+        "tadayuki",
+        "タダユキ",
+        TADAYUKI_LINE_SETS,
+      );
+    }
 
     // 扉：下の壁から「北廊下」へ戻る
     this.addDoor(

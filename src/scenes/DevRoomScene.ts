@@ -3,6 +3,8 @@ import {
   DEV_ROOM,
   SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM,
 } from "./roomLayouts";
+import { getGamePhase } from "../systems/gamePhase";
+import { YUJI_LINE_SETS, SAE_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting";
 
 /**
  * 開発室：day1.mdの「開発室」に相当する部屋。サエとユウジの作業場所。
@@ -23,6 +25,8 @@ export class DevRoomScene extends BaseGameplayScene {
     this.load.image("workbench_tools", "assets/tiles/postapoc/workbench_tools.png");
     this.load.image("toolboxes", "assets/tiles/postapoc/toolboxes.png");
     this.load.image("locker", "assets/tiles/postapoc/locker.png");
+    this.load.image("yuji", "assets/placeholder/characters/yuji/yuji.png");
+    this.load.image("sae", "assets/placeholder/characters/sae/sae.png");
   }
 
   protected buildRoom(): void {
@@ -123,6 +127,13 @@ export class DevRoomScene extends BaseGameplayScene {
       ],
       48,
     );
+
+    // NPC：サエ・ユウジ（day1.mdシーン2「朝の締め」の後、2人の作業場所である開発室へ移動している）。
+    // day01_morningの間（まだ共有スペースにいる）はここには配置しない。
+    if (getGamePhase(this) !== "day01_morning") {
+      this.addNpc(gx + Math.floor(widthInTiles / 2) - 1, gy + heightInTiles - 2, "yuji", "ユウジ", YUJI_LINE_SETS);
+      this.addNpc(gx + Math.floor(widthInTiles / 2) + 1, gy + heightInTiles - 2, "sae", "サエ", SAE_LINE_SETS);
+    }
 
     // 扉：左の壁から「北廊下」へ
     this.addDoor(

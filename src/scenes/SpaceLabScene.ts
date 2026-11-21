@@ -3,6 +3,8 @@ import {
   SPACE_LAB,
   SPAWN_IN_NORTH_CORRIDOR_FROM_SPACE_LAB,
 } from "./roomLayouts";
+import { getGamePhase } from "../systems/gamePhase";
+import { NAOKI_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting";
 
 /**
  * 空間研究室：day1.mdの「空間研究室」に相当する部屋。ナオキの研究場所。
@@ -22,6 +24,7 @@ export class SpaceLabScene extends BaseGameplayScene {
     this.load.image("cabinet_red", "assets/tiles/postapoc/cabinet_red.png");
     this.load.image("cabinet_gray", "assets/tiles/postapoc/cabinet_gray.png");
     this.load.image("panel_dark", "assets/tiles/postapoc/panel_dark.png");
+    this.load.image("naoki", "assets/placeholder/characters/naoki/naoki.png");
   }
 
   protected buildRoom(): void {
@@ -100,6 +103,18 @@ export class SpaceLabScene extends BaseGameplayScene {
         "やっぱり何も映ってない",
       ],
     );
+
+    // NPC：ナオキ（day1.mdシーン2「朝の締め」の後、自分の研究場所である空間研究室へ移動している）。
+    // day01_morningの間（まだ共有スペースにいる）はここには配置しない。
+    if (getGamePhase(this) !== "day01_morning") {
+      this.addNpc(
+        gx + Math.floor(widthInTiles / 2),
+        gy + heightInTiles - 3,
+        "naoki",
+        "ナオキ",
+        NAOKI_LINE_SETS,
+      );
+    }
 
     // 扉：右の壁から「北廊下」へ戻る（TODO: 実験中は施錠して入れなくする）
     this.addDoor(

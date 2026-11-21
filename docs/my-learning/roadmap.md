@@ -380,3 +380,14 @@
 - セーブ必須待ち中に部屋を出られてしまう不具合は、update()の既存の入力ガード群（isGameOver, isCutsceneLocked, isMenuOpen, activeDialogue）と同じ位置に、`isWaitingForMandatorySave(getGamePhase(this))`という判定を追加して塞いだ。tryMove()自体を呼ばせないようにすることで、tryMove内から呼ばれるcheckDoor()（部屋移動）も自動的にブロックされる。「個々の操作を1つずつ塞ぐ」のではなく「入口となる分岐で早期returnする」ほうが、新しい操作を増やしたときの見落としが少ない。
 - 「目的パネル」と「操作ガイド」は見た目の実装（同じTextオブジェクト）を共有しつつ、意味的には別物として扱った。gamePhase.tsのOBJECTIVE_BY_PHASEでは該当フェーズの目的を空文字にし、BaseGameplayScene.updateGamePhaseText()側でisWaitingForMandatorySave()を先に判定して、該当すれば専用の案内文言（MANDATORY_SAVE_GUIDE_TEXT）を代わりに出す、という優先順位をコードの構造にそのまま表した。
 
+
+### NPCの配置をgamePhaseに紐づけ、同じNPCが複数の部屋に同時存在する矛盾を解消
+- `SharedSpaceScene`の5人のNPC配置が常に固定だったため、「会議後にヒカリが時間研究室に移動した」という物語上の進行があっても、共有スペースにもヒカリが残ったままになる矛盾が起きていた。原因は「部屋の見た目（buildRoom）」と「物語の進行状態（gamePhase）」が紐づいていなかったこと。
+- 対策として、各部屋のbuildRoom()で`if (getGamePhase(this) === "day01_morning")`のような条件を追加し、NPCをそのフェーズの間だけ配置するようにした。共有スペースはday01_morningのときだけ5人を配置し、それ以降は誰も配置しない。代わりに開発室（サエ・ユウジ）、空間研究室（ナオキ）、博士の旧研究室（タダユキ）、時間研究室（ヒカリ、既存実装）に、day01_morning_meeting_done以降それぞれ配置する形にした。
+- 新しく配置したNPCには、day1.mdに明記のない簡単な雑談を仮で用意した（本格的なイベント接続・記憶解放は今回のスコープ外、TODOコメントで明示）。「どのNPCがどこにいるべきか」を仮でも決めて実装してしまうと、後からシナリオが固まった時に会話の中身だけ差し替えれば済む状態になる。
+
+### 会話データをシーンファイルから`phaseDialogues/`に切り出し
+- 各部屋のシーンファイル（SharedSpaceScene、DevRoomScene、SpaceLabScene、OldLabScene、TimeLabScene）に直接書いていたNPCの会話データ（`XXX_LINE_SETS`）を、`src/phaseDialogues/day01Morning.ts`と`src/phaseDialogues/day01AfterMorningMeeting.ts`の2ファイルに集約した。
+- 判断基準は「会話データはgamePhaseに紐づく」という気づきから。NPCの配置をgamePhaseで切り替える設計に揃えたのと同じ理由で、会話の中身も「どのフェーズで何を話すか」で分類する方が、物語の進行（docs/scenario/day1.mdのようなシーン単位の台本）と対応が付けやすい。人物ごとのファイル（tadayuki.tsなど）ではなく、フェーズごとのファイルにしたのはこの理由による。
+- ディレクトリ名は`dialogues/`ではなく`phaseDialogues/`にした。「会話データの集まり」というだけでなく「フェーズ単位に分かれている」という構成方針を名前から伝えるため。
+- 判定ロジック（`if (getGamePhase(this) === ...)`で会話や配置を切り替える部分）は各シーンファイルに残し、会話データ（定数）だけを切り出した。データとロジックを分離することで、シーンファイルは「このフェーズでは何を配置するか」という判断だけに専念できる。

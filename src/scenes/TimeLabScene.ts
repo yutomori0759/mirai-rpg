@@ -3,22 +3,12 @@ import {
   SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB,
   TIME_LAB,
 } from "./roomLayouts";
-import { DialogueLine } from "../systems/dialogue";
 import { getGamePhase } from "../systems/gamePhase";
 import {
   continueDay01TimeLabStateCaptureAfterSave,
   runDay01TimeLabStateCapture,
 } from "../events/day01TimeLabStateCapture";
-
-// day1.mdシーン3のイベントを見終えた後、ヒカリに再度話しかけたときの会話（任意）。
-const HIKARI_LINE_SETS: DialogueLine[][] = [
-  [
-    { speakerName: "ミライ", portraitKey: "mirai", text: "歪曲波、本当に出てるんだね！" },
-    { speakerName: "ヒカリ", portraitKey: "hikari", text: "うん！ まだ理由は分からないけどね" },
-    { speakerName: "ミライ", portraitKey: "mirai", text: "ユウジさん、呼んでくるね！" },
-    { speakerName: "ヒカリ", portraitKey: "hikari", text: "お願い！" },
-  ],
-];
+import { HIKARI_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting";
 
 /**
  * 時間研究室：day1.mdの「時間研究室」に相当する部屋。ヒカリの研究場所。
