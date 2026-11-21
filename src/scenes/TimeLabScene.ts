@@ -3,6 +3,22 @@ import {
   SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB,
   TIME_LAB,
 } from "./roomLayouts";
+import { DialogueLine } from "../systems/dialogue";
+import { getGamePhase } from "../systems/gamePhase";
+import {
+  continueDay01TimeLabStateCaptureAfterSave,
+  runDay01TimeLabStateCapture,
+} from "../events/day01TimeLabStateCapture";
+
+// day1.mdシーン3のイベントを見終えた後、ヒカリに再度話しかけたときの会話（任意）。
+const HIKARI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ミライ", portraitKey: "mirai", text: "歪曲波、本当に出てるんだね！" },
+    { speakerName: "ヒカリ", portraitKey: "hikari", text: "うん！ まだ理由は分からないけどね" },
+    { speakerName: "ミライ", portraitKey: "mirai", text: "ユウジさん、呼んでくるね！" },
+    { speakerName: "ヒカリ", portraitKey: "hikari", text: "お願い！" },
+  ],
+];
 
 /**
  * 時間研究室：day1.mdの「時間研究室」に相当する部屋。ヒカリの研究場所。
@@ -22,6 +38,7 @@ export class TimeLabScene extends BaseGameplayScene {
     this.load.image("door", "assets/placeholder/backgrounds/door.png");
     this.load.image("small_shelf", "assets/tiles/postapoc/small_shelf.png");
     this.load.image("plant", "assets/tiles/midcentury/plant.png");
+    this.load.image("hikari", "assets/placeholder/characters/hikari/hikari.png");
   }
 
   protected buildRoom(): void {
@@ -123,10 +140,38 @@ export class TimeLabScene extends BaseGameplayScene {
       SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB.gridY,
     );
 
+    // NPC：ヒカリ（day1.mdシーン3「日課の状態キャプチャ」の相手役）。計測器の近くに立たせる。
+    this.addNpc(
+      gx + widthInTiles - 4,
+      gy + 2,
+      "hikari",
+      "ヒカリ",
+      HIKARI_LINE_SETS,
+    );
+
     this.setPlayerStart(
       gx + Math.floor(widthInTiles / 2),
       gy + Math.floor(heightInTiles / 2),
     );
     this.player = this.createPlayerSprite("mirai");
+  }
+
+  // 会議イベントから白フラッシュの最中に遷移してきた場合（day01_morning_meeting_done
+  // まで進んでいて、まだtimelab_doneでない場合）、day1.mdシーン3のイベントを自動で始める。
+  // それ以外（通常の扉からの出入り）では何もしない。
+  protected onRoomReady(): void {
+    if (getGamePhase(this) !== "day01_morning_meeting_done") {
+      return;
+    }
+    runDay01TimeLabStateCapture(this);
+  }
+
+  // day1.mdシーン3「日課の状態キャプチャ」の途中、ヒカリに頼まれてセーブを待っている状態
+  // （day01_timelab_waiting_for_save）でセーブが実行されたら、続きの会話を始める。
+  protected onSaveCompleted(): void {
+    if (getGamePhase(this) !== "day01_timelab_waiting_for_save") {
+      return;
+    }
+    continueDay01TimeLabStateCaptureAfterSave(this);
   }
 }

@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { DebugStartScene } from "./scenes/DebugStartScene";
 import { DevRoomScene } from "./scenes/DevRoomScene";
 import { MiraisRoomScene } from "./scenes/MiraisRoomScene";
 import { NorthCorridorScene } from "./scenes/NorthCorridorScene";
@@ -17,8 +18,10 @@ const config: Phaser.Types.Core.GameConfig = {
   height: 600,
   backgroundColor: "#2323aa",
   pixelArt: true,
-  // 配列の先頭のシーンが最初に起動する。オープニングナレーション→ミライの個室の順。
+  // 配列の先頭のシーンが最初に起動する。DebugStartSceneが、URLの?debugPhase=xxxを見て
+  // 通常起動（OpeningScene）かデバッグ起動（指定フェーズの部屋）かを振り分ける。
   scene: [
+    DebugStartScene,
     OpeningScene,
     MiraisRoomScene,
     SouthCorridorScene,

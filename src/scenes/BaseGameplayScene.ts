@@ -24,7 +24,13 @@ import {
   unlockMemory,
 } from "../systems/memory";
 import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
-import { getGamePhase, setGamePhase } from "../systems/gamePhase";
+import {
+  getGamePhase,
+  getObjectiveForPhase,
+  isWaitingForMandatorySave,
+  MANDATORY_SAVE_GUIDE_TEXT,
+  setGamePhase,
+} from "../systems/gamePhase";
 import {
   calculateEnemySpawnPosition,
   getTargetEnemyCount,
@@ -250,6 +256,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // デバッグ用：今の操作モード（通常／会話中／メニュー中／影に追われている）を表示するテキスト
   private interactionModeText!: Phaser.GameObjects.Text;
 
+  // 「今の目的」を画面左上に常時表示するテキスト。内容はgamePhaseに対して1つ決まる
+  // （gamePhase.tsのOBJECTIVE_BY_PHASE参照）ため、部屋ごとに個別設定はしない。
+  // updateGamePhaseText()が、フェーズ表示と合わせて自動的に更新する。
+  private objectiveText!: Phaser.GameObjects.Text;
+
   // メニュー（画面右側のパネル）関連
   private menuKey!: Phaser.Input.Keyboard.Key; // Enterキーでメニューを開閉する
   private menuBackKey!: Phaser.Input.Keyboard.Key; // Xキー（Bボタン相当）でメニューを閉じる/サブメニューから戻る
@@ -266,7 +277,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // シーン開始時に1回だけ呼ばれる。サブクラスのbuildRoom()で部屋のレイアウトを作り、
   // 残りの共通セットアップ（キー入力・UI）はここで行う。
   // scene.start()で同じシーンに戻ってきたとき、前回の状態が残らないよう可変な状態を全てリセットする。
-  create(data?: { spawnGridX?: number; spawnGridY?: number }): void {
+  // startWithWhiteFlash: trueを渡すと、画面を真っ白な状態で開始する（イベントの途中で
+  // 白いフラッシュの最中に別の部屋へ場面転換する演出用）。呼び出し側はonRoomReady()などで
+  // fadeOutWhiteFlash()を呼び、白から通常の表示へフェードアウトさせる必要がある。
+  create(data?: { spawnGridX?: number; spawnGridY?: number; startWithWhiteFlash?: boolean }): void {
     this.blockedTiles = new Set<string>();
     this.examinables = [];
     this.npcs = [];
@@ -288,6 +302,17 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // buildRoom()内（各部屋の操作説明テキストなど）からもUI登録を呼べるよう、先にリセットする
     this.uiGameObjects = [];
     this.worldGameObjects = [];
+
+    // 「今の目的」の表示。空文字で初期化し、この後のupdateGamePhaseText()呼び出しで
+    // 今のフェーズに応じた内容に更新する。
+    this.objectiveText = this.add
+      .text(16, 104, "", {
+        fontSize: "16px",
+        color: "#ffffaa",
+        wordWrap: { width: 600, useAdvancedWrap: true },
+      })
+      .setScrollFactor(0);
+    this.registerUiGameObject(this.objectiveText);
 
     this.buildRoom();
 
@@ -339,6 +364,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.buildGameOverOverlay();
     this.buildChaseOverlay();
     this.buildWhiteFlashOverlay();
+    if (data?.startWithWhiteFlash) {
+      this.whiteFlashOverlay.setAlpha(1);
+      this.isCutsceneLocked = true;
+    }
     this.buildMemoryToast();
 
     this.distortionWaveText = this.add
@@ -352,7 +381,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
     // デバッグ用：今のゲーム進行フェーズを画面に表示する。gamePhase.tsの実装確認用。
     this.gamePhaseText = this.add
-      .text(16, 60, `phase: ${getGamePhase(this)}`, {
+      .text(16, 60, "", {
         fontSize: "14px",
         color: "#66ff99",
       })
@@ -368,6 +397,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       .setScrollFactor(0);
     this.registerUiGameObject(this.interactionModeText);
     this.updateInteractionModeText();
+
+    // gamePhaseText・objectiveTextの両方を、今のフェーズに合わせた内容で初期表示する。
+    this.updateGamePhaseText();
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = {
@@ -568,15 +600,24 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         // 完全に白い状態を1秒ほど保持する間に、カメラ・NPCの配置替えなどをonPeakで行う。
         onPeak?.();
         this.time.delayedCall(1000, () => {
-          this.tweens.add({
-            targets: this.whiteFlashOverlay,
-            alpha: { from: 1, to: 0 },
-            duration: 320,
-            onComplete: () => {
-              this.isCutsceneLocked = false;
-            },
-          });
+          this.fadeOutWhiteFlash();
         });
+      },
+    });
+  }
+
+  // 既に画面が真っ白な状態から、通常の表示へフェードアウトする。
+  // 別の部屋へのシーン遷移を挟んだ演出（scene.start()にstartWithWhiteFlash: trueを渡した場合）で、
+  // 遷移後のシーンのonRoomReady()などから呼ぶ想定。
+  public fadeOutWhiteFlash(onComplete?: () => void): void {
+    this.isCutsceneLocked = true;
+    this.tweens.add({
+      targets: this.whiteFlashOverlay,
+      alpha: { from: 1, to: 0 },
+      duration: 320,
+      onComplete: () => {
+        this.isCutsceneLocked = false;
+        onComplete?.();
       },
     });
   }
@@ -611,7 +652,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // 記憶が新しく解放されたときに呼ぶ。トーストを一定時間だけ表示する。
   // 短時間に複数解放された場合は、最後の1件の文言で表示し直す（単純な実装）。
-  private showMemoryUnlockToast(text: string): void {
+  public showMemoryUnlockToast(text: string): void {
     this.memoryToastText.setText(text);
     this.memoryToastContainer.setVisible(true);
     this.memoryToastHideTimer?.remove();
@@ -1369,6 +1410,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
+    // 「セーブするまで会話が進まない」イベントの最中は、メニューを開く（＝セーブする）以外の
+    // 操作（移動・調べる）を受け付けない。部屋を出て行ってイベントが成立しなくなることを防ぐ。
+    if (isWaitingForMandatorySave(getGamePhase(this))) {
+      return;
+    }
+
     if (!this.isMoving) {
       const direction = this.getPressedDirection();
       if (direction) {
@@ -1431,10 +1478,20 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     );
   }
 
-  // デバッグ用のフェーズ表示を、registryに保存されている現在値で更新する。
-  // フェーズを進めるタイミング（MiraisRoomSceneの第一声の終了時など）で呼ぶ。
+  // デバッグ用のフェーズ表示と、画面左上の「今の目的」表示を、registryに保存されている
+  // 現在のフェーズに合わせて更新する。フェーズを進めるタイミング（MiraisRoomSceneの第一声の
+  // 終了時、各種イベントの完了時など）で呼ぶ。目的はフェーズに対して1つ決まるため
+  // （gamePhase.tsのOBJECTIVE_BY_PHASE参照）、部屋ごとに個別設定する必要はない。
+  // セーブ必須待ちのフェーズでは、目的の代わりに操作ガイド（MANDATORY_SAVE_GUIDE_TEXT）を表示する。
   public updateGamePhaseText(): void {
-    this.gamePhaseText.setText(`phase: ${getGamePhase(this)}`);
+    const phase = getGamePhase(this);
+    this.gamePhaseText.setText(`phase: ${phase}`);
+    if (isWaitingForMandatorySave(phase)) {
+      this.objectiveText.setText(MANDATORY_SAVE_GUIDE_TEXT);
+      return;
+    }
+    const objective = getObjectiveForPhase(phase);
+    this.objectiveText.setText(objective ? `目的：${objective}` : "");
   }
 
   // デバッグ用の操作モード表示を、今の状態から計算して更新する。毎フレーム呼んでも軽い処理のみ。
@@ -1463,20 +1520,29 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     addDistortionWave(this, SAVE_INCREMENT);
     this.updateDistortionWaveText();
     saveSnapshot(this, this.playerGridX, this.playerGridY);
-    this.showSingleMessage("ミライ", "mirai", "（セーブした）");
+    // 「（セーブした）」のメッセージを閉じた後にonSaveCompleted()を呼ぶ。セーブ待ちイベントの
+    // 続きの会話が、このメッセージに割り込んで上書きしてしまわないようにするため。
+    this.showSingleMessage("ミライ", "mirai", "（セーブした）", () => {
+      this.onSaveCompleted();
+    });
   }
 
-  // 会話ウィンドウを使って、1行だけのメッセージを表示する（調べる物・セーブなど、会話にならない反応に使う）
+  // セーブが完了するたびに呼ばれるフック。各部屋（BaseGameplaySceneのサブクラス）で
+  // オーバーライドして、「セーブを実行するまで会話が進まない」イベントの続きを始める
+  // などに使う。例：TimeLabSceneでday1.mdシーン3のセーブ待ちイベントを進める。
+  protected onSaveCompleted(): void {
+    // デフォルトでは何もしない
+  }
+
+  // 会話ウィンドウを使って、1行だけのメッセージを表示する（調べる物・セーブなど、会話にならない反応に使う）。
+  // onDialogueEndを渡すと、このメッセージが閉じられた（プレイヤーがZキーで進めた）ときに呼ばれる。
   private showSingleMessage(
     speakerName: string,
     portraitKey: string,
     text: string,
+    onDialogueEnd?: () => void,
   ): void {
-    this.activeDialogue = new DialogueSession([
-      { speakerName, portraitKey, text },
-    ]);
-    this.showDialogueWindow();
-    this.renderCurrentDialogueLine();
+    this.startNarratedDialogue([{ speakerName, portraitKey, text }], onDialogueEnd);
   }
 
   // 会話ウィンドウを使って、複数行の会話を開始する（NPCとの会話ではなく、ゲーム開始時の第一声のような

@@ -44,10 +44,11 @@ function getMiraiMeetingSeat(deskGridX: number, deskGridY: number): { gridX: num
 // day1.mdシーン2「朝の締め」の会議イベント。まだ各自の立ち位置にいる状態でタダユキの第一声
 // （MORNING_MEETING_INTRO_LINES）を再生し、それが終わったら白いフラッシュの間に、ミライを
 // 含む全員をテーブルの周りに動かし、カメラをテーブル中心に切り替える。会議本編の会話
-// （MORNING_MEETING_LINES）が終わったら、再び白いフラッシュを挟んで全員を元の立ち位置に戻し、
-// カメラをプレイヤー追従に戻す。終了後にフェーズをday01_morning_meeting_doneへ進め、
-// 二重発火を防ぐ。呼び出し元（SharedSpaceScene）で「5人全員と1回以上会話済みか」の
-// 判定を済ませてから呼ぶ想定。
+// （MORNING_MEETING_LINES、ヒカリの誘いの一言で終わる）が終わったら、再び白いフラッシュの
+// 最中にTimeLabScene（時間研究室）へシーン遷移する。遷移後は真っ白な状態から始まり、
+// TimeLabScene側（day01TimeLabStateCapture.ts）がフェードアウトと続きの会話を担当する。
+// 終了後にフェーズをday01_morning_meeting_doneへ進め、二重発火を防ぐ。呼び出し元
+// （SharedSpaceScene）で「5人全員と1回以上会話済みか」の判定を済ませてから呼ぶ想定。
 export function runDay01MorningMeeting(
   scene: SharedSpaceScene,
   deskGridX: number,
@@ -68,17 +69,10 @@ export function runDay01MorningMeeting(
       scene.focusCameraOnGrid(deskGridX + 0.5, deskGridY);
 
       scene.startNarratedDialogue(MORNING_MEETING_LINES, () => {
+        setGamePhase(scene, "day01_morning_meeting_done");
+        scene.updateGamePhaseText();
         scene.playWhiteFlash(() => {
-          Object.keys(seats).forEach((name) => {
-            const npc = scene.findNpcByName(name);
-            if (npc) {
-              scene.resetNpcSpriteToHomePosition(npc);
-            }
-          });
-          scene.resetPlayerSpriteToHomePosition();
-          scene.resumeCameraFollowingPlayer();
-          setGamePhase(scene, "day01_morning_meeting_done");
-          scene.updateGamePhaseText();
+          scene.scene.start("TimeLabScene", { startWithWhiteFlash: true });
         });
       });
     });

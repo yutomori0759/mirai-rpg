@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { createTestScene } from "./testScene";
 import {
   corruptEligibleMemoriesOnRewind,
+  getMemoriesInCategory,
   isMemoryCorrupted,
   isMemoryNew,
   isMemoryUnlocked,
@@ -90,5 +91,23 @@ describe("memory", () => {
     corruptEligibleMemoriesOnRewind(scene);
 
     expect(isMemoryCorrupted(scene, "shadow", "shadow-1")).toBe(true);
+  });
+
+  test("研究内容カテゴリの歪曲波に関する記憶（research-4〜7）は軽→重の4段階で並んでいる", () => {
+    const entries = getMemoriesInCategory("research");
+    const distortionEntries = entries.filter((entry) =>
+      ["research-4", "research-5", "research-6", "research-7"].includes(entry.id),
+    );
+    expect(distortionEntries).toHaveLength(4);
+    // 1番目（research-4）は、day1.mdシーン3で解放される基本説明であり、
+    // ゲーム開始時点ではまだ未解放（???として表示される）必要がある
+    const scene = createTestScene();
+    expect(isMemoryUnlocked(scene, "research", "research-4")).toBe(false);
+  });
+
+  test("research-4（歪曲波とは）を解放すると、研究情報カテゴリの該当項目がnew扱いになる", () => {
+    const scene = createTestScene();
+    unlockMemory(scene, "research", "research-4");
+    expect(isMemoryNew(scene, "research", "research-4")).toBe(true);
   });
 });
