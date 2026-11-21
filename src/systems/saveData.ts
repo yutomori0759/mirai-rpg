@@ -1,8 +1,10 @@
 import Phaser from "phaser";
 import { getDistortionWave, setDistortionWave } from "./distortionWave";
 import {
+  getAllMemoryCorrupted,
   getAllMemoryUnlocked,
   getAllMemoryViewed,
+  restoreMemoryCorrupted,
   restoreMemoryUnlocked,
   restoreMemoryViewed,
 } from "./memory";
@@ -19,6 +21,7 @@ type SaveSnapshot = {
   npcVisitCounts: Record<string, number>;
   memoryUnlocked: Record<string, boolean>;
   memoryViewed: Record<string, boolean>;
+  memoryCorrupted: Record<string, boolean>;
 };
 
 const REGISTRY_KEY = "saveSnapshot";
@@ -42,6 +45,7 @@ export function saveSnapshot(
     npcVisitCounts: getAllNpcVisitCounts(scene),
     memoryUnlocked: getAllMemoryUnlocked(scene),
     memoryViewed: getAllMemoryViewed(scene),
+    memoryCorrupted: getAllMemoryCorrupted(scene),
   };
   scene.registry.set(REGISTRY_KEY, snapshot);
 }
@@ -71,6 +75,7 @@ export function loadSnapshot(
   restoreNpcVisitCounts(scene, snapshot.npcVisitCounts);
   restoreMemoryUnlocked(scene, snapshot.memoryUnlocked);
   restoreMemoryViewed(scene, snapshot.memoryViewed);
+  restoreMemoryCorrupted(scene, snapshot.memoryCorrupted);
   setDistortionWave(scene, snapshot.distortionWave + loadDistortionWaveIncrement);
 
   return {

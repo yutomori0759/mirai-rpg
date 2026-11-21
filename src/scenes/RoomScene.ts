@@ -10,8 +10,10 @@ import { DialogueLine, DialogueSession } from "../systems/dialogue";
 import {
   ALL_MEMORY_CATEGORIES,
   ALL_STAFF_MEMBERS,
+  corruptEligibleMemoriesOnRewind,
   getMemoriesInCategory,
   getMemoryUnlockToastText,
+  isMemoryCorrupted,
   isMemoryNew,
   isMemoryUnlocked,
   markMemoryViewed,
@@ -733,6 +735,15 @@ export abstract class RoomScene extends Phaser.Scene {
     return null;
   }
 
+  // 今選んでいる記憶のカテゴリ（isMemoryCorrupted等の呼び出しに使う）。
+  // staff人物を選んでいればstaff、それ以外はselectedMemoryCategoryをそのまま返す。
+  private getSelectedMemoryCategory(): MemoryCategory | null {
+    if (this.selectedStaffMember) {
+      return "staff";
+    }
+    return this.selectedMemoryCategory ?? null;
+  }
+
   // 今メニューのどの階層にいるかを示す文字列（例："記憶 > 職員 > ヒカリ"）を組み立てる。
   // mainの時だけ空文字を返す（見出しを出す必要がないため）。
   private getMenuBreadcrumb(): string {
@@ -796,15 +807,33 @@ export abstract class RoomScene extends Phaser.Scene {
 
     if (this.menuView === "memoryDetail") {
       const entry = this.getSelectedMemoryEntry();
+      const category = this.getSelectedMemoryCategory();
+      const isCorrupted = entry && category ? isMemoryCorrupted(this, category, entry.id) : false;
+
       const titleText = this.add.text(20, 44, entry?.title ?? "", {
         fontSize: "16px",
-        color: "#ffff66",
+        color: isCorrupted ? "#ff5555" : "#ffff66",
       });
       this.menuItemTexts.push(titleText);
       this.menuContainer.add(titleText);
       this.cameras.main.ignore(titleText);
 
-      const bodyText = this.add.text(20, 80, entry?.content ?? "", {
+      // 破損している記憶は、本文の先頭に「ミライのメモリが破損している」という接頭辞を赤文字で付ける。
+      // 接頭辞と本文は色を分けたいので、別のTextオブジェクトとして並べる。
+      let bodyStartY = 80;
+      if (isCorrupted) {
+        const corruptionNoticeText = this.add.text(20, bodyStartY, "ミライのメモリが破損している", {
+          fontSize: "14px",
+          color: "#ff5555",
+          wordWrap: { width: 220, useAdvancedWrap: true },
+        });
+        this.menuItemTexts.push(corruptionNoticeText);
+        this.menuContainer.add(corruptionNoticeText);
+        this.cameras.main.ignore(corruptionNoticeText);
+        bodyStartY += 36;
+      }
+
+      const bodyText = this.add.text(20, bodyStartY, entry?.content ?? "", {
         fontSize: "14px",
         color: "#ffffff",
         wordWrap: { width: 220, useAdvancedWrap: true },
@@ -825,14 +854,16 @@ export abstract class RoomScene extends Phaser.Scene {
 
     const labels = this.getCurrentMenuLabels();
     const newFlags = this.getCurrentMenuNewFlags();
+    const corruptedFlags = this.getCurrentMenuCorruptedFlags();
     const startY = breadcrumb ? 64 : 40;
     const lineHeight = 36;
 
     labels.forEach((label, index) => {
       const isSelected = index === this.selectedMenuIndex;
       const isNew = newFlags[index] ?? false;
-      // 未読の記憶（new）はオレンジ色で強調する。選択中かどうかより優先する。
-      const color = isNew ? "#ffaa33" : isSelected ? "#ffff66" : "#ffffff";
+      const isCorrupted = corruptedFlags[index] ?? false;
+      // 未読の記憶（new）はオレンジ色、破損した記憶は赤色で強調する。選択中かどうかより優先する。
+      const color = isNew ? "#ffaa33" : isCorrupted ? "#ff5555" : isSelected ? "#ffff66" : "#ffffff";
       const displayLabel = isNew ? `${label}  NEW` : label;
       const text = this.add.text(20, startY + index * lineHeight, displayLabel, {
         fontSize: "16px",
@@ -914,6 +945,34 @@ export abstract class RoomScene extends Phaser.Scene {
         const entries = getMemoriesInCategory(this.selectedMemoryCategory);
         return [
           ...entries.map((entry) => isMemoryNew(this, this.selectedMemoryCategory!, entry.id)),
+          false,
+        ];
+      }
+
+      default:
+        return this.getCurrentMenuLabels().map(() => false);
+    }
+  }
+
+  // getCurrentMenuLabels()と同じ並びで、各項目が破損した記憶かどうかを返す。
+  // memoryStaffEntries／memoryEntries画面でのみ意味を持ち、他の画面では常にfalseの配列を返す。
+  private getCurrentMenuCorruptedFlags(): boolean[] {
+    switch (this.menuView) {
+      case "memoryStaffEntries": {
+        if (!this.selectedStaffMember) {
+          return [false];
+        }
+        const entries = STAFF_MEMORIES[this.selectedStaffMember];
+        return [...entries.map((entry) => isMemoryCorrupted(this, "staff", entry.id)), false];
+      }
+
+      case "memoryEntries": {
+        if (!this.selectedMemoryCategory || this.selectedMemoryCategory === "staff") {
+          return [false];
+        }
+        const entries = getMemoriesInCategory(this.selectedMemoryCategory);
+        return [
+          ...entries.map((entry) => isMemoryCorrupted(this, this.selectedMemoryCategory!, entry.id)),
           false,
         ];
       }
@@ -1098,6 +1157,7 @@ export abstract class RoomScene extends Phaser.Scene {
   private rewindTime(): void {
     resetDistortionWave(this);
     resetAllNpcVisits(this);
+    corruptEligibleMemoriesOnRewind(this);
     if (getGamePhase(this) !== "opening") {
       setGamePhase(this, "day01_morning");
     }

@@ -303,6 +303,54 @@ export function unlockMemory(
   entryId: string,
 ): void {
   scene.registry.set(registryKey(category, entryId), true);
+  // 解放条件を満たす＝記憶を取り直したということなので、破損していれば一緒に治す。
+  clearMemoryCorruption(scene, category, entryId);
+}
+
+// 完全巻き戻しのたびに破損対象になる記憶のid（カテゴリ＋entryId）。固定の3件（docs/mechanics.md3.2節想定の仮実装）。
+// shadow-1はテストしやすいよう、入手条件が簡単な記憶を選んでいる。
+export const CORRUPTIBLE_MEMORY_IDS: { category: MemoryCategory; entryId: string }[] = [
+  { category: "shadow", entryId: "shadow-1" },
+  { category: "staff", entryId: "hikari-2" },
+  { category: "staff", entryId: "sae-2" },
+];
+
+// 破損状態を保存するキーのプレフィックス。解放状態（isMemoryUnlocked）・閲覧状態とは別に管理する。
+const CORRUPTED_REGISTRY_KEY_PREFIX = "memoryCorrupted:";
+
+function corruptedRegistryKey(category: MemoryCategory, entryId: string): string {
+  return `${CORRUPTED_REGISTRY_KEY_PREFIX}${category}:${entryId}`;
+}
+
+/**
+ * 記憶が破損しているかどうか。解放済みの記憶だけが意味を持つ状態で、未解放の記憶には使わない。
+ */
+export function isMemoryCorrupted(
+  scene: Phaser.Scene,
+  category: MemoryCategory,
+  entryId: string,
+): boolean {
+  return scene.registry.get(corruptedRegistryKey(category, entryId)) === true;
+}
+
+function markMemoryCorrupted(scene: Phaser.Scene, category: MemoryCategory, entryId: string): void {
+  scene.registry.set(corruptedRegistryKey(category, entryId), true);
+}
+
+function clearMemoryCorruption(scene: Phaser.Scene, category: MemoryCategory, entryId: string): void {
+  scene.registry.set(corruptedRegistryKey(category, entryId), false);
+}
+
+/**
+ * 完全巻き戻し（RoomScene.rewindTime）のたびに呼ぶ。CORRUPTIBLE_MEMORY_IDSのうち、
+ * 既に解放済みの記憶だけを破損状態にする（まだ解放されていない記憶は壊す対象にならない）。
+ */
+export function corruptEligibleMemoriesOnRewind(scene: Phaser.Scene): void {
+  CORRUPTIBLE_MEMORY_IDS.forEach(({ category, entryId }) => {
+    if (isMemoryUnlocked(scene, category, entryId)) {
+      markMemoryCorrupted(scene, category, entryId);
+    }
+  });
 }
 
 // 閲覧済みかどうかを保存するキーのプレフィックス。解放状態（isMemoryUnlocked）とは別に管理する。
@@ -431,6 +479,31 @@ export function restoreMemoryViewed(
   getAllMemoryKeys().forEach(({ category, entryId }) => {
     const key = `${category}:${entryId}`;
     scene.registry.set(viewedRegistryKey(category, entryId), snapshot[key] ?? false);
+  });
+}
+
+/**
+ * セーブ機能用：全記憶の破損状態をまとめて取得する。キーは"category:entryId"。
+ * 解放状態・閲覧状態とは別に保存・復元する。
+ */
+export function getAllMemoryCorrupted(scene: Phaser.Scene): Record<string, boolean> {
+  const snapshot: Record<string, boolean> = {};
+  getAllMemoryKeys().forEach(({ category, entryId }) => {
+    snapshot[`${category}:${entryId}`] = isMemoryCorrupted(scene, category, entryId);
+  });
+  return snapshot;
+}
+
+/**
+ * セーブ機能用：保存しておいたスナップショットから、記憶の破損状態を復元する。
+ */
+export function restoreMemoryCorrupted(
+  scene: Phaser.Scene,
+  snapshot: Record<string, boolean>,
+): void {
+  getAllMemoryKeys().forEach(({ category, entryId }) => {
+    const key = `${category}:${entryId}`;
+    scene.registry.set(corruptedRegistryKey(category, entryId), snapshot[key] ?? false);
   });
 }
 
