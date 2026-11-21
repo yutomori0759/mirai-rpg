@@ -36,7 +36,7 @@ export class NorthCorridorScene extends BaseGameplayScene {
         .text(
           16,
           16,
-          "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（北廊下）",
+          "矢印キー/WASDで移動　Zで調べる　Enterでメニュー（北廊下）",
           { fontSize: "16px", color: "#ffffff" },
         )
         .setScrollFactor(0),

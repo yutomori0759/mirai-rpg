@@ -153,6 +153,71 @@ describe("goBackInMenu", () => {
     const state: MenuStateData = { ...createOpenedMenuState(), menuView: "timeTravel" };
     expect(goBackInMenu(state)?.menuView).toBe("main");
   });
+
+  test("記憶一覧で2番目の項目を選んで詳細を開き、戻るとカーソルが2番目のまま復元される", () => {
+    const isMemoryUnlocked = () => true;
+    let state: MenuStateData = {
+      ...createOpenedMenuState(),
+      menuView: "memoryEntries",
+      selectedMemoryCategory: "world",
+      selectedMenuIndex: 2, // world-3を選んでいる状態
+    };
+
+    const opened = selectMenuItem(state, isMemoryUnlocked);
+    expect(opened.type).toBe("openedMemoryDetail");
+    if (opened.type !== "openedMemoryDetail") {
+      throw new Error("unreachable");
+    }
+    state = opened.state;
+    expect(state.menuView).toBe("memoryDetail");
+
+    const backState = goBackInMenu(state);
+    expect(backState?.menuView).toBe("memoryEntries");
+    // 詳細を開く前に選んでいたインデックス(2)に戻っている
+    expect(backState?.selectedMenuIndex).toBe(2);
+  });
+
+  test("カテゴリ一覧→人物一覧→記憶一覧と進んだ後、連続して戻ると各階層のカーソル位置が順番に復元される", () => {
+    const isMemoryUnlocked = () => false;
+    let state: MenuStateData = { ...createOpenedMenuState(), menuView: "main", selectedMenuIndex: 1 };
+
+    // main(1: 記憶を確認) → memoryCategory
+    let result = selectMenuItem(state, isMemoryUnlocked);
+    if (result.type !== "stateChanged") throw new Error("unreachable");
+    state = result.state;
+
+    // memoryCategory: 下に0回移動（staffのまま、index 0）→ memoryStaffList
+    result = selectMenuItem(state, isMemoryUnlocked);
+    if (result.type !== "stateChanged") throw new Error("unreachable");
+    state = result.state;
+    expect(state.menuView).toBe("memoryStaffList");
+
+    // memoryStaffList: 下に3回移動してナオキ(index 4)を選ぶ → memoryStaffEntries
+    for (let i = 0; i < 4; i++) {
+      state = moveMenuSelection(state, "down", 8);
+    }
+    expect(state.selectedMenuIndex).toBe(4);
+    result = selectMenuItem(state, isMemoryUnlocked);
+    if (result.type !== "stateChanged") throw new Error("unreachable");
+    state = result.state;
+    expect(state.menuView).toBe("memoryStaffEntries");
+    expect(state.selectedStaffMember).toBe("naoki");
+
+    // memoryStaffEntries → memoryStaffList に戻ると、ナオキ(index 4)にカーソルが戻る
+    state = goBackInMenu(state)!;
+    expect(state.menuView).toBe("memoryStaffList");
+    expect(state.selectedMenuIndex).toBe(4);
+
+    // memoryStaffList → memoryCategory に戻ると、index 0（研究所メンバー）にカーソルが戻る
+    state = goBackInMenu(state)!;
+    expect(state.menuView).toBe("memoryCategory");
+    expect(state.selectedMenuIndex).toBe(0);
+
+    // memoryCategory → main に戻ると、index 1（記憶を確認）にカーソルが戻る
+    state = goBackInMenu(state)!;
+    expect(state.menuView).toBe("main");
+    expect(state.selectedMenuIndex).toBe(1);
+  });
 });
 
 describe("moveMenuSelection", () => {
@@ -193,7 +258,12 @@ describe("selectMenuItem", () => {
     const result = selectMenuItem(state, alwaysLocked);
     expect(result).toEqual({
       type: "stateChanged",
-      state: { ...state, menuView: "memoryCategory", selectedMenuIndex: 0 },
+      state: {
+        ...state,
+        menuView: "memoryCategory",
+        selectedMenuIndex: 0,
+        previousMenuIndexStack: [1], // 進む前に選んでいたインデックス(1)がスタックに積まれる
+      },
     });
   });
 

@@ -164,7 +164,7 @@ export class SharedSpaceScene extends BaseGameplayScene {
         .text(
           16,
           16,
-          "矢印キー/WASDで移動　Zで調べる・話す　Xでセーブ　Enterでメニュー（共有スペース）",
+          "矢印キー/WASDで移動　Zで調べる・話す　Enterでメニュー（共有スペース）",
           { fontSize: "16px", color: "#ffffff" },
         )
         .setScrollFactor(0),

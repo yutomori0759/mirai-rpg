@@ -30,7 +30,7 @@ export class SpaceLabScene extends BaseGameplayScene {
         .text(
           16,
           16,
-          "矢印キー/WASDで移動　Zで調べる　Xでセーブ　Enterでメニュー（空間研究室）",
+          "矢印キー/WASDで移動　Zで調べる　Enterでメニュー（空間研究室）",
           { fontSize: "16px", color: "#ffffff" },
         )
         .setScrollFactor(0),

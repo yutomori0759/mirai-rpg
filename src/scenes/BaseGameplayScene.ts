@@ -211,8 +211,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // Zキーで調べる操作をするためのキー
   private interactKey!: Phaser.Input.Keyboard.Key;
 
-  // Xキーでセーブ（仮実装）をするためのキー（Sは移動のwasd.downと衝突するため避ける）
-  private saveKey!: Phaser.Input.Keyboard.Key;
+
 
   // 会話ウィンドウ（画面下部の帯）の各パーツ
   private dialogueWindow!: Phaser.GameObjects.Rectangle;
@@ -253,7 +252,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // メニュー（画面右側のパネル）関連
   private menuKey!: Phaser.Input.Keyboard.Key; // Enterキーでメニューを開閉する
-  private menuBackKey!: Phaser.Input.Keyboard.Key; // Escキーでメニューを閉じる/サブメニューから戻る
+  private menuBackKey!: Phaser.Input.Keyboard.Key; // Xキー（Bボタン相当）でメニューを閉じる/サブメニューから戻る
+  private menuBackKeyEsc!: Phaser.Input.Keyboard.Key; // Escキーでも同じ操作を受け付ける（PCの慣習に合わせた代替キー）
   private menuUpKey!: Phaser.Input.Keyboard.Key;
   private menuDownKey!: Phaser.Input.Keyboard.Key;
   private menuContainer!: Phaser.GameObjects.Container;
@@ -317,13 +317,14 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.interactKey = this.input.keyboard!.addKey(
       Phaser.Input.Keyboard.KeyCodes.Z,
     );
-    this.saveKey = this.input.keyboard!.addKey(
-      Phaser.Input.Keyboard.KeyCodes.X,
-    );
     this.menuKey = this.input.keyboard!.addKey(
       Phaser.Input.Keyboard.KeyCodes.ENTER,
     );
+    // メニューの「戻る」操作はX（Bボタン相当）とEsc（PC慣習）の両方で受け付ける。
     this.menuBackKey = this.input.keyboard!.addKey(
+      Phaser.Input.Keyboard.KeyCodes.X,
+    );
+    this.menuBackKeyEsc = this.input.keyboard!.addKey(
       Phaser.Input.Keyboard.KeyCodes.ESC,
     );
     this.menuUpKey = this.input.keyboard!.addKey(
@@ -854,6 +855,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.menuItemTexts.push(backText);
       this.menuContainer.add(backText);
       this.cameras.main.ignore(backText);
+      this.renderMenuControlsGuide();
       return;
     }
 
@@ -879,9 +881,23 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       // コンテナに対するignore()は子要素には伝わらないため、新しく作るたびに個別に指定する
       this.cameras.main.ignore(text);
     });
+
+    this.renderMenuControlsGuide();
   }
 
-  // 今の画面から1階層戻る。Escキーと「← 戻る」項目の選択、両方から呼ぶ。
+  // メニューパネルの最下部に、今使える操作（Escキーでの「戻る」等）の案内を表示する。
+  // どのmenuViewでも共通の内容なので、renderMenu()の最後に1回だけ呼ぶ。
+  private renderMenuControlsGuide(): void {
+    const guideText = this.add.text(20, 570, "↑↓:選択　Z:決定　X/Esc:戻る", {
+      fontSize: "12px",
+      color: "#aaaaaa",
+    });
+    this.menuItemTexts.push(guideText);
+    this.menuContainer.add(guideText);
+    this.cameras.main.ignore(guideText);
+  }
+
+  // 今の画面から1階層戻る。Xキー・Escキーと「← 戻る」項目の選択、どちらからも呼ぶ。
   private goBackInMenuAndRender(): void {
     const nextState = goBackInMenu(this.menuState);
     if (!nextState) {
@@ -894,7 +910,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // メニュー表示中の入力を処理する。update()から、メニューが開いている間だけ呼ばれる。
   private handleMenuInput(): void {
-    if (Phaser.Input.Keyboard.JustDown(this.menuBackKey)) {
+    if (
+      Phaser.Input.Keyboard.JustDown(this.menuBackKey) ||
+      Phaser.Input.Keyboard.JustDown(this.menuBackKeyEsc)
+    ) {
       this.goBackInMenuAndRender();
       return;
     }
@@ -1360,10 +1379,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
     if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
       this.examine();
-    }
-
-    if (Phaser.Input.Keyboard.JustDown(this.saveKey)) {
-      this.save();
     }
   }
 

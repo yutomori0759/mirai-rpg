@@ -24,12 +24,16 @@ export type MenuView =
 
 // メニューの「どの階層にいて、何を選んでいるか」を表す状態。Phaserの描画には一切依存しない、
 // プレーンなデータ構造にしている（BaseGameplayScene.tsの描画処理からロジックだけを切り出すため）。
+// previousMenuIndexStackは、1階層進むたびに「進む直前に選んでいたselectedMenuIndex」を積んでいく
+// スタック。戻るときにこの値をpopして復元することで、「詳細を見て戻ったら、さっき選んでいた
+// 項目にカーソルが残っている」という操作感を実現する。
 export type MenuStateData = {
   menuView: MenuView;
   selectedMenuIndex: number;
   selectedMemoryCategory: MemoryCategory | null;
   selectedStaffMember: StaffMember | null;
   selectedMemoryDetailId: string | null;
+  previousMenuIndexStack: number[];
 };
 
 export function createInitialMenuState(): MenuStateData {
@@ -39,6 +43,34 @@ export function createInitialMenuState(): MenuStateData {
     selectedMemoryCategory: null,
     selectedStaffMember: null,
     selectedMemoryDetailId: null,
+    previousMenuIndexStack: [],
+  };
+}
+
+// 1階層進むときに使う。今のselectedMenuIndexをスタックに積み、新しい階層・インデックスを設定する。
+function pushMenuLevel(
+  state: MenuStateData,
+  patch: Partial<MenuStateData>,
+  nextSelectedMenuIndex = 0,
+): MenuStateData {
+  return {
+    ...state,
+    ...patch,
+    selectedMenuIndex: nextSelectedMenuIndex,
+    previousMenuIndexStack: [...state.previousMenuIndexStack, state.selectedMenuIndex],
+  };
+}
+
+// 1階層戻るときに使う。スタックの末尾をpopして、そのインデックスを復元する。
+// スタックが空（想定外だが念のため）の場合は0にフォールバックする。
+function popMenuLevel(state: MenuStateData, patch: Partial<MenuStateData>): MenuStateData {
+  const stack = state.previousMenuIndexStack;
+  const restoredIndex = stack[stack.length - 1] ?? 0;
+  return {
+    ...state,
+    ...patch,
+    selectedMenuIndex: restoredIndex,
+    previousMenuIndexStack: stack.slice(0, -1),
   };
 }
 
@@ -165,52 +197,28 @@ export function getMenuCorruptedFlags(
 }
 
 // 今の画面から1階層戻った状態を返す。Escキーと「← 戻る」項目の選択、両方から呼ばれる想定。
-// mainから戻ろうとした場合は、呼び出し側（BaseGameplayScene）がメニューを閉じる処理をする必要があるため、
-// nullを返して「これ以上戻れない（閉じるべき）」ことを伝える。
+// 戻り先の画面では、進むときにスタックへ積んでおいたselectedMenuIndexが復元される
+// （popMenuLevel参照）。mainから戻ろうとした場合は、呼び出し側（BaseGameplayScene）が
+// メニューを閉じる処理をする必要があるため、nullを返して「これ以上戻れない（閉じるべき）」ことを伝える。
 export function goBackInMenu(state: MenuStateData): MenuStateData | null {
   switch (state.menuView) {
     case "main":
       return null;
     case "memoryCategory":
-      return {
-        ...state,
-        menuView: "main",
-        selectedMemoryCategory: null,
-        selectedMenuIndex: 0,
-      };
+      return popMenuLevel(state, { menuView: "main", selectedMemoryCategory: null });
     case "memoryStaffList":
-      return {
-        ...state,
-        menuView: "memoryCategory",
-        selectedMenuIndex: 0,
-      };
+      return popMenuLevel(state, { menuView: "memoryCategory" });
     case "memoryStaffEntries":
-      return {
-        ...state,
-        menuView: "memoryStaffList",
-        selectedStaffMember: null,
-        selectedMenuIndex: 0,
-      };
+      return popMenuLevel(state, { menuView: "memoryStaffList", selectedStaffMember: null });
     case "memoryEntries":
-      return {
-        ...state,
-        menuView: "memoryCategory",
-        selectedMemoryCategory: null,
-        selectedMenuIndex: 0,
-      };
+      return popMenuLevel(state, { menuView: "memoryCategory", selectedMemoryCategory: null });
     case "memoryDetail":
-      return {
-        ...state,
+      return popMenuLevel(state, {
         menuView: state.selectedStaffMember ? "memoryStaffEntries" : "memoryEntries",
         selectedMemoryDetailId: null,
-        selectedMenuIndex: 0,
-      };
+      });
     case "timeTravel":
-      return {
-        ...state,
-        menuView: "main",
-        selectedMenuIndex: 0,
-      };
+      return popMenuLevel(state, { menuView: "main" });
   }
 }
 
@@ -259,12 +267,12 @@ export function selectMenuItem(
         case 1: // 記憶を確認
           return {
             type: "stateChanged",
-            state: { ...state, menuView: "memoryCategory", selectedMenuIndex: 0 },
+            state: pushMenuLevel(state, { menuView: "memoryCategory" }),
           };
         case 2: // タイムマシン起動
           return {
             type: "stateChanged",
-            state: { ...state, menuView: "timeTravel", selectedMenuIndex: 0 },
+            state: pushMenuLevel(state, { menuView: "timeTravel" }),
           };
         default:
           // 3: 設定。TODO: 未実装のため何も起きない。
@@ -279,12 +287,10 @@ export function selectMenuItem(
       const category = ALL_MEMORY_CATEGORIES[state.selectedMenuIndex];
       return {
         type: "stateChanged",
-        state: {
-          ...state,
+        state: pushMenuLevel(state, {
           selectedMemoryCategory: category,
           menuView: category === "staff" ? "memoryStaffList" : "memoryEntries",
-          selectedMenuIndex: 0,
-        },
+        }),
       };
     }
 
@@ -295,12 +301,10 @@ export function selectMenuItem(
       }
       return {
         type: "stateChanged",
-        state: {
-          ...state,
+        state: pushMenuLevel(state, {
           selectedStaffMember: ALL_STAFF_MEMBERS[state.selectedMenuIndex],
           menuView: "memoryStaffEntries",
-          selectedMenuIndex: 0,
-        },
+        }),
       };
     }
 
@@ -314,12 +318,10 @@ export function selectMenuItem(
       if (!entry || !isMemoryUnlocked("staff", entry.id)) {
         return { type: "none" }; // 未解放の記憶（???）は選んでも開けない
       }
-      const nextState: MenuStateData = {
-        ...state,
+      const nextState = pushMenuLevel(state, {
         selectedMemoryDetailId: entry.id,
         menuView: "memoryDetail",
-        selectedMenuIndex: 0,
-      };
+      });
       return { type: "openedMemoryDetail", state: nextState, category: "staff", entryId: entry.id };
     }
 
@@ -338,12 +340,10 @@ export function selectMenuItem(
         return { type: "none" }; // 未解放の記憶（???）は選んでも開けない
       }
       const category = state.selectedMemoryCategory;
-      const nextState: MenuStateData = {
-        ...state,
+      const nextState = pushMenuLevel(state, {
         selectedMemoryDetailId: entry.id,
         menuView: "memoryDetail",
-        selectedMenuIndex: 0,
-      };
+      });
       return { type: "openedMemoryDetail", state: nextState, category, entryId: entry.id };
     }
 
