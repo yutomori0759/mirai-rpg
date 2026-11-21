@@ -7,7 +7,7 @@ import {
   STAFF_MEMBER_LABELS,
   STAFF_MEMORIES,
   StaffMember,
-} from "../../systems/memory";
+} from "./memory";
 
 // メニューの階層。main→記憶を選ぶと"memoryCategory"（カテゴリ一覧：研究所メンバー/研究内容/この世界について）へ進む。
 // カテゴリが「研究所メンバー」の場合だけさらに"memoryStaffList"（人物一覧）→"memoryStaffEntries"（その人物の記憶一覧）
@@ -23,7 +23,7 @@ export type MenuView =
   | "timeTravel";
 
 // メニューの「どの階層にいて、何を選んでいるか」を表す状態。Phaserの描画には一切依存しない、
-// プレーンなデータ構造にしている（RoomScene.tsの描画処理からロジックだけを切り出すため）。
+// プレーンなデータ構造にしている（BaseGameplayScene.tsの描画処理からロジックだけを切り出すため）。
 export type MenuStateData = {
   menuView: MenuView;
   selectedMenuIndex: number;
@@ -49,7 +49,7 @@ export function createOpenedMenuState(): MenuStateData {
 
 // 現在の階層で表示すべき項目ラベルの配列を返す。
 // 末尾（memory系の画面）には、Escキーを使わなくても戻れるよう「← 戻る」を項目として用意する。
-// isMemoryUnlockedは呼び出し側（RoomScene）が持つ記憶の解放状態を注入してもらう
+// isMemoryUnlockedは呼び出し側（BaseGameplayScene）が持つ記憶の解放状態を注入してもらう
 // （この関数自体はPhaser.Sceneやregistryに依存しない）。
 export function getMenuLabels(
   state: MenuStateData,
@@ -165,7 +165,7 @@ export function getMenuCorruptedFlags(
 }
 
 // 今の画面から1階層戻った状態を返す。Escキーと「← 戻る」項目の選択、両方から呼ばれる想定。
-// mainから戻ろうとした場合は、呼び出し側（RoomScene）がメニューを閉じる処理をする必要があるため、
+// mainから戻ろうとした場合は、呼び出し側（BaseGameplayScene）がメニューを閉じる処理をする必要があるため、
 // nullを返して「これ以上戻れない（閉じるべき）」ことを伝える。
 export function goBackInMenu(state: MenuStateData): MenuStateData | null {
   switch (state.menuView) {
@@ -229,7 +229,7 @@ export function moveMenuSelection(
 }
 
 // 選択結果。Phaserに依存する副作用（セーブの実行、巻き戻しの実行、記憶を閲覧済みにする等）は
-// 呼び出し側（RoomScene）が、この結果を見て行う。
+// 呼び出し側（BaseGameplayScene）が、この結果を見て行う。
 export type SelectMenuItemResult =
   | { type: "none" }
   | { type: "closeMenuAndSave" }

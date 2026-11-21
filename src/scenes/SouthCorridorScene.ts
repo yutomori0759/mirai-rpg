@@ -1,4 +1,4 @@
-import { RoomScene } from "./RoomScene";
+import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
   SOUTH_CORRIDOR,
   SPAWN_IN_MIRAIS_ROOM,
@@ -15,7 +15,7 @@ const ARM_WIDTH = 3;
  * 上＝共有スペース、左＝ミライの個室、右＝時間研究室（ヒカリ）、下＝空き（将来拡張用）。
  * 四隅は壁になっており、中央の交差点を通らないと反対側の腕へは行けない。
  */
-export class SouthCorridorScene extends RoomScene {
+export class SouthCorridorScene extends BaseGameplayScene {
   constructor() {
     super("SouthCorridorScene");
   }

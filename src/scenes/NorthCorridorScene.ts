@@ -1,4 +1,4 @@
-import { RoomScene } from "./RoomScene";
+import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
   NORTH_CORRIDOR,
   SPAWN_IN_DEV_ROOM,
@@ -17,7 +17,7 @@ const ARM_WIDTH = 3;
  * 四隅は壁になっており、中央の交差点を通らないと反対側の腕へは行けない。
  * day1.mdシーン8「博士の旧研究室へ向かう廊下・分岐」の舞台に相当する。
  */
-export class NorthCorridorScene extends RoomScene {
+export class NorthCorridorScene extends BaseGameplayScene {
   constructor() {
     super("NorthCorridorScene");
   }

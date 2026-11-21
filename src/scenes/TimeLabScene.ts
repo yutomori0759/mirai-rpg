@@ -1,4 +1,4 @@
-import { RoomScene } from "./RoomScene";
+import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
   SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB,
   TIME_LAB,
@@ -8,7 +8,7 @@ import {
  * 時間研究室：day1.mdの「時間研究室」に相当する部屋。ヒカリの研究場所。
  * 左の扉で南廊下へつながる。
  */
-export class TimeLabScene extends RoomScene {
+export class TimeLabScene extends BaseGameplayScene {
   constructor() {
     super("TimeLabScene");
   }

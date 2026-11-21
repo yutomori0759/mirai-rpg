@@ -1,4 +1,4 @@
-import { RoomScene } from "./RoomScene";
+import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
   OLD_LAB,
   SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB,
@@ -8,7 +8,7 @@ import {
  * 博士の旧研究室：day1.mdの「博士の旧研究室／タダユキの作業場所」に相当する部屋。
  * 北廊下から1本道でつながる最奥の部屋。下の扉のみ。
  */
-export class OldLabScene extends RoomScene {
+export class OldLabScene extends BaseGameplayScene {
   constructor() {
     super("OldLabScene");
   }

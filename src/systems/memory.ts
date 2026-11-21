@@ -225,8 +225,8 @@ export const WORLD_MEMORIES: MemoryEntry[] = [
 
 // 影カテゴリ：ミライを追ってくる敵そのものについての記憶（軽→重の想定）。
 // docs/enemies.mdの確定事項に基づく。全項目、ゲーム開始時点では???（initiallyUnlockedなし）。
-// 1番目は「初めて逃げ切った」体験そのものを指し、RoomScene.tsのexitChasingMode()から
-// 最初の1回だけ解放する想定（詳細はRoomScene.ts参照）。
+// 1番目は「初めて逃げ切った」体験そのものを指し、BaseGameplayScene.tsのexitChasingMode()から
+// 最初の1回だけ解放する想定（詳細はBaseGameplayScene.ts参照）。
 export const SHADOW_MEMORIES: MemoryEntry[] = [
   { id: "shadow-1", title: "初めて、逃げ切った", content: "（仮）黒いもや状の何かに追われ、十分な距離を取ると見失わせられることを知った。倒す方法は分からない。" },
   { id: "shadow-2", title: "帳 — 誰もいなくなる感覚", content: "（仮）追われている間、周りにいたはずの研究員の姿がふっと消え、画面全体が薄暗くなる感覚があった。助けを呼んでも誰にも届かない。" },
@@ -342,7 +342,7 @@ function clearMemoryCorruption(scene: Phaser.Scene, category: MemoryCategory, en
 }
 
 /**
- * 完全巻き戻し（RoomScene.rewindTime）のたびに呼ぶ。CORRUPTIBLE_MEMORY_IDSのうち、
+ * 完全巻き戻し（BaseGameplayScene.rewindTime）のたびに呼ぶ。CORRUPTIBLE_MEMORY_IDSのうち、
  * 既に解放済みの記憶だけを破損状態にする（まだ解放されていない記憶は壊す対象にならない）。
  */
 export function corruptEligibleMemoriesOnRewind(scene: Phaser.Scene): void {

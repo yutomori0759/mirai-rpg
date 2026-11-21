@@ -1,4 +1,4 @@
-import { RoomScene } from "./RoomScene";
+import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
   SPACE_LAB,
   SPAWN_IN_NORTH_CORRIDOR_FROM_SPACE_LAB,
@@ -9,7 +9,7 @@ import {
  * day1.mdでは実験中は施錠されているが、施錠ロジックは未実装（TODO）。今は普通に出入りできる。
  * 北廊下から1本道でつながる袋小路。右の扉のみ。
  */
-export class SpaceLabScene extends RoomScene {
+export class SpaceLabScene extends BaseGameplayScene {
   constructor() {
     super("SpaceLabScene");
   }

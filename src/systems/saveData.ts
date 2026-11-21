@@ -30,7 +30,7 @@ const REGISTRY_KEY = "saveSnapshot";
  * 今の状態をスナップショットとして保存する。Xキーのセーブ操作から呼ぶ。
  * 歪曲波は「セーブという行為そのものが干渉として歪曲波を増やす」という設計
  * （docs/mechanics.md 1章）のため、増やした後の値を保存するのが正しい。
- * 呼び出し側（RoomScene.save()）で、歪曲波を増やした直後にこの関数を呼ぶ想定。
+ * 呼び出し側（BaseGameplayScene.save()）で、歪曲波を増やした直後にこの関数を呼ぶ想定。
  */
 export function saveSnapshot(
   scene: Phaser.Scene,

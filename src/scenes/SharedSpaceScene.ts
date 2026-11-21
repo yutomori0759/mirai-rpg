@@ -1,4 +1,4 @@
-import { RoomScene, Npc } from "./RoomScene";
+import { BaseGameplayScene, Npc } from "./BaseGameplayScene";
 import { DialogueLine } from "../systems/dialogue";
 import { getNpcVisitCount } from "../systems/npcVisits";
 import { getGamePhase } from "../systems/gamePhase";
@@ -133,7 +133,7 @@ const HIKARI_LINE_SETS: DialogueLine[][] = [
  * 研究員との朝の会話、テーブル、コーヒーメーカー、古い新聞を置く。
  * 上の扉で北廊下、下の扉で南廊下へつながる。
  */
-export class SharedSpaceScene extends RoomScene {
+export class SharedSpaceScene extends BaseGameplayScene {
   // テーブル（2x2マス）の左上のマス座標。buildRoom()で設定し、朝の会議イベント（events/day01MorningMeeting.ts）に渡す。
   private deskGridX = 0;
   private deskGridY = 0;

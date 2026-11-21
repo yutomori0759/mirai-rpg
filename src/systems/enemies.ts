@@ -28,7 +28,7 @@ export function getTargetEnemyCount(scene: Phaser.Scene): number {
  * 歪曲波の蓄積量が閾値を超えている状態で、1マス移動するたびに呼ぶ。
  * 確率的にtrueを返す（この移動で敵の出現イベントを起こすべきかどうか）。
  * 歪曲波が閾値以下のときは常にfalseを返す。trueが返ったとき、不足している体数
- * （目標数との差。getTargetEnemyCount参照）は呼び出し側（RoomScene.tryMove）が
+ * （目標数との差。getTargetEnemyCount参照）は呼び出し側（BaseGameplayScene.tryMove）が
  * まとめて一括出現させることで、複数体になるタイミングを揃える。
  */
 export function shouldSpawnEnemyOnMove(scene: Phaser.Scene): boolean {
@@ -57,7 +57,7 @@ export function calculateEnemySpawnPosition(
 }
 
 // updateEnemyPosition()の結果。敵が十分近づいた場合はtouchedPlayer: trueになり、
-// 呼び出し側（RoomScene）はこれを見てゲームオーバーの処理を行う。
+// 呼び出し側（BaseGameplayScene）はこれを見てゲームオーバーの処理を行う。
 export type EnemyStepResult = { position: Point; touchedPlayer: boolean };
 
 /**

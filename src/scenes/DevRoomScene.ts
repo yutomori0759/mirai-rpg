@@ -1,4 +1,4 @@
-import { RoomScene } from "./RoomScene";
+import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
   DEV_ROOM,
   SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM,
@@ -8,7 +8,7 @@ import {
  * 開発室：day1.mdの「開発室」に相当する部屋。サエとユウジの作業場所。
  * 左の扉で北廊下へつながる。
  */
-export class DevRoomScene extends RoomScene {
+export class DevRoomScene extends BaseGameplayScene {
   constructor() {
     super("DevRoomScene");
   }

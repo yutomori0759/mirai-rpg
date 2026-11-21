@@ -1,4 +1,4 @@
-import { RoomScene } from "./RoomScene";
+import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
   MIRAIS_ROOM,
   SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM,
@@ -18,7 +18,7 @@ const FIRST_MORNING_LINES: DialogueLine[] = [
  * ミライの個室：day1.mdの「ミライの個室」に相当する部屋。
  * 鏡、集合写真を置く。起床地点。右の扉で南廊下へつながる。
  */
-export class MiraisRoomScene extends RoomScene {
+export class MiraisRoomScene extends BaseGameplayScene {
   constructor() {
     super("MiraisRoomScene");
   }

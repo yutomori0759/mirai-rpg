@@ -41,7 +41,7 @@ import {
   MenuStateData,
   moveMenuSelection,
   selectMenuItem,
-} from "./menu/menuState";
+} from "../systems/menuState";
 import { hasSaveSnapshot, loadSnapshot, saveSnapshot } from "../systems/saveData";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
@@ -137,7 +137,7 @@ const DIRECTION_VECTORS: Record<Direction, { dx: number; dy: number }> = {
  * グリッド移動、向き、調べる、扉での部屋間移動という「部屋共通の仕組み」をここにまとめ、
  * 各部屋（SharedSpaceScene, MiraisRoomSceneなど）はレイアウトの違いだけをbuildRoom()に書く。
  */
-export abstract class RoomScene extends Phaser.Scene {
+export abstract class BaseGameplayScene extends Phaser.Scene {
   protected player!: Phaser.GameObjects.Sprite;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: {

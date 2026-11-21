@@ -9,7 +9,7 @@ import {
   selectMenuItem,
   MenuStateData,
 } from "../menuState";
-import { MemoryCategory } from "../../../systems/memory";
+import { MemoryCategory } from "../memory";
 
 // このテストファイルは実際のPhaser.Scene/registryを一切使わない。isMemoryUnlocked等は
 // テストごとに「どの記憶IDをtrueにするか」を自分で決めた簡易関数を渡す。
@@ -295,7 +295,7 @@ describe("シナリオ：記憶を確認からヒカリの2番目の記憶を開
     state = goBackInMenu(state)!;
     expect(state.menuView).toBe("memoryCategory");
     // memoryStaffListからmemoryCategoryへ戻る際、selectedMemoryCategoryは
-    // クリアされない仕様（"staff"のまま残る。元のRoomScene.goBackInMenu()の挙動を再現）。
+    // クリアされない仕様（"staff"のまま残る。元のBaseGameplayScene.goBackInMenu()の挙動を再現）。
     expect(state.selectedMemoryCategory).toBe("staff");
   });
 });
