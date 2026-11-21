@@ -37,3 +37,60 @@ export function shouldSpawnEnemyOnMove(scene: Phaser.Scene): boolean {
   }
   return Math.random() < SPAWN_CHANCE_PER_MOVE;
 }
+
+export type Point = { x: number; y: number };
+
+/**
+ * 敵（黒い影）を1体出現させる座標を計算する。プレイヤーの位置から、指定した角度・距離だけ
+ * 離れた場所を返す。angleはMath.random()等で呼び出し側が決めた値を渡す
+ * （この関数自体はランダム性を持たない純粋な計算にして、テストしやすくする）。
+ */
+export function calculateEnemySpawnPosition(
+  player: Point,
+  angleRadians: number,
+  spawnDistancePx: number,
+): Point {
+  return {
+    x: player.x + Math.cos(angleRadians) * spawnDistancePx,
+    y: player.y + Math.sin(angleRadians) * spawnDistancePx,
+  };
+}
+
+// updateEnemyPosition()の結果。敵が十分近づいた場合はtouchedPlayer: trueになり、
+// 呼び出し側（RoomScene）はこれを見てゲームオーバーの処理を行う。
+export type EnemyStepResult = { position: Point; touchedPlayer: boolean };
+
+/**
+ * 敵を1フレーム分、プレイヤーに向けて近づける計算。
+ * - プレイヤーとの距離がcontactDistancePx以下ならtouchedPlayer: trueを返す（接触）。
+ * - 距離がmoveDistancePx以下（今回の移動でプレイヤーの位置を飛び越える場合）は、
+ *   プレイヤーの座標そのものを返す。
+ * - それ以外は、プレイヤー方向にmoveDistancePxだけ進んだ座標を返す。
+ * 壁やタイルとの当たり判定は行わない（docs未確定のため、素通りする仮実装）。
+ */
+export function updateEnemyPosition(
+  enemy: Point,
+  player: Point,
+  moveDistancePx: number,
+  contactDistancePx: number,
+): EnemyStepResult {
+  const dx = player.x - enemy.x;
+  const dy = player.y - enemy.y;
+  const distance = Math.hypot(dx, dy);
+
+  if (distance <= contactDistancePx) {
+    return { position: { x: enemy.x, y: enemy.y }, touchedPlayer: true };
+  }
+
+  if (distance <= moveDistancePx || distance === 0) {
+    return { position: { x: player.x, y: player.y }, touchedPlayer: false };
+  }
+
+  return {
+    position: {
+      x: enemy.x + (dx / distance) * moveDistancePx,
+      y: enemy.y + (dy / distance) * moveDistancePx,
+    },
+    touchedPlayer: false,
+  };
+}

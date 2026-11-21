@@ -6,10 +6,8 @@ import {
   resetDistortionWave,
   SAVE_INCREMENT,
 } from "../systems/distortionWave";
-import { DialogueLine, DialogueSession } from "../systems/dialogue";
+import { DialogueLine, DialogueSession, resolveLineSetIndex } from "../systems/dialogue";
 import {
-  ALL_MEMORY_CATEGORIES,
-  ALL_STAFF_MEMBERS,
   corruptEligibleMemoriesOnRewind,
   getMemoriesInCategory,
   getMemoryUnlockToastText,
@@ -23,12 +21,27 @@ import {
   SHADOW_MEMORIES,
   STAFF_MEMBER_LABELS,
   STAFF_MEMORIES,
-  StaffMember,
   unlockMemory,
 } from "../systems/memory";
 import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
 import { getGamePhase, setGamePhase } from "../systems/gamePhase";
-import { getTargetEnemyCount, shouldSpawnEnemyOnMove } from "../systems/enemies";
+import {
+  calculateEnemySpawnPosition,
+  getTargetEnemyCount,
+  shouldSpawnEnemyOnMove,
+  updateEnemyPosition,
+} from "../systems/enemies";
+import {
+  createInitialMenuState,
+  createOpenedMenuState,
+  getMenuCorruptedFlags,
+  getMenuLabels,
+  getMenuNewFlags,
+  goBackInMenu,
+  MenuStateData,
+  moveMenuSelection,
+  selectMenuItem,
+} from "./menu/menuState";
 import { hasSaveSnapshot, loadSnapshot, saveSnapshot } from "../systems/saveData";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
@@ -246,23 +259,9 @@ export abstract class RoomScene extends Phaser.Scene {
   private menuContainer!: Phaser.GameObjects.Container;
   private menuItemTexts: Phaser.GameObjects.Text[] = [];
   private isMenuOpen = false;
-  // メニューの階層。main→記憶を選ぶと"memoryCategory"（カテゴリ一覧：研究所メンバー/研究内容/この世界について）へ進む。
-  // カテゴリが「研究所メンバー」の場合だけさらに"memoryStaffList"（人物一覧）→"memoryStaffEntries"（その人物の記憶一覧）
-  // という1階層深い構成になる。どのカテゴリ・人物・記憶を選んでいるかはselectedMemory*で保持する。
-  // "timeTravel"：メインの「タイムマシン起動」から進む、戻り先選択のサブメニュー。
-  // 今は選択肢が「10月1日朝」の1つだけだが、将来戻り先が選べるようになる想定の土台として用意している。
-  private menuView:
-    | "main"
-    | "memoryCategory"
-    | "memoryStaffList"
-    | "memoryStaffEntries"
-    | "memoryEntries"
-    | "memoryDetail"
-    | "timeTravel" = "main";
-  private selectedMenuIndex = 0;
-  private selectedMemoryCategory: MemoryCategory | null = null;
-  private selectedStaffMember: StaffMember | null = null;
-  private selectedMemoryDetailId: string | null = null;
+  // メニューの「今どの階層にいて、何を選んでいるか」の状態。Phaserに依存しない
+  // menuState.tsの純粋なロジックで管理し、ここではその最新の値を保持するだけにする。
+  private menuState: MenuStateData = createInitialMenuState();
 
   // シーン開始時に1回だけ呼ばれる。サブクラスのbuildRoom()で部屋のレイアウトを作り、
   // 残りの共通セットアップ（キー入力・UI）はここで行う。
@@ -281,11 +280,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.activeDialogueNpc = null;
     this.onNarratedDialogueEnd = null;
     this.isMenuOpen = false;
-    this.menuView = "main";
-    this.selectedMenuIndex = 0;
-    this.selectedMemoryCategory = null;
-    this.selectedStaffMember = null;
-    this.selectedMemoryDetailId = null;
+    this.menuState = createInitialMenuState();
     this.isGameOver = false;
     this.selectedGameOverIndex = 0;
     this.memoryToastHideTimer?.remove();
@@ -721,16 +716,17 @@ export abstract class RoomScene extends Phaser.Scene {
   // 今メニューで選んでいる記憶（memoryDetail画面で表示する1件）を取得する。
   // selectedMemoryDetailIdが無い、または対応する記憶が見つからない場合はnullを返す。
   private getSelectedMemoryEntry(): MemoryEntry | null {
-    if (!this.selectedMemoryDetailId) {
+    const { selectedMemoryDetailId, selectedStaffMember, selectedMemoryCategory } = this.menuState;
+    if (!selectedMemoryDetailId) {
       return null;
     }
-    if (this.selectedStaffMember) {
-      const entries = STAFF_MEMORIES[this.selectedStaffMember];
-      return entries.find((entry) => entry.id === this.selectedMemoryDetailId) ?? null;
+    if (selectedStaffMember) {
+      const entries = STAFF_MEMORIES[selectedStaffMember];
+      return entries.find((entry) => entry.id === selectedMemoryDetailId) ?? null;
     }
-    if (this.selectedMemoryCategory && this.selectedMemoryCategory !== "staff") {
-      const entries = getMemoriesInCategory(this.selectedMemoryCategory);
-      return entries.find((entry) => entry.id === this.selectedMemoryDetailId) ?? null;
+    if (selectedMemoryCategory && selectedMemoryCategory !== "staff") {
+      const entries = getMemoriesInCategory(selectedMemoryCategory);
+      return entries.find((entry) => entry.id === selectedMemoryDetailId) ?? null;
     }
     return null;
   }
@@ -738,29 +734,30 @@ export abstract class RoomScene extends Phaser.Scene {
   // 今選んでいる記憶のカテゴリ（isMemoryCorrupted等の呼び出しに使う）。
   // staff人物を選んでいればstaff、それ以外はselectedMemoryCategoryをそのまま返す。
   private getSelectedMemoryCategory(): MemoryCategory | null {
-    if (this.selectedStaffMember) {
+    if (this.menuState.selectedStaffMember) {
       return "staff";
     }
-    return this.selectedMemoryCategory ?? null;
+    return this.menuState.selectedMemoryCategory ?? null;
   }
 
   // 今メニューのどの階層にいるかを示す文字列（例："記憶 > 職員 > ヒカリ"）を組み立てる。
   // mainの時だけ空文字を返す（見出しを出す必要がないため）。
   private getMenuBreadcrumb(): string {
-    if (this.menuView === "main") {
+    const { menuView, selectedMemoryCategory, selectedStaffMember } = this.menuState;
+    if (menuView === "main") {
       return "";
     }
-    if (this.menuView === "timeTravel") {
+    if (menuView === "timeTravel") {
       return "タイムマシン起動";
     }
     const parts = ["記憶を確認"];
-    if (this.selectedMemoryCategory) {
-      parts.push(MEMORY_CATEGORY_LABELS[this.selectedMemoryCategory]);
+    if (selectedMemoryCategory) {
+      parts.push(MEMORY_CATEGORY_LABELS[selectedMemoryCategory]);
     }
-    if (this.selectedStaffMember) {
-      parts.push(STAFF_MEMBER_LABELS[this.selectedStaffMember]);
+    if (selectedStaffMember) {
+      parts.push(STAFF_MEMBER_LABELS[selectedStaffMember]);
     }
-    if (this.menuView === "memoryDetail") {
+    if (menuView === "memoryDetail") {
       const entry = this.getSelectedMemoryEntry();
       if (entry) {
         parts.push(entry.title);
@@ -769,11 +766,19 @@ export abstract class RoomScene extends Phaser.Scene {
     return parts.join(" > ");
   }
 
+  // isMemoryUnlocked/isMemoryNew/isMemoryCorruptedをmenuState.ts側に注入するための小さなラッパー。
+  // menuState.tsはPhaser.Sceneに依存しないよう作っているため、thisを束縛したこの関数を渡す。
+  private isMemoryUnlockedForMenu = (category: MemoryCategory, entryId: string): boolean =>
+    isMemoryUnlocked(this, category, entryId);
+  private isMemoryNewForMenu = (category: MemoryCategory, entryId: string): boolean =>
+    isMemoryNew(this, category, entryId);
+  private isMemoryCorruptedForMenu = (category: MemoryCategory, entryId: string): boolean =>
+    isMemoryCorrupted(this, category, entryId);
+
   // メニューを開く。現在の表示内容（メイン or 記憶サブメニュー）を描画し直す。
   private openMenu(): void {
     this.isMenuOpen = true;
-    this.menuView = "main";
-    this.selectedMenuIndex = 0;
+    this.menuState = createOpenedMenuState();
     this.menuContainer.setVisible(true);
     this.renderMenu();
   }
@@ -784,7 +789,7 @@ export abstract class RoomScene extends Phaser.Scene {
     this.menuContainer.setVisible(false);
   }
 
-  // 今の menuView と selectedMenuIndex に応じて、メニューの項目テキストを作り直す。
+  // 今の menuState に応じて、メニューの項目テキストを作り直す。
   // 項目数が画面によって変わるため、毎回全部作り直す単純な実装にしている。
   // memoryDetail画面では、項目リストの代わりに記憶1件の本文を表示する。
   private renderMenu(): void {
@@ -805,7 +810,7 @@ export abstract class RoomScene extends Phaser.Scene {
       this.cameras.main.ignore(breadcrumbText);
     }
 
-    if (this.menuView === "memoryDetail") {
+    if (this.menuState.menuView === "memoryDetail") {
       const entry = this.getSelectedMemoryEntry();
       const category = this.getSelectedMemoryCategory();
       const isCorrupted = entry && category ? isMemoryCorrupted(this, category, entry.id) : false;
@@ -852,14 +857,14 @@ export abstract class RoomScene extends Phaser.Scene {
       return;
     }
 
-    const labels = this.getCurrentMenuLabels();
-    const newFlags = this.getCurrentMenuNewFlags();
-    const corruptedFlags = this.getCurrentMenuCorruptedFlags();
+    const labels = getMenuLabels(this.menuState, this.isMemoryUnlockedForMenu);
+    const newFlags = getMenuNewFlags(this.menuState, this.isMemoryNewForMenu);
+    const corruptedFlags = getMenuCorruptedFlags(this.menuState, this.isMemoryCorruptedForMenu);
     const startY = breadcrumb ? 64 : 40;
     const lineHeight = 36;
 
     labels.forEach((label, index) => {
-      const isSelected = index === this.selectedMenuIndex;
+      const isSelected = index === this.menuState.selectedMenuIndex;
       const isNew = newFlags[index] ?? false;
       const isCorrupted = corruptedFlags[index] ?? false;
       // 未読の記憶（new）はオレンジ色、破損した記憶は赤色で強調する。選択中かどうかより優先する。
@@ -876,160 +881,31 @@ export abstract class RoomScene extends Phaser.Scene {
     });
   }
 
-  // 現在のメニュー画面（menuView）で表示すべき項目ラベルの配列を返す。
-  // 末尾（memory系の画面）には、Escキーを使わなくても戻れるよう「← 戻る」を項目として用意する。
-  private getCurrentMenuLabels(): string[] {
-    switch (this.menuView) {
-      case "main":
-        return ["セーブ", "記憶を確認", "タイムマシン起動", "設定"];
-
-      case "memoryCategory": {
-        const categoryLabels = ALL_MEMORY_CATEGORIES.map(
-          (category) => MEMORY_CATEGORY_LABELS[category],
-        );
-        return [...categoryLabels, "← 戻る"];
-      }
-
-      case "memoryStaffList": {
-        const memberLabels = ALL_STAFF_MEMBERS.map((member) => STAFF_MEMBER_LABELS[member]);
-        return [...memberLabels, "← 戻る"];
-      }
-
-      case "memoryStaffEntries": {
-        if (!this.selectedStaffMember) {
-          return ["← 戻る"];
-        }
-        const entries = STAFF_MEMORIES[this.selectedStaffMember];
-        const entryLabels = entries.map((entry) =>
-          isMemoryUnlocked(this, "staff", entry.id) ? entry.title : "???",
-        );
-        return [...entryLabels, "← 戻る"];
-      }
-
-      case "memoryEntries": {
-        if (!this.selectedMemoryCategory || this.selectedMemoryCategory === "staff") {
-          return ["← 戻る"];
-        }
-        const entries = getMemoriesInCategory(this.selectedMemoryCategory);
-        const entryLabels = entries.map((entry) =>
-          isMemoryUnlocked(this, this.selectedMemoryCategory!, entry.id) ? entry.title : "???",
-        );
-        return [...entryLabels, "← 戻る"];
-      }
-
-      case "memoryDetail":
-        return ["← 戻る"];
-
-      case "timeTravel":
-        // TODO: 戻り先は今「10月1日朝」の1つだけ。将来、物語の進行に応じて選べる戻り先が増える想定。
-        return ["10月1日朝", "← 戻る"];
-    }
-  }
-
-  // getCurrentMenuLabels()と同じ並びで、各項目が「new」（解放済みだが未閲覧の記憶）かどうかを返す。
-  // memoryStaffEntries／memoryEntries画面でのみ意味を持ち、他の画面では常にfalseの配列を返す。
-  private getCurrentMenuNewFlags(): boolean[] {
-    switch (this.menuView) {
-      case "memoryStaffEntries": {
-        if (!this.selectedStaffMember) {
-          return [false];
-        }
-        const entries = STAFF_MEMORIES[this.selectedStaffMember];
-        return [...entries.map((entry) => isMemoryNew(this, "staff", entry.id)), false];
-      }
-
-      case "memoryEntries": {
-        if (!this.selectedMemoryCategory || this.selectedMemoryCategory === "staff") {
-          return [false];
-        }
-        const entries = getMemoriesInCategory(this.selectedMemoryCategory);
-        return [
-          ...entries.map((entry) => isMemoryNew(this, this.selectedMemoryCategory!, entry.id)),
-          false,
-        ];
-      }
-
-      default:
-        return this.getCurrentMenuLabels().map(() => false);
-    }
-  }
-
-  // getCurrentMenuLabels()と同じ並びで、各項目が破損した記憶かどうかを返す。
-  // memoryStaffEntries／memoryEntries画面でのみ意味を持ち、他の画面では常にfalseの配列を返す。
-  private getCurrentMenuCorruptedFlags(): boolean[] {
-    switch (this.menuView) {
-      case "memoryStaffEntries": {
-        if (!this.selectedStaffMember) {
-          return [false];
-        }
-        const entries = STAFF_MEMORIES[this.selectedStaffMember];
-        return [...entries.map((entry) => isMemoryCorrupted(this, "staff", entry.id)), false];
-      }
-
-      case "memoryEntries": {
-        if (!this.selectedMemoryCategory || this.selectedMemoryCategory === "staff") {
-          return [false];
-        }
-        const entries = getMemoriesInCategory(this.selectedMemoryCategory);
-        return [
-          ...entries.map((entry) => isMemoryCorrupted(this, this.selectedMemoryCategory!, entry.id)),
-          false,
-        ];
-      }
-
-      default:
-        return this.getCurrentMenuLabels().map(() => false);
-    }
-  }
-
   // 今の画面から1階層戻る。Escキーと「← 戻る」項目の選択、両方から呼ぶ。
-  private goBackInMenu(): void {
-    switch (this.menuView) {
-      case "main":
-        this.closeMenu();
-        return;
-      case "memoryCategory":
-        this.menuView = "main";
-        this.selectedMemoryCategory = null;
-        break;
-      case "memoryStaffList":
-        this.menuView = "memoryCategory";
-        break;
-      case "memoryStaffEntries":
-        this.menuView = "memoryStaffList";
-        this.selectedStaffMember = null;
-        break;
-      case "memoryEntries":
-        this.menuView = "memoryCategory";
-        this.selectedMemoryCategory = null;
-        break;
-      case "memoryDetail":
-        this.menuView = this.selectedStaffMember ? "memoryStaffEntries" : "memoryEntries";
-        this.selectedMemoryDetailId = null;
-        break;
-      case "timeTravel":
-        this.menuView = "main";
-        break;
+  private goBackInMenuAndRender(): void {
+    const nextState = goBackInMenu(this.menuState);
+    if (!nextState) {
+      this.closeMenu();
+      return;
     }
-    this.selectedMenuIndex = 0;
+    this.menuState = nextState;
     this.renderMenu();
   }
 
   // メニュー表示中の入力を処理する。update()から、メニューが開いている間だけ呼ばれる。
   private handleMenuInput(): void {
     if (Phaser.Input.Keyboard.JustDown(this.menuBackKey)) {
-      this.goBackInMenu();
+      this.goBackInMenuAndRender();
       return;
     }
 
-    const labelCount = this.getCurrentMenuLabels().length;
+    const labelCount = getMenuLabels(this.menuState, this.isMemoryUnlockedForMenu).length;
     if (Phaser.Input.Keyboard.JustDown(this.menuUpKey)) {
-      this.selectedMenuIndex =
-        (this.selectedMenuIndex - 1 + labelCount) % labelCount;
+      this.menuState = moveMenuSelection(this.menuState, "up", labelCount);
       this.renderMenu();
     }
     if (Phaser.Input.Keyboard.JustDown(this.menuDownKey)) {
-      this.selectedMenuIndex = (this.selectedMenuIndex + 1) % labelCount;
+      this.menuState = moveMenuSelection(this.menuState, "down", labelCount);
       this.renderMenu();
     }
 
@@ -1038,109 +914,32 @@ export abstract class RoomScene extends Phaser.Scene {
     }
   }
 
-  // メニューで選択中の項目を決定（Zキー）したときの処理
+  // メニューで選択中の項目を決定（Zキー）したときの処理。
+  // 状態遷移そのものはmenuState.tsのselectMenuItem()に委ね、ここでは副作用
+  // （セーブの実行、巻き戻しの実行、記憶を閲覧済みにする等）だけを行う。
   private selectCurrentMenuItem(): void {
-    const labels = this.getCurrentMenuLabels();
-    const isBackItemSelected = this.selectedMenuIndex === labels.length - 1;
+    const result = selectMenuItem(this.menuState, this.isMemoryUnlockedForMenu);
 
-    switch (this.menuView) {
-      case "main":
-        switch (this.selectedMenuIndex) {
-          case 0: // セーブ
-            this.closeMenu();
-            this.save();
-            break;
-          case 1: // 記憶を確認
-            this.menuView = "memoryCategory";
-            this.selectedMenuIndex = 0;
-            this.renderMenu();
-            break;
-          case 2: // タイムマシン起動
-            this.menuView = "timeTravel";
-            this.selectedMenuIndex = 0;
-            this.renderMenu();
-            break;
-          case 3: // 設定
-            // TODO: 設定項目は未実装。今は何も起きない。
-            break;
-        }
+    switch (result.type) {
+      case "none":
         return;
-
-      case "memoryCategory": {
-        if (isBackItemSelected) {
-          this.goBackInMenu();
-          return;
-        }
-        const category = ALL_MEMORY_CATEGORIES[this.selectedMenuIndex];
-        this.selectedMemoryCategory = category;
-        this.menuView = category === "staff" ? "memoryStaffList" : "memoryEntries";
-        this.selectedMenuIndex = 0;
-        this.renderMenu();
+      case "closeMenuAndSave":
+        this.closeMenu();
+        this.save();
         return;
-      }
-
-      case "memoryStaffList": {
-        if (isBackItemSelected) {
-          this.goBackInMenu();
-          return;
-        }
-        this.selectedStaffMember = ALL_STAFF_MEMBERS[this.selectedMenuIndex];
-        this.menuView = "memoryStaffEntries";
-        this.selectedMenuIndex = 0;
-        this.renderMenu();
-        return;
-      }
-
-      case "memoryStaffEntries": {
-        if (isBackItemSelected || !this.selectedStaffMember) {
-          this.goBackInMenu();
-          return;
-        }
-        const entries = STAFF_MEMORIES[this.selectedStaffMember];
-        const entry = entries[this.selectedMenuIndex];
-        if (!entry || !isMemoryUnlocked(this, "staff", entry.id)) {
-          return; // 未解放の記憶（???）は選んでも開けない
-        }
-        this.selectedMemoryDetailId = entry.id;
-        this.menuView = "memoryDetail";
-        this.selectedMenuIndex = 0;
-        markMemoryViewed(this, "staff", entry.id); // 開いたらnew表示を消す
-        this.renderMenu();
-        return;
-      }
-
-      case "memoryEntries": {
-        if (isBackItemSelected || !this.selectedMemoryCategory || this.selectedMemoryCategory === "staff") {
-          this.goBackInMenu();
-          return;
-        }
-        const entries = getMemoriesInCategory(this.selectedMemoryCategory);
-        const entry = entries[this.selectedMenuIndex];
-        if (!entry || !isMemoryUnlocked(this, this.selectedMemoryCategory, entry.id)) {
-          return; // 未解放の記憶（???）は選んでも開けない
-        }
-        this.selectedMemoryDetailId = entry.id;
-        this.menuView = "memoryDetail";
-        this.selectedMenuIndex = 0;
-        markMemoryViewed(this, this.selectedMemoryCategory, entry.id); // 開いたらnew表示を消す
-        this.renderMenu();
-        return;
-      }
-
-      case "memoryDetail":
-        this.goBackInMenu();
-        return;
-
-      case "timeTravel": {
-        if (isBackItemSelected) {
-          this.goBackInMenu();
-          return;
-        }
-        // 戻り先は今「10月1日朝」の1つだけなので、選べば即座に巻き戻しを実行する。
+      case "closeMenuAndRewindTime":
         this.closeMenu();
         this.rewindTime();
         return;
-      }
+      case "stateChanged":
+        this.menuState = result.state;
+        this.renderMenu();
+        return;
+      case "openedMemoryDetail":
+        this.menuState = result.state;
+        markMemoryViewed(this, result.category, result.entryId); // 開いたらnew表示を消す
+        this.renderMenu();
+        return;
     }
   }
 
@@ -1713,12 +1512,15 @@ export abstract class RoomScene extends Phaser.Scene {
   private spawnEnemy(): void {
     const angle = Math.random() * Math.PI * 2;
     const spawnDistancePx = TILE_SIZE_PX * 4;
-    const playerPx = this.player.x + Math.cos(angle) * spawnDistancePx;
-    const playerPy = this.player.y + Math.sin(angle) * spawnDistancePx;
+    const spawnPosition = calculateEnemySpawnPosition(
+      { x: this.player.x, y: this.player.y },
+      angle,
+      spawnDistancePx,
+    );
 
     const shape = this.add.rectangle(
-      playerPx,
-      playerPy,
+      spawnPosition.x,
+      spawnPosition.y,
       ENEMY_SIZE_PX,
       ENEMY_SIZE_PX,
       ENEMY_COLOR,
@@ -1742,23 +1544,20 @@ export abstract class RoomScene extends Phaser.Scene {
 
     const moveDistancePx = (ENEMY_MOVE_SPEED_PX_PER_SEC * deltaMs) / 1000;
     const contactDistancePx = (TILE_SIZE_PX + ENEMY_SIZE_PX) / 2;
+    const player = { x: this.player.x, y: this.player.y };
 
     this.enemies.forEach((enemy) => {
-      const dx = this.player.x - enemy.shape.x;
-      const dy = this.player.y - enemy.shape.y;
-      const distance = Math.hypot(dx, dy);
-
-      if (distance <= contactDistancePx) {
+      const result = updateEnemyPosition(
+        { x: enemy.shape.x, y: enemy.shape.y },
+        player,
+        moveDistancePx,
+        contactDistancePx,
+      );
+      if (result.touchedPlayer) {
         this.triggerGameOver();
         return;
       }
-
-      if (distance <= moveDistancePx || distance === 0) {
-        enemy.shape.setPosition(this.player.x, this.player.y);
-        return;
-      }
-      enemy.shape.x += (dx / distance) * moveDistancePx;
-      enemy.shape.y += (dy / distance) * moveDistancePx;
+      enemy.shape.setPosition(result.position.x, result.position.y);
     });
   }
 
@@ -1837,7 +1636,7 @@ export abstract class RoomScene extends Phaser.Scene {
       // NPCの訪問回数はregistry（部屋を出入りしても消えない）で管理する。
       // 配列の末尾まで来たら、以降はずっと最後の会話セットを繰り返す
       const visitCount = getNpcVisitCount(this, npc.npcKey);
-      const setIndex = Math.min(visitCount, npc.lineSets.length - 1);
+      const setIndex = resolveLineSetIndex(visitCount, npc.lineSets.length);
       this.activeDialogue = new DialogueSession(npc.lineSets[setIndex]);
       this.activeDialogueNpc = npc;
       incrementNpcVisitCount(this, npc.npcKey);
@@ -1852,7 +1651,7 @@ export abstract class RoomScene extends Phaser.Scene {
     );
     if (target) {
       // 配列の末尾まで来たら、以降はずっと最後の文を繰り返す
-      const messageIndex = Math.min(target.visitCount, target.messages.length - 1);
+      const messageIndex = resolveLineSetIndex(target.visitCount, target.messages.length);
       this.showSingleMessage("ミライ", "mirai", target.messages[messageIndex]);
       target.visitCount += 1;
     }

@@ -1,0 +1,364 @@
+import {
+  ALL_MEMORY_CATEGORIES,
+  ALL_STAFF_MEMBERS,
+  getMemoriesInCategory,
+  MEMORY_CATEGORY_LABELS,
+  MemoryCategory,
+  STAFF_MEMBER_LABELS,
+  STAFF_MEMORIES,
+  StaffMember,
+} from "../../systems/memory";
+
+// メニューの階層。main→記憶を選ぶと"memoryCategory"（カテゴリ一覧：研究所メンバー/研究内容/この世界について）へ進む。
+// カテゴリが「研究所メンバー」の場合だけさらに"memoryStaffList"（人物一覧）→"memoryStaffEntries"（その人物の記憶一覧）
+// という1階層深い構成になる。どのカテゴリ・人物・記憶を選んでいるかはselectedMemory*で保持する。
+// "timeTravel"：メインの「タイムマシン起動」から進む、戻り先選択のサブメニュー。
+export type MenuView =
+  | "main"
+  | "memoryCategory"
+  | "memoryStaffList"
+  | "memoryStaffEntries"
+  | "memoryEntries"
+  | "memoryDetail"
+  | "timeTravel";
+
+// メニューの「どの階層にいて、何を選んでいるか」を表す状態。Phaserの描画には一切依存しない、
+// プレーンなデータ構造にしている（RoomScene.tsの描画処理からロジックだけを切り出すため）。
+export type MenuStateData = {
+  menuView: MenuView;
+  selectedMenuIndex: number;
+  selectedMemoryCategory: MemoryCategory | null;
+  selectedStaffMember: StaffMember | null;
+  selectedMemoryDetailId: string | null;
+};
+
+export function createInitialMenuState(): MenuStateData {
+  return {
+    menuView: "main",
+    selectedMenuIndex: 0,
+    selectedMemoryCategory: null,
+    selectedStaffMember: null,
+    selectedMemoryDetailId: null,
+  };
+}
+
+// メニューを開いたときの状態（main画面の先頭）。
+export function createOpenedMenuState(): MenuStateData {
+  return createInitialMenuState();
+}
+
+// 現在の階層で表示すべき項目ラベルの配列を返す。
+// 末尾（memory系の画面）には、Escキーを使わなくても戻れるよう「← 戻る」を項目として用意する。
+// isMemoryUnlockedは呼び出し側（RoomScene）が持つ記憶の解放状態を注入してもらう
+// （この関数自体はPhaser.Sceneやregistryに依存しない）。
+export function getMenuLabels(
+  state: MenuStateData,
+  isMemoryUnlocked: (category: MemoryCategory, entryId: string) => boolean,
+): string[] {
+  switch (state.menuView) {
+    case "main":
+      return ["セーブ", "記憶を確認", "タイムマシン起動", "設定"];
+
+    case "memoryCategory": {
+      const categoryLabels = ALL_MEMORY_CATEGORIES.map(
+        (category) => MEMORY_CATEGORY_LABELS[category],
+      );
+      return [...categoryLabels, "← 戻る"];
+    }
+
+    case "memoryStaffList": {
+      const memberLabels = ALL_STAFF_MEMBERS.map((member) => STAFF_MEMBER_LABELS[member]);
+      return [...memberLabels, "← 戻る"];
+    }
+
+    case "memoryStaffEntries": {
+      if (!state.selectedStaffMember) {
+        return ["← 戻る"];
+      }
+      const entries = STAFF_MEMORIES[state.selectedStaffMember];
+      const entryLabels = entries.map((entry) =>
+        isMemoryUnlocked("staff", entry.id) ? entry.title : "???",
+      );
+      return [...entryLabels, "← 戻る"];
+    }
+
+    case "memoryEntries": {
+      if (!state.selectedMemoryCategory || state.selectedMemoryCategory === "staff") {
+        return ["← 戻る"];
+      }
+      const entries = getMemoriesInCategory(state.selectedMemoryCategory);
+      const entryLabels = entries.map((entry) =>
+        isMemoryUnlocked(state.selectedMemoryCategory!, entry.id) ? entry.title : "???",
+      );
+      return [...entryLabels, "← 戻る"];
+    }
+
+    case "memoryDetail":
+      return ["← 戻る"];
+
+    case "timeTravel":
+      // TODO: 戻り先は今「10月1日朝」の1つだけ。将来、物語の進行に応じて選べる戻り先が増える想定。
+      return ["10月1日朝", "← 戻る"];
+  }
+}
+
+// getMenuLabels()と同じ並びで、各項目が「new」（解放済みだが未閲覧の記憶）かどうかを返す。
+// memoryStaffEntries／memoryEntries画面でのみ意味を持ち、他の画面では常にfalseの配列を返す。
+export function getMenuNewFlags(
+  state: MenuStateData,
+  isMemoryNew: (category: MemoryCategory, entryId: string) => boolean,
+): boolean[] {
+  switch (state.menuView) {
+    case "memoryStaffEntries": {
+      if (!state.selectedStaffMember) {
+        return [false];
+      }
+      const entries = STAFF_MEMORIES[state.selectedStaffMember];
+      return [...entries.map((entry) => isMemoryNew("staff", entry.id)), false];
+    }
+
+    case "memoryEntries": {
+      if (!state.selectedMemoryCategory || state.selectedMemoryCategory === "staff") {
+        return [false];
+      }
+      const entries = getMemoriesInCategory(state.selectedMemoryCategory);
+      return [
+        ...entries.map((entry) => isMemoryNew(state.selectedMemoryCategory!, entry.id)),
+        false,
+      ];
+    }
+
+    default:
+      return getMenuLabels(state, () => false).map(() => false);
+  }
+}
+
+// getMenuLabels()と同じ並びで、各項目が破損した記憶かどうかを返す。
+// memoryStaffEntries／memoryEntries画面でのみ意味を持ち、他の画面では常にfalseの配列を返す。
+export function getMenuCorruptedFlags(
+  state: MenuStateData,
+  isMemoryCorrupted: (category: MemoryCategory, entryId: string) => boolean,
+): boolean[] {
+  switch (state.menuView) {
+    case "memoryStaffEntries": {
+      if (!state.selectedStaffMember) {
+        return [false];
+      }
+      const entries = STAFF_MEMORIES[state.selectedStaffMember];
+      return [...entries.map((entry) => isMemoryCorrupted("staff", entry.id)), false];
+    }
+
+    case "memoryEntries": {
+      if (!state.selectedMemoryCategory || state.selectedMemoryCategory === "staff") {
+        return [false];
+      }
+      const entries = getMemoriesInCategory(state.selectedMemoryCategory);
+      return [
+        ...entries.map((entry) => isMemoryCorrupted(state.selectedMemoryCategory!, entry.id)),
+        false,
+      ];
+    }
+
+    default:
+      return getMenuLabels(state, () => false).map(() => false);
+  }
+}
+
+// 今の画面から1階層戻った状態を返す。Escキーと「← 戻る」項目の選択、両方から呼ばれる想定。
+// mainから戻ろうとした場合は、呼び出し側（RoomScene）がメニューを閉じる処理をする必要があるため、
+// nullを返して「これ以上戻れない（閉じるべき）」ことを伝える。
+export function goBackInMenu(state: MenuStateData): MenuStateData | null {
+  switch (state.menuView) {
+    case "main":
+      return null;
+    case "memoryCategory":
+      return {
+        ...state,
+        menuView: "main",
+        selectedMemoryCategory: null,
+        selectedMenuIndex: 0,
+      };
+    case "memoryStaffList":
+      return {
+        ...state,
+        menuView: "memoryCategory",
+        selectedMenuIndex: 0,
+      };
+    case "memoryStaffEntries":
+      return {
+        ...state,
+        menuView: "memoryStaffList",
+        selectedStaffMember: null,
+        selectedMenuIndex: 0,
+      };
+    case "memoryEntries":
+      return {
+        ...state,
+        menuView: "memoryCategory",
+        selectedMemoryCategory: null,
+        selectedMenuIndex: 0,
+      };
+    case "memoryDetail":
+      return {
+        ...state,
+        menuView: state.selectedStaffMember ? "memoryStaffEntries" : "memoryEntries",
+        selectedMemoryDetailId: null,
+        selectedMenuIndex: 0,
+      };
+    case "timeTravel":
+      return {
+        ...state,
+        menuView: "main",
+        selectedMenuIndex: 0,
+      };
+  }
+}
+
+// 上下キーでの項目移動。labelCountは現在の画面の項目数（getMenuLabels().length）。
+export function moveMenuSelection(
+  state: MenuStateData,
+  direction: "up" | "down",
+  labelCount: number,
+): MenuStateData {
+  if (labelCount === 0) {
+    return state;
+  }
+  const delta = direction === "up" ? -1 : 1;
+  const nextIndex = (state.selectedMenuIndex + delta + labelCount) % labelCount;
+  return { ...state, selectedMenuIndex: nextIndex };
+}
+
+// 選択結果。Phaserに依存する副作用（セーブの実行、巻き戻しの実行、記憶を閲覧済みにする等）は
+// 呼び出し側（RoomScene）が、この結果を見て行う。
+export type SelectMenuItemResult =
+  | { type: "none" }
+  | { type: "closeMenuAndSave" }
+  | { type: "closeMenuAndRewindTime" }
+  | { type: "stateChanged"; state: MenuStateData }
+  | {
+      type: "openedMemoryDetail";
+      state: MenuStateData;
+      category: MemoryCategory;
+      entryId: string;
+    };
+
+// 今選んでいる項目を選択（Zキー/Enter相当）したときの、次の状態を決める。
+// 記憶の解放判定（isMemoryUnlocked）は呼び出し側から注入してもらう。
+export function selectMenuItem(
+  state: MenuStateData,
+  isMemoryUnlocked: (category: MemoryCategory, entryId: string) => boolean,
+): SelectMenuItemResult {
+  const labels = getMenuLabels(state, isMemoryUnlocked);
+  const isBackItemSelected = state.selectedMenuIndex === labels.length - 1;
+
+  switch (state.menuView) {
+    case "main":
+      switch (state.selectedMenuIndex) {
+        case 0: // セーブ
+          return { type: "closeMenuAndSave" };
+        case 1: // 記憶を確認
+          return {
+            type: "stateChanged",
+            state: { ...state, menuView: "memoryCategory", selectedMenuIndex: 0 },
+          };
+        case 2: // タイムマシン起動
+          return {
+            type: "stateChanged",
+            state: { ...state, menuView: "timeTravel", selectedMenuIndex: 0 },
+          };
+        default:
+          // 3: 設定。TODO: 未実装のため何も起きない。
+          return { type: "none" };
+      }
+
+    case "memoryCategory": {
+      if (isBackItemSelected) {
+        const backState = goBackInMenu(state);
+        return backState ? { type: "stateChanged", state: backState } : { type: "none" };
+      }
+      const category = ALL_MEMORY_CATEGORIES[state.selectedMenuIndex];
+      return {
+        type: "stateChanged",
+        state: {
+          ...state,
+          selectedMemoryCategory: category,
+          menuView: category === "staff" ? "memoryStaffList" : "memoryEntries",
+          selectedMenuIndex: 0,
+        },
+      };
+    }
+
+    case "memoryStaffList": {
+      if (isBackItemSelected) {
+        const backState = goBackInMenu(state);
+        return backState ? { type: "stateChanged", state: backState } : { type: "none" };
+      }
+      return {
+        type: "stateChanged",
+        state: {
+          ...state,
+          selectedStaffMember: ALL_STAFF_MEMBERS[state.selectedMenuIndex],
+          menuView: "memoryStaffEntries",
+          selectedMenuIndex: 0,
+        },
+      };
+    }
+
+    case "memoryStaffEntries": {
+      if (isBackItemSelected || !state.selectedStaffMember) {
+        const backState = goBackInMenu(state);
+        return backState ? { type: "stateChanged", state: backState } : { type: "none" };
+      }
+      const entries = STAFF_MEMORIES[state.selectedStaffMember];
+      const entry = entries[state.selectedMenuIndex];
+      if (!entry || !isMemoryUnlocked("staff", entry.id)) {
+        return { type: "none" }; // 未解放の記憶（???）は選んでも開けない
+      }
+      const nextState: MenuStateData = {
+        ...state,
+        selectedMemoryDetailId: entry.id,
+        menuView: "memoryDetail",
+        selectedMenuIndex: 0,
+      };
+      return { type: "openedMemoryDetail", state: nextState, category: "staff", entryId: entry.id };
+    }
+
+    case "memoryEntries": {
+      if (
+        isBackItemSelected ||
+        !state.selectedMemoryCategory ||
+        state.selectedMemoryCategory === "staff"
+      ) {
+        const backState = goBackInMenu(state);
+        return backState ? { type: "stateChanged", state: backState } : { type: "none" };
+      }
+      const entries = getMemoriesInCategory(state.selectedMemoryCategory);
+      const entry = entries[state.selectedMenuIndex];
+      if (!entry || !isMemoryUnlocked(state.selectedMemoryCategory, entry.id)) {
+        return { type: "none" }; // 未解放の記憶（???）は選んでも開けない
+      }
+      const category = state.selectedMemoryCategory;
+      const nextState: MenuStateData = {
+        ...state,
+        selectedMemoryDetailId: entry.id,
+        menuView: "memoryDetail",
+        selectedMenuIndex: 0,
+      };
+      return { type: "openedMemoryDetail", state: nextState, category, entryId: entry.id };
+    }
+
+    case "memoryDetail": {
+      const backState = goBackInMenu(state);
+      return backState ? { type: "stateChanged", state: backState } : { type: "none" };
+    }
+
+    case "timeTravel": {
+      if (isBackItemSelected) {
+        const backState = goBackInMenu(state);
+        return backState ? { type: "stateChanged", state: backState } : { type: "none" };
+      }
+      // 戻り先は今「10月1日朝」の1つだけなので、選べば即座に巻き戻しを実行する。
+      return { type: "closeMenuAndRewindTime" };
+    }
+  }
+}

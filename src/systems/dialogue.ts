@@ -6,6 +6,17 @@ export type DialogueLine = {
 };
 
 /**
+ * NPCに話しかけた回数（visitCount）から、何セット目の会話（lineSets配列の添字）を
+ * 再生すべきかを決める。lineSetsの要素数より多く話しかけた場合は、最後のセットを
+ * 繰り返す（配列の範囲外アクセスを防ぐためのクランプ）。
+ * lineSetsCountが0（会話セットが1つも無い）場合の呼び出しは呼び出し側の責務外とし、
+ * 常に0以上の整数を返す。
+ */
+export function resolveLineSetIndex(visitCount: number, lineSetsCount: number): number {
+  return Math.min(visitCount, lineSetsCount - 1);
+}
+
+/**
  * 1回の会話（複数行のDialogueLineの連なり）の進行状態を管理する小さなクラス。
  * 「今何行目か」を内部に持ち、advance()を呼ぶたびに次の行へ進む。
  * UI（会話ウィンドウの見た目）はこのクラスの外（RoomScene側）が担当し、

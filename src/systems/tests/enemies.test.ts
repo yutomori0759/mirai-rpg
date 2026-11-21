@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { createTestScene } from "./testScene";
-import { getTargetEnemyCount, shouldSpawnEnemyOnMove, ENEMY_SPAWN_DISTORTION_THRESHOLD } from "../enemies";
+import {
+  calculateEnemySpawnPosition,
+  ENEMY_SPAWN_DISTORTION_THRESHOLD,
+  getTargetEnemyCount,
+  shouldSpawnEnemyOnMove,
+  updateEnemyPosition,
+} from "../enemies";
 import { addDistortionWave } from "../distortionWave";
 
 describe("enemies", () => {
@@ -47,6 +53,72 @@ describe("enemies", () => {
       const results = Array.from({ length: 500 }, () => shouldSpawnEnemyOnMove(scene));
 
       expect(results.some((result) => result === true)).toBe(true);
+    });
+  });
+
+  describe("calculateEnemySpawnPosition", () => {
+    test("角度0ならプレイヤーの右側（+x方向）に出現する", () => {
+      const position = calculateEnemySpawnPosition({ x: 100, y: 100 }, 0, 50);
+      expect(position.x).toBeCloseTo(150);
+      expect(position.y).toBeCloseTo(100);
+    });
+
+    test("角度Math.PI（半周）ならプレイヤーの左側（-x方向）に出現する", () => {
+      const position = calculateEnemySpawnPosition({ x: 100, y: 100 }, Math.PI, 50);
+      expect(position.x).toBeCloseTo(50);
+      expect(position.y).toBeCloseTo(100);
+    });
+
+    test("角度Math.PI/2（4分の1周）ならプレイヤーの下側（+y方向）に出現する", () => {
+      const position = calculateEnemySpawnPosition({ x: 100, y: 100 }, Math.PI / 2, 50);
+      expect(position.x).toBeCloseTo(100);
+      expect(position.y).toBeCloseTo(150);
+    });
+  });
+
+  describe("updateEnemyPosition", () => {
+    test("接触距離以下ならtouchedPlayer: trueになり、座標は変化しない", () => {
+      const result = updateEnemyPosition(
+        { x: 100, y: 100 },
+        { x: 105, y: 100 },
+        10,
+        20,
+      );
+      expect(result.touchedPlayer).toBe(true);
+      expect(result.position).toEqual({ x: 100, y: 100 });
+    });
+
+    test("移動距離がプレイヤーまでの距離以上なら、プレイヤーの座標まで一気に詰める", () => {
+      const result = updateEnemyPosition(
+        { x: 100, y: 100 },
+        { x: 130, y: 100 },
+        50, // moveDistancePxが30の距離より大きい
+        5,
+      );
+      expect(result.touchedPlayer).toBe(false);
+      expect(result.position).toEqual({ x: 130, y: 100 });
+    });
+
+    test("通常は、プレイヤー方向にmoveDistancePxだけ進む", () => {
+      const result = updateEnemyPosition(
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        10,
+        5,
+      );
+      expect(result.touchedPlayer).toBe(false);
+      expect(result.position.x).toBeCloseTo(10);
+      expect(result.position.y).toBeCloseTo(0);
+    });
+
+    test("敵とプレイヤーが同じ座標のとき、無限ループせずプレイヤーの座標を返す", () => {
+      const result = updateEnemyPosition(
+        { x: 50, y: 50 },
+        { x: 50, y: 50 },
+        10,
+        0,
+      );
+      expect(result.touchedPlayer).toBe(true);
     });
   });
 });

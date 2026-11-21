@@ -307,3 +307,23 @@
 - distortionWave.ts・gamePhase.tsは状態が1つのレジストリキーだけなので、テストは「初期値」「更新後の値」「シーンをまたいで独立しているか」の基本パターンで十分だった。
 - npcVisits.tsは`knownKeys`というモジュールスコープのグローバルSetを持っているため、テストごとに同じNPCキー名を使うと`resetAllNpcVisits`のテストが他のテストのキーまでリセットしてしまう可能性がある。この手の「テスト間で共有される可変状態」があるモジュールをテストするときは、各テストで衝突しない一意な識別子（NPCキー名）を使うことで、テストの実行順序に依存しない形にした。
 
+
+### RoomScene.tsのメニュー状態管理をmenuState.tsに切り出して実際に組み込んだ
+- 前段で作った`menuState.ts`（Phaserに依存しない、メニューの階層・選択状態を扱う純粋なロジック）を、実際に`RoomScene.ts`から使うように差し替えた。`this.menuView`・`this.selectedMenuIndex`等の個別フィールドを`this.menuState: MenuStateData`という1つのオブジェクトにまとめ、状態遷移はすべて`menuState.ts`の関数（`goBackInMenu`, `moveMenuSelection`, `selectMenuItem`）に委譲した。
+- `selectMenuItem`は「次にどんな状態になるか」と「どんな副作用（セーブ実行・巻き戻し実行など）を呼ぶべきか」を`SelectMenuItemResult`という判別可能なUnion型で返す設計にした。これにより、Phaserに依存する副作用（`this.save()`, `this.rewindTime()`）は`RoomScene.ts`側に残しつつ、「次はどの状態か」の決定ロジックは完全にテスト可能な関数に閉じ込められた。
+- `isMemoryUnlocked`等、`scene.registry`に依存する判定は、`menuState.ts`の関数に直接渡さず、`RoomScene`のインスタンスメソッドとして「thisを束縛した小さなラッパー関数」を用意し、それを注入する形にした。こうすることで`menuState.ts`自体はPhaserを一切importしない、完全に独立したモジュールのままにできた。
+- 大きな書き換えの後はまず`tsc --noEmit`で未使用importを拾い、次にVitestで既存のユニットテスト・シナリオテストが通ることを確認した。テストが「リファクタで振る舞いが変わっていないか」を検証する安全網として機能した。
+
+
+### 敵の出現位置・移動計算をsystems/enemies.tsの純粋関数に切り出した
+- `spawnEnemy()`の「ランダムな角度から出現位置を計算する」部分と、`updateEnemies()`の「プレイヤーに向けて1フレーム分近づく・接触判定する」部分は、Phaserの`Rectangle`オブジェクトを直接操作せず、`{x, y}`という素朴な座標とピクセル距離の計算だけで成り立っていた。これを`calculateEnemySpawnPosition`・`updateEnemyPosition`という2つの関数に切り出し、`RoomScene.ts`側は「計算結果を実際のPhaserオブジェクトに反映する」だけの薄い処理になった。
+- `Math.random()`で決める「角度」は関数の外（呼び出し側）で決めて引数として渡す形にした。これにより関数自体はランダム性を持たない決定的な計算になり、「角度0なら右に出現する」のような具体的な入出力でテストが書けるようになった。ランダム性を持つ処理を切り出すときは、「ランダムに値を決める部分」と「決まった値を使って計算する部分」を分けるのが鉄則。
+- chasingモードの開始・終了（`enterChasingMode`/`exitChasingMode`）はNPCの表示切り替え・オーバーレイの表示切り替えそのものがPhaser依存の処理で、これ以上ロジックと描画を分離する余地が薄かったため、今回は手を付けずに残した。「全部を無理に切り出す」のではなく、「切り出す価値がある部分だけ切り出す」判断も分割作業の一部。
+
+
+### 会話システムの切り出しと、セーブ/ロード/白フラッシュ・カメラ制御の見送り判断
+- `DialogueSession`（systems/dialogue.ts）は元から`Phaser`を一切importしない純粋なクラスだったが、テストが無かった。既存の良い設計に対してテストを後付けするだけで、安全網が手に入った。
+- `examine()`（NPCの会話）と`showSingleMessage`相当（調べる物の繰り返しメッセージ）の両方に、`Math.min(visitCount, 配列の長さ - 1)`という同じ形の計算が重複していた。これを`resolveLineSetIndex(visitCount, lineSetsCount)`という1つの関数に統一し、dialogue.tsに置いた。同じ計算が複数箇所にコピーされているのを見つけたら、切り出して1箇所にまとめるのは安全で価値の高いリファクタ。
+- セーブ/ロード/巻き戻し（RoomScene.save(), rewindTime()）は、すでに`systems/saveData.ts`・`systems/distortionWave.ts`等の関数を呼ぶだけの薄いラッパーになっており、追加で切り出すべきロジックは残っていなかった。
+- 白フラッシュ・カメラ制御（playWhiteFlash, focusCameraOnGrid等）は、`this.tweens`・`this.cameras`といったPhaserのAPIを直接操作する処理がほとんどで、計算ロジックと呼べる部分がほぼ無かった。無理に関数を切り出すと「Phaser APIを1行だけラップする意味のない関数」になりかねないため、ここは分割を見送った。全てのメソッドを機械的に分割するのではなく、「分割したら本当にテスト可能なロジックが生まれるか」を毎回問うのが大事。
+
