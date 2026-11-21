@@ -26,7 +26,7 @@ import {
 } from "../systems/memory";
 import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
 import { getGamePhase, setGamePhase } from "../systems/gamePhase";
-import { shouldSpawnEnemyOnMove } from "../systems/enemies";
+import { getTargetEnemyCount, shouldSpawnEnemyOnMove } from "../systems/enemies";
 import { hasSaveSnapshot, loadSnapshot, saveSnapshot } from "../systems/saveData";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
@@ -1647,8 +1647,9 @@ export abstract class RoomScene extends Phaser.Scene {
     }
   }
 
-  // 敵（黒い影）を1体出現させる。プレイヤーから少し離れたランダムな位置に置き、
-  // update()側で毎フレーム少しずつプレイヤーに近づけていく。
+  // 敵（黒い影）を1体追加で出現させる。プレイヤーから少し離れたランダムな位置に置き、
+  // update()側で毎フレーム少しずつプレイヤーに近づけていく。歪曲波の蓄積量に応じて複数回呼ばれ、
+  // 同時に複数体出現することがある（getTargetEnemyCount参照）。
   private spawnEnemy(): void {
     const angle = Math.random() * Math.PI * 2;
     const spawnDistancePx = TILE_SIZE_PX * 4;
@@ -1718,11 +1719,18 @@ export abstract class RoomScene extends Phaser.Scene {
     addDistortionWave(this, MOVE_INCREMENT);
     this.updateDistortionWaveText();
 
-    // 歪曲波が閾値を超えている間、移動するたびに一定確率で敵（黒い影）が出現する。
-    // 今回は常に0体か1体のみを想定し、すでに1体いる間は新たに出現させない。
-    if (this.enemies.length === 0 && shouldSpawnEnemyOnMove(this)) {
-      this.spawnEnemy();
-      this.enterChasingMode();
+    // 歪曲波が閾値を超えている間、移動するたびに一定確率で敵（黒い影）の出現イベントが起きる。
+    // 起きたときは、歪曲波の蓄積量に応じた目標数（getTargetEnemyCount）に足りない分を
+    // 一括で出現させる。複数体増えるときにタイミングがばらけず、同時に出現する。
+    const shortfall = getTargetEnemyCount(this) - this.enemies.length;
+    if (shortfall > 0 && shouldSpawnEnemyOnMove(this)) {
+      const isFirstEnemyThisChase = this.enemies.length === 0;
+      for (let i = 0; i < shortfall; i++) {
+        this.spawnEnemy();
+      }
+      if (isFirstEnemyThisChase) {
+        this.enterChasingMode();
+      }
     }
 
     this.tweens.add({
