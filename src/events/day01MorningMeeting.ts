@@ -23,7 +23,8 @@ const MORNING_MEETING_LINES: DialogueLine[] = [
 
 // 5人をテーブルを囲む配置に動かすための、「NPC名 → 一時的なマス座標」の対応。
 // テーブルの上に2人、下に2人、右に1人を置く。deskGridX/deskGridYはテーブル（2x2マス）の左上座標。
-function getMeetingSeats(
+// day02EmergencyMeeting.ts（Day2の緊急会議）でも同じ円卓配置を再利用する。
+export function getMeetingSeats(
   deskGridX: number,
   deskGridY: number,
 ): Record<string, { gridX: number; gridY: number }> {
@@ -37,7 +38,7 @@ function getMeetingSeats(
 }
 
 // ミライ（プレイヤー）が会議中に座る、テーブルの左（ヒカリの対面）になるマス座標。
-function getMiraiMeetingSeat(deskGridX: number, deskGridY: number): { gridX: number; gridY: number } {
+export function getMiraiMeetingSeat(deskGridX: number, deskGridY: number): { gridX: number; gridY: number } {
   return { gridX: deskGridX - 1, gridY: deskGridY };
 }
 

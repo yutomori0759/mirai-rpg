@@ -526,7 +526,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         .text(400 - 780 / 2 + 110, windowY + 34, "", {
           fontSize: "16px",
           color: "#ffffff",
-          wordWrap: { width: 780 - 110 - 100 },
+          wordWrap: { width: 780 - 110 - 100, useAdvancedWrap: true },
         })
         .setScrollFactor(0),
     );
@@ -661,7 +661,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.memoryToastContainer.setScrollFactor(0);
 
     const background = this.add
-      .rectangle(0, 0, 360, 44, 0x000000, 0.85)
+      .rectangle(0, 0, 360, 60, 0x000000, 0.85)
       .setOrigin(0.5)
       .setStrokeStyle(2, 0xffcc66);
     this.memoryToastContainer.add(background);
@@ -671,6 +671,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       .text(0, 0, "", {
         fontSize: "14px",
         color: "#ffffff",
+        align: "center",
+        wordWrap: { width: 330, useAdvancedWrap: true },
       })
       .setOrigin(0.5);
     this.memoryToastContainer.add(this.memoryToastText);
@@ -1053,12 +1055,20 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
    * NPCの会話進行と同じ「世界側の状態」のため、巻き戻しで一緒に戻してよい
    * （openingそのものへは戻さない。巻き戻しはday01_morningの中で起きる出来事のため）。
    * 今回は最小実装として、ミライの個室の最初の状態にシーンを再起動する。
+   *
+   * 例外：day01_cornered（day1.mdシーン9、Day1初めての完全巻き戻し）からの巻き戻しだけは、
+   * day01_morningへ戻らずday02_morningへ進める。Day2の緊急会議（day2.md）に続くのは
+   * この1回限りのため、それ以外のフェーズからの巻き戻しは従来通りday01_morningへ戻す
+   * （day02_morning以降で再び巻き戻した場合、Day2の会議を毎回繰り返さないようにする）。
    */
   private rewindTime(): void {
     resetDistortionWave(this);
     resetAllNpcVisits(this);
     corruptEligibleMemoriesOnRewind(this);
-    if (getGamePhase(this) !== "opening") {
+    const phaseBeforeRewind = getGamePhase(this);
+    if (phaseBeforeRewind === "day01_cornered") {
+      setGamePhase(this, "day02_morning");
+    } else if (phaseBeforeRewind !== "opening") {
       setGamePhase(this, "day01_morning");
     }
     this.scene.start("MiraisRoomScene");

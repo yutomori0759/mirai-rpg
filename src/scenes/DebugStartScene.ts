@@ -31,6 +31,8 @@ const START_SCENE_BY_DEBUG_PHASE: Record<GamePhase, string> = {
   // 北廊下に立つだけになる（onRoomReadyの対象外）。
   day01_hikari_change_noticed: "NorthCorridorScene",
   day01_cornered: "NorthCorridorScene",
+  day02_morning: "MiraisRoomScene",
+  day02_morning_meeting_done: "SharedSpaceScene",
 };
 
 // 文字列がGamePhaseとして妥当な値かどうかを判定する（URLパラメータは何でも入力できるため）。

@@ -206,6 +206,13 @@ export const RESEARCH_MEMORIES: MemoryEntry[] = [
   { id: "research-11", title: "二号機の正体", content: "（仮）ミライに空間制御機能が眠っている可能性。" },
   { id: "research-12", title: "観測者の意思", content: "（仮）能動的に干渉できる知的存在だという結論。" },
   { id: "research-13", title: "操作インターフェース", content: "（仮）ユウジが開発する、初号機への接続を実装する技術（TRUE HAPPY実現手段）。" },
+  // Day2の緊急会議（docs/scenario/day2.md）で解放される記憶（軽→重ではなく、会議の進行順）。
+  { id: "research-14", title: "緊急会議の始まり", content: "（仮）前の周回で起きたこと（黒い影、ヒカリとユウジが目の前から消えたこと、自ら時間を戻したこと）をミライが話し、研究員たちが信じて緊急会議が始まった。" },
+  { id: "research-15", title: "歪曲波の異常な蓄積", content: "（仮）ヒカリの計測で、ミライの歪曲波が初号機稼働以来一度も観測されなかった量まで急増していたことが判明。ミライの証言を裏付ける最初の物的証拠。" },
+  { id: "research-16", title: "目的の一本化", content: "（仮）博士の研究の後追い、ミライ以外での地球救済研究を一旦すべて保留し、研究所全体の目的をミライの状況理解と安全確保に一本化した。" },
+  { id: "research-17", title: "影の正体についての仮説", content: "（仮）歪曲波が原因の可能性（ただし初号機稼働時には同様の現象が起きなかった）、他国によるタイムマシン開発妨害の可能性、ナオキの空間制御実験の副作用の可能性。いずれも確証はなく仮説のまま残る。" },
+  { id: "research-18", title: "巻き戻し先の調整という研究目標", content: "（仮）ミライが自分の意思で時間を戻せることが分かり、戻る先を隕石災害前の日（初号機が動いた日）に調整できるよう研究を進める方針が決まった。" },
+  { id: "research-19", title: "全体緊急会議まとめ", content: "（仮）目的の一本化、影の正体の仮説、タイムリープの定義（存在でなく記憶のみ遡る／過去改変は可能／周囲の人間を一緒に戻せるかは未確定）の3点をまとめた記憶。ミライが思い出せる限り正確な要約として記録される。" },
 ];
 
 // この世界についてカテゴリ：プレイヤー向けの世界設定（軽→重の想定）。
@@ -272,16 +279,19 @@ function findStaffMemberByEntryId(entryId: string): StaffMember | null {
 }
 
 /**
- * 記憶が新しく解放されたときにトーストへ表示する見出し（例："ヒカリに関する記憶が追加されました"）を返す。
- * staffカテゴリは人物名、それ以外はカテゴリ名を主語にする。
+ * 記憶が新しく解放されたときにトーストへ表示する見出し（例："ヒカリに関する記憶『一番の仲良し』が
+ * 追加されました"）を返す。同じカテゴリ・人物の記憶が何度も解放される場面（研究内容カテゴリ等）で、
+ * 毎回同じ文言になって何が追加されたか分からなくなるのを避けるため、記憶のタイトルまで表示する。
  */
 export function getMemoryUnlockToastText(category: MemoryCategory, entryId: string): string {
+  const entry = findMemoryEntryDefinition(category, entryId);
+  const title = entry ? entry.title : "???";
   if (category === "staff") {
     const member = findStaffMemberByEntryId(entryId);
     const label = member ? STAFF_MEMBER_LABELS[member] : "研究所メンバー";
-    return `${label}に関する記憶が追加されました`;
+    return `${label}に関する記憶『${title}』が追加されました`;
   }
-  return `${MEMORY_CATEGORY_LABELS[category]}に関する記憶が追加されました`;
+  return `${MEMORY_CATEGORY_LABELS[category]}に関する記憶『${title}』が追加されました`;
 }
 
 /**

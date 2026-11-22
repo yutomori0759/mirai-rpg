@@ -41,10 +41,19 @@ import Phaser from "phaser";
 // "day01_hikari_change_noticed"：day1.mdシーン7「調査中に気づく違和感」を見終えた状態。
 //   ヒカリの変化に気づき、タダユキへの連絡が繋がらず博士の旧研究室へ向かう決定をした直後。
 // "day01_cornered"：day1.mdシーン8・9（帳の発生、空間研究室前で退路を失う）を見終え、
-//   メニューの「タイムマシン起動」が選べる状態。選択するとday01_morningへ戻り、Day2へ進む
-//   （BaseGameplayScene.rewindTime参照）。影に囲まれ退路がない状況を表現するため、
-//   移動・調べる操作は受け付けず、メニューを開く操作のみ許可する
+//   メニューの「タイムマシン起動」が選べる状態。選択するとday02_morningへ進む
+//   （BaseGameplayScene.rewindTime参照。初回の完全巻き戻しのみの特別な遷移先で、
+//   day02_morning以降で改めて巻き戻す場合はday01_morningへ戻る）。影に囲まれ退路がない
+//   状況を表現するため、移動・調べる操作は受け付けず、メニューを開く操作のみ許可する
 //   （MOVEMENT_LOCKED_PHASES参照）。
+// "day02_morning"：day2.mdシーン1「起床」〜シーン9「会議の締め」が進行中の状態。
+//   day01_corneredからの初回巻き戻し直後、ミライの個室で目覚めた瞬間にこのフェーズになり、
+//   起床セリフ（MiraisRoomScene.onRoomReady）→共有スペースでの緊急会議（day02EmergencyMeeting.ts）
+//   が自動で進む。歪曲波カウンターはこのフェーズ以降、画面に表示されるようになる
+//   （isDistortionWaveCounterVisible参照）。
+// "day02_morning_meeting_done"：day2.mdシーン9「会議の締め」を見終えた状態。
+//   本来はここから日中の自動操作ムービー（day2.mdシーン10〜12）に続くが、今回は未実装のため
+//   通常の自由行動（free）に戻す。TODO: 自動操作ムービーを実装したら、このフェーズの扱いを見直す。
 export type GamePhase =
   | "opening"
   | "day01_morning"
@@ -59,7 +68,9 @@ export type GamePhase =
   | "day01_investigation_waiting_for_save"
   | "day01_investigation_done"
   | "day01_hikari_change_noticed"
-  | "day01_cornered";
+  | "day01_cornered"
+  | "day02_morning"
+  | "day02_morning_meeting_done";
 
 const REGISTRY_KEY = "gamePhase";
 
@@ -91,6 +102,8 @@ const OBJECTIVE_BY_PHASE: Record<GamePhase, string> = {
   day01_investigation_done: "影が現れた場所を調べよう",
   day01_hikari_change_noticed: "タダユキの様子を確認しに行こう",
   day01_cornered: "",
+  day02_morning: "共有スペースに行こう",
+  day02_morning_meeting_done: "",
 };
 
 export function getObjectiveForPhase(phase: GamePhase): string {
@@ -126,11 +139,13 @@ export function getMovementLockedGuideText(phase: GamePhase): string {
 
 // 歪曲波カウンター（画面左上の数値表示）を表示してよいフェーズの集合。
 // Day1は全フェーズを通して非表示（ミライ自身はまだ歪曲波を計測する手段を持っていないため）。
-// Day2でミライに計測器が取り付けられて初めて表示が始まる想定。
+// day02_morning（day2.mdシーン5でヒカリが計測パーツをミライに取り付ける）以降、表示が始まる。
 // 「非表示にするフェーズ」ではなく「表示してよいフェーズ」をホワイトリストで持つことで、
 // 新しいフェーズを追加したときに、意図せず表示されてしまうのを防ぐ（デフォルトで非表示側になる）。
-// TODO: Day2でミライへの計測器取り付けイベントを実装したら、そのフェーズ以降をここに追加する。
-const DISTORTION_WAVE_COUNTER_VISIBLE_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([]);
+const DISTORTION_WAVE_COUNTER_VISIBLE_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
+  "day02_morning",
+  "day02_morning_meeting_done",
+]);
 
 export function isDistortionWaveCounterVisible(phase: GamePhase): boolean {
   return DISTORTION_WAVE_COUNTER_VISIBLE_PHASES.has(phase);
@@ -141,9 +156,9 @@ export function isDistortionWaveCounterVisible(phase: GamePhase): boolean {
 // 敵の出現は全てストーリー上決まった位置・タイミングのスクリプトイベント
 // （BaseGameplayScene.spawnScriptedEnemyAtGrid）だけで起こす想定で、歪曲波の蓄積による
 // 自然な確率湧きは一切起こしたくない。歪曲波カウンターの表示（isDistortionWaveCounterVisible）
-// はシーン3終盤から始まるが、自然出現はシーン9を終えてday01_corneredに達するまで無効にする
-// （day01_corneredを終えて次の周回のday01_morningに戻った後、Day2側で歪曲波が実際に
-// 蓄積していく展開を想定している。TODO: Day2実装時にこの集合を見直す）。
+// はシーン3終盤から始まるが、自然出現はシーン9を終えてday01_corneredに達するまで無効にする。
+// day02_morning（Day2の緊急会議）も、day2.mdの想定では歪曲波が影の出現閾値には届かないため、
+// 自然出現はまだ有効にしない（TODO: Day2の自動操作ムービー・Day3実装時にこの集合を見直す）。
 const NATURAL_ENEMY_SPAWN_ENABLED_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "day01_cornered",
 ]);

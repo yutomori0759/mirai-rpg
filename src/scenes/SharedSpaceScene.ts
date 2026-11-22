@@ -3,6 +3,7 @@ import { getNpcVisitCount } from "../systems/npcVisits";
 import { getGamePhase } from "../phase/gamePhase";
 import { getRoomPresenceIfPresent } from "../phase/characterPresence";
 import { runDay01MorningMeeting } from "../events/day01MorningMeeting";
+import { runDay02EmergencyMeeting } from "../events/day02EmergencyMeeting";
 import {
   SHARED_SPACE,
   SPAWN_IN_NORTH_CORRIDOR_FROM_SHARED_SPACE,
@@ -189,6 +190,15 @@ export class SharedSpaceScene extends BaseGameplayScene {
     // プレイヤーの初期位置（他の部屋から来ていない場合に使う）
     this.setPlayerStart(deskGridX, gy + heightInTiles - 3);
     this.player = this.createPlayerSprite("mirai");
+  }
+
+  // day02_morning（day01_corneredからの初回完全巻き戻し直後）に共有スペースへ入ってきた
+  // 瞬間、day2.mdシーン2〜9の緊急会議を自動で始める（day02EmergencyMeeting.ts参照）。
+  // 二重発火防止として、会議終了時にday02_morning_meeting_doneへ進める。
+  protected onRoomReady(): void {
+    if (getGamePhase(this) === "day02_morning") {
+      runDay02EmergencyMeeting(this, this.deskGridX, this.deskGridY);
+    }
   }
 
   // NPCとの会話が終わるたびに呼ばれる。5人全員と1回以上会話済みなら朝の会議イベント（day01MorningMeeting）を始める。

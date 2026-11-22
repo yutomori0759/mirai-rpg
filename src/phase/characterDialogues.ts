@@ -171,3 +171,82 @@ export const AFTER_MEETING_HIKARI_LINE_SETS: DialogueLine[][] = [
     { speakerName: "ヒカリ", portraitKey: "hikari", text: "お願い！" },
   ],
 ];
+
+// gamePhaseが"day02_morning"の間（day2.mdシーン1〜9、緊急会議が始まる前）、まだ各自の
+// 通常の立ち位置にいる5人に話しかけたときの会話データ。会議そのものはミライが共有スペースに
+// 入ってきた瞬間に自動で始まるため（day02EmergencyMeeting.ts）、この会話は実質使われない想定
+// だが、型の整合性のために用意する。
+
+export const DAY02_MORNING_TADAYUKI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……ミライ、まだ何か話したいことがあるなら、いつでも聞くよ" },
+  ],
+];
+
+export const DAY02_MORNING_SAE_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "サエ", portraitKey: "sae", text: "大丈夫？ 顔色、良くないみたいだけど" },
+  ],
+];
+
+export const DAY02_MORNING_YUJI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ユウジ", portraitKey: "yuji", text: "何か異常があれば、いつでも報告してください" },
+  ],
+];
+
+export const DAY02_MORNING_NAOKI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ナオキ", portraitKey: "naoki", text: "ミライ、大丈夫か？" },
+  ],
+];
+
+export const DAY02_MORNING_HIKARI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ヒカリ", portraitKey: "hikari", text: "ミライ、どうしたの？ 話、聞くよ" },
+  ],
+];
+
+// gamePhaseが"day02_morning_meeting_done"以降、緊急会議（day2.mdシーン9末尾の役割分担）を
+// 終えて各自の持ち場に散った4人に話しかけたときの会話データ（ヒカリはミライに同行するため
+// 固定NPCとしては配置しない）。
+
+// 博士の旧研究室（OldLabScene）でタダユキに話しかけたときの会話。歪曲波と観測者の整理を担当。
+export const AFTER_DAY02_MEETING_TADAYUKI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ミライ", portraitKey: "mirai", text: "タダユキさん、歪曲波のこと調べてる？" },
+    { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ああ。記録を洗い直しているところだよ" },
+    { speakerName: "ミライ", portraitKey: "mirai", text: "何か分かった？" },
+    { speakerName: "タダユキ", portraitKey: "tadayuki", text: "まだこれからだね" },
+  ],
+];
+
+// 博士の旧研究室（OldLabScene）でサエに話しかけたときの会話。タダユキと一緒に歪曲波を整理。
+export const AFTER_DAY02_MEETING_SAE_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ミライ", portraitKey: "mirai", text: "サエさんも、歪曲波の記録を見てるの？" },
+    { speakerName: "サエ", portraitKey: "sae", text: "そうよ。タダユキと手分けしてるの" },
+    { speakerName: "ミライ", portraitKey: "mirai", text: "ありがとう……" },
+    { speakerName: "サエ", portraitKey: "sae", text: "気にしないで。これも私たちの仕事だから" },
+  ],
+];
+
+// 開発室（DevRoomScene）でユウジに話しかけたときの会話。巻き戻し先の日付指定方法を確認中。
+export const AFTER_DAY02_MEETING_YUJI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ミライ", portraitKey: "mirai", text: "ユウジさん、何を調べてるの？" },
+    { speakerName: "ユウジ", portraitKey: "yuji", text: "接続パーツの構造から、日付指定の調整できる範囲を洗い出しています" },
+    { speakerName: "ミライ", portraitKey: "mirai", text: "分かったら教えてね！" },
+    { speakerName: "ユウジ", portraitKey: "yuji", text: "承知しました" },
+  ],
+];
+
+// 空間研究室（SpaceLabScene）でナオキに話しかけたときの会話。影と空間制御の関連を調査中。
+export const AFTER_DAY02_MEETING_NAOKI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ミライ", portraitKey: "mirai", text: "ナオキ、影のこと調べてる？" },
+    { speakerName: "ナオキ", portraitKey: "naoki", text: "おう。空間制御との関連、ちょっとずつ洗い出してる" },
+    { speakerName: "ミライ", portraitKey: "mirai", text: "無理しないでね" },
+    { speakerName: "ナオキ", portraitKey: "naoki", text: "……俺のせいじゃないといいんだけどな" },
+  ],
+];

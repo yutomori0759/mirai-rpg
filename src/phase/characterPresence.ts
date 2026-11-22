@@ -1,11 +1,20 @@
 import { DialogueLine } from "../systems/dialogue";
 import { MemoryCategory } from "../systems/memory";
 import {
+  AFTER_DAY02_MEETING_NAOKI_LINE_SETS,
+  AFTER_DAY02_MEETING_SAE_LINE_SETS,
+  AFTER_DAY02_MEETING_TADAYUKI_LINE_SETS,
+  AFTER_DAY02_MEETING_YUJI_LINE_SETS,
   AFTER_MEETING_HIKARI_LINE_SETS,
   AFTER_MEETING_NAOKI_LINE_SETS,
   AFTER_MEETING_SAE_LINE_SETS,
   AFTER_MEETING_TADAYUKI_LINE_SETS,
   AFTER_MEETING_YUJI_LINE_SETS,
+  DAY02_MORNING_HIKARI_LINE_SETS,
+  DAY02_MORNING_NAOKI_LINE_SETS,
+  DAY02_MORNING_SAE_LINE_SETS,
+  DAY02_MORNING_TADAYUKI_LINE_SETS,
+  DAY02_MORNING_YUJI_LINE_SETS,
   MORNING_HIKARI_LINE_SETS,
   MORNING_NAOKI_LINE_SETS,
   MORNING_SAE_LINE_SETS,
@@ -68,6 +77,12 @@ const ACCOMPANYING: CharacterPresence = { type: "accompanyingMirai" };
 // - day01_yuji_report_done〜：ユウジはミライに同行し、時間研究室へ向かう。
 // - day01_investigation_in_progress〜day01_cornered：ユウジと共に時間研究室へ戻り、ヒカリとも
 //   合流した以降は、ユウジ・ヒカリの両方がミライに同行する。
+// - day02_morning：day2.mdシーン1〜9。day01_corneredからの初回完全巻き戻し直後、5人とも
+//   通常の立ち位置（共有スペース）にいる。ミライが入ってきた瞬間に緊急会議が自動で始まる
+//   （day02EmergencyMeeting.ts参照）ため、この間の話しかけ会話は実質発生しない想定。
+// - day02_morning_meeting_done：day2.mdシーン9末尾の役割分担に基づく配置。ヒカリはミライに
+//   同行し、タダユキ・サエは歪曲波と観測者の整理のため博士の旧研究室、ユウジは巻き戻し先の
+//   日付指定方法の確認のため開発室、ナオキは影と空間制御の関連調査のため空間研究室に留まる。
 export const CHARACTER_PRESENCE_BY_PHASE: Record<GamePhase, Record<StaffCharacter, CharacterPresence>> = {
   opening: {
     tadayuki: inRoom("SharedSpaceScene", MORNING_TADAYUKI_LINE_SETS),
@@ -165,6 +180,20 @@ export const CHARACTER_PRESENCE_BY_PHASE: Record<GamePhase, Record<StaffCharacte
     sae: inRoom("OldLabScene", AFTER_MEETING_SAE_LINE_SETS),
     yuji: ACCOMPANYING,
     naoki: inRoom("SpaceLabScene", AFTER_MEETING_NAOKI_LINE_SETS),
+    hikari: ACCOMPANYING,
+  },
+  day02_morning: {
+    tadayuki: inRoom("SharedSpaceScene", DAY02_MORNING_TADAYUKI_LINE_SETS),
+    sae: inRoom("SharedSpaceScene", DAY02_MORNING_SAE_LINE_SETS),
+    yuji: inRoom("SharedSpaceScene", DAY02_MORNING_YUJI_LINE_SETS),
+    naoki: inRoom("SharedSpaceScene", DAY02_MORNING_NAOKI_LINE_SETS),
+    hikari: inRoom("SharedSpaceScene", DAY02_MORNING_HIKARI_LINE_SETS),
+  },
+  day02_morning_meeting_done: {
+    tadayuki: inRoom("OldLabScene", AFTER_DAY02_MEETING_TADAYUKI_LINE_SETS),
+    sae: inRoom("OldLabScene", AFTER_DAY02_MEETING_SAE_LINE_SETS),
+    yuji: inRoom("DevRoomScene", AFTER_DAY02_MEETING_YUJI_LINE_SETS),
+    naoki: inRoom("SpaceLabScene", AFTER_DAY02_MEETING_NAOKI_LINE_SETS),
     hikari: ACCOMPANYING,
   },
 };

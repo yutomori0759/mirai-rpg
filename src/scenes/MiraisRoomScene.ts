@@ -14,6 +14,19 @@ const FIRST_MORNING_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "みんな、もう集まってるかな？" },
 ];
 
+// day2.mdシーン1「起床 — 前の記憶を抱えたまま」の第一声。day01_corneredからの初回完全巻き戻し
+// 直後、ミライの個室で目覚めた瞬間に1回だけ再生する（前の周回の惨劇をミライ自身が覚えている）。
+const DAY02_MORNING_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……あ" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……今朝に戻ったんだ" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……みんな、大丈夫だったよね……？" },
+];
+
+// DAY02_MORNING_LINESを再生済みかどうかを覚えておくregistryキー。day02_morningのまま
+// この部屋に戻ってきても再生しないようにするため（gamePhase自体はここでは進めないため、
+// フェーズの値だけでは「再生済みかどうか」を判断できない）。
+const DAY02_MORNING_LINES_PLAYED_KEY = "miraisRoom:day02MorningLinesPlayed";
+
 /**
  * ミライの個室：day1.mdの「ミライの個室」に相当する部屋。
  * 鏡、集合写真を置く。起床地点。右の扉で南廊下へつながる。
@@ -142,14 +155,28 @@ export class MiraisRoomScene extends BaseGameplayScene {
 
   // ゲーム開始直後（フェーズが"opening"のまま）だけ、ミライの第一声を再生してから
   // "day01_morning"に進める。一度進めたあとは、この部屋に何度戻ってきても再生しない。
-  // 「時間を戻す」操作ではフェーズが戻らないため、巻き戻し後もここは素通りする。
+  // 「時間を戻す」操作では通常フェーズが戻らないため、巻き戻し後もここは素通りする
+  // （例外：day01_corneredからの初回巻き戻しはday02_morningに進む。下記参照）。
+  //
+  // day02_morning（day01_corneredからの初回完全巻き戻し直後）に限っては、Day2の起床セリフ
+  // （day2.mdシーン1）を再生する。こちらもフェーズ自体はこの部屋に戻ってきても進めない
+  // （SharedSpaceScene.onRoomReadyがday02_morningの間だけ緊急会議を始める。
+  // day02EmergencyMeeting.ts参照）ため、会話の再生だけ1回に抑えるフラグをregistryで持つ。
   protected onRoomReady(): void {
-    if (getGamePhase(this) !== "opening") {
+    const phase = getGamePhase(this);
+    if (phase === "opening") {
+      this.startEventDialogue(FIRST_MORNING_LINES, () => {
+        setGamePhase(this, "day01_morning");
+        this.updateGamePhaseText();
+      });
       return;
     }
-    this.startEventDialogue(FIRST_MORNING_LINES, () => {
-      setGamePhase(this, "day01_morning");
-      this.updateGamePhaseText();
-    });
+    if (phase === "day02_morning" && !this.registry.get(DAY02_MORNING_LINES_PLAYED_KEY)) {
+      this.registry.set(DAY02_MORNING_LINES_PLAYED_KEY, true);
+      this.startEventDialogue(DAY02_MORNING_LINES, () => {
+        // ここではフェーズを進めない。day02_morningのまま共有スペースへ移動し、
+        // SharedSpaceScene側で緊急会議を自動的に始める（day02EmergencyMeeting.ts参照）。
+      });
+    }
   }
 }
