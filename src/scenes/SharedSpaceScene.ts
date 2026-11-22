@@ -1,7 +1,7 @@
 import { BaseGameplayScene, Npc } from "./BaseGameplayScene";
 import { getNpcVisitCount } from "../systems/npcVisits";
 import { getGamePhase } from "../phase/gamePhase";
-import { getRoomLocationIfPresent } from "../phase/characterPlacement";
+import { getRoomPresenceIfPresent } from "../phase/characterPresence";
 import { runDay01MorningMeeting } from "../events/day01MorningMeeting";
 import {
   SHARED_SPACE,
@@ -140,28 +140,28 @@ export class SharedSpaceScene extends BaseGameplayScene {
 
     // NPC：朝の全員集合（day1.mdシーン2「共有スペース」の初回会話・再会話から引用）。
     // 各フェーズで実際にここにいるか、いる場合の会話データ・記憶解放先は、
-    // phase/characterPlacement.tsのCHARACTER_LOCATION_BY_PHASEで一元管理している
+    // phase/characterPresence.tsのCHARACTER_PRESENCE_BY_PHASEで一元管理している
     // （day01_morningの間だけ配置され、会議イベント（day01MorningMeeting.ts）が終わると
     // 5人はそれぞれの研究場所へ散る）。
     const phase = getGamePhase(this);
     const sceneKey = this.scene.key;
-    const tadayukiLocation = getRoomLocationIfPresent(phase, "tadayuki", sceneKey);
+    const tadayukiLocation = getRoomPresenceIfPresent(phase, "tadayuki", sceneKey);
     if (tadayukiLocation) {
       this.addNpc(gx + 2, deskGridY - 2, "tadayuki", "タダユキ", tadayukiLocation.lineSets, tadayukiLocation.unlocksMemory);
     }
-    const saeLocation = getRoomLocationIfPresent(phase, "sae", sceneKey);
+    const saeLocation = getRoomPresenceIfPresent(phase, "sae", sceneKey);
     if (saeLocation) {
       this.addNpc(gx + widthInTiles - 3, deskGridY - 2, "sae", "サエ", saeLocation.lineSets, saeLocation.unlocksMemory);
     }
-    const yujiLocation = getRoomLocationIfPresent(phase, "yuji", sceneKey);
+    const yujiLocation = getRoomPresenceIfPresent(phase, "yuji", sceneKey);
     if (yujiLocation) {
       this.addNpc(gx + 2, deskGridY + 2, "yuji", "ユウジ", yujiLocation.lineSets, yujiLocation.unlocksMemory);
     }
-    const naokiLocation = getRoomLocationIfPresent(phase, "naoki", sceneKey);
+    const naokiLocation = getRoomPresenceIfPresent(phase, "naoki", sceneKey);
     if (naokiLocation) {
       this.addNpc(gx + widthInTiles - 3, deskGridY + 2, "naoki", "ナオキ", naokiLocation.lineSets, naokiLocation.unlocksMemory);
     }
-    const hikariLocation = getRoomLocationIfPresent(phase, "hikari", sceneKey);
+    const hikariLocation = getRoomPresenceIfPresent(phase, "hikari", sceneKey);
     if (hikariLocation) {
       this.addNpc(deskGridX + 3, deskGridY, "hikari", "ヒカリ", hikariLocation.lineSets, hikariLocation.unlocksMemory);
     }

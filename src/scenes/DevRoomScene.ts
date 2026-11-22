@@ -4,7 +4,7 @@ import {
   SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM,
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
-import { getRoomLocationIfPresent } from "../phase/characterPlacement";
+import { getRoomPresenceIfPresent } from "../phase/characterPresence";
 import {
   continueDay01YujiReportBackInDevRoom,
   runDay01YujiReport,
@@ -132,10 +132,10 @@ export class DevRoomScene extends BaseGameplayScene {
     );
 
     // NPC：ユウジ。各フェーズで実際に開発室にいるか、いる場合の会話データは、
-    // phase/characterPlacement.tsのCHARACTER_LOCATION_BY_PHASEで一元管理している
+    // phase/characterPresence.tsのCHARACTER_PRESENCE_BY_PHASEで一元管理している
     // （day1.mdシーン5以降、ユウジはミライと行動を共にするため同行中は配置しない）。
     const phase = getGamePhase(this);
-    const yujiLocation = getRoomLocationIfPresent(phase, "yuji", this.scene.key);
+    const yujiLocation = getRoomPresenceIfPresent(phase, "yuji", this.scene.key);
     if (yujiLocation) {
       this.addNpc(gx + Math.floor(widthInTiles / 2), gy + heightInTiles - 2, "yuji", "ユウジ", yujiLocation.lineSets);
     }

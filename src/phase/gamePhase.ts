@@ -17,7 +17,7 @@ import Phaser from "phaser";
 // "day01_yuji_checking_corridor"：day1.mdシーン5の途中、ユウジと一緒に「確認しましょう」と
 //   北廊下へ戻って様子を見ている状態。開発室での報告会話の前半が終わったタイミングで進み、
 //   北廊下に着いたら「……何もいません」から続く会話を自動再生し、開発室へ戻る
-//   （day01YujiReport.ts参照）。この間、ユウジはミライに同行中（systems/characterPlacement.ts参照）。
+//   （day01YujiReport.ts参照）。この間、ユウジはミライに同行中（phase/characterPresence.ts参照）。
 // "day01_yuji_checking_corridor_done"：北廊下での確認を終えて開発室に戻ってきた直後、
 //   残りの報告会話（ヒカリに呼ばれていたことを思い出す）を再生している状態。
 //   この時点ではまだユウジは開発室にいる体なので、DevRoomSceneに実在させる
@@ -25,7 +25,7 @@ import Phaser from "phaser";
 //   不具合が起きるため、専用のフェーズとして分けている）。
 // "day01_yuji_report_done"：day1.mdシーン5「ユウジへの報告」を開発室で見終えた状態。
 //   ユウジと共に時間研究室へ向かう途中（フリー移動中）。ヒカリはまだ時間研究室で待っており、
-//   ユウジは同行中（systems/characterPlacement.ts参照）のため開発室には表示されない。
+//   ユウジは同行中（phase/characterPresence.ts参照）のため開発室には表示されない。
 // "day01_investigation_in_progress"：day1.mdシーン6の会話が時間研究室で進行中の状態。
 //   TimeLabScene.onRoomReadyがday01_yuji_report_doneを検知した直後にこのフェーズへ進めてから
 //   runDay01Investigation()の会話を始める（day01Investigation.ts参照）。ユウジ・ヒカリの
@@ -152,6 +152,6 @@ export function isEnemySpawningEnabled(phase: GamePhase): boolean {
   return NATURAL_ENEMY_SPAWN_ENABLED_PHASES.has(phase);
 }
 
-// 各キャラの居場所（部屋に実在する／ミライに同行中）は、systems/characterPlacement.tsの
-// CHARACTER_LOCATION_BY_PHASEで一元管理している。各シーンのbuildRoom()は
+// 各キャラの居場所（部屋に実在する／ミライに同行中）は、phase/characterPresence.tsの
+// CHARACTER_PRESENCE_BY_PHASEで一元管理している。各シーンのbuildRoom()は
 // isCharacterInRoom(phase, character, sceneKey)を使ってNPC配置を判定する。

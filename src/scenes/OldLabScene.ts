@@ -4,7 +4,7 @@ import {
   SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB,
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
-import { getRoomLocationIfPresent } from "../phase/characterPlacement";
+import { getRoomPresenceIfPresent } from "../phase/characterPresence";
 
 /**
  * 博士の旧研究室：day1.mdの「博士の旧研究室／タダユキの作業場所」に相当する部屋。
@@ -108,10 +108,10 @@ export class OldLabScene extends BaseGameplayScene {
 
     // NPC：タダユキ・サエ（day1.mdシーン2「朝の締め」の後、博士の旧研究室で資料整理をしている）。
     // サエは朝の会議以降ずっとタダユキの手伝いに回る設定のため、開発室ではなくここに配置する。
-    // 各フェーズで実際にここにいるか、いる場合の会話データは、phase/characterPlacement.tsの
-    // CHARACTER_LOCATION_BY_PHASEで一元管理している。
+    // 各フェーズで実際にここにいるか、いる場合の会話データは、phase/characterPresence.tsの
+    // CHARACTER_PRESENCE_BY_PHASEで一元管理している。
     const phase = getGamePhase(this);
-    const tadayukiLocation = getRoomLocationIfPresent(phase, "tadayuki", this.scene.key);
+    const tadayukiLocation = getRoomPresenceIfPresent(phase, "tadayuki", this.scene.key);
     if (tadayukiLocation) {
       this.addNpc(
         gx + Math.floor(widthInTiles / 2) - 1,
@@ -121,7 +121,7 @@ export class OldLabScene extends BaseGameplayScene {
         tadayukiLocation.lineSets,
       );
     }
-    const saeLocation = getRoomLocationIfPresent(phase, "sae", this.scene.key);
+    const saeLocation = getRoomPresenceIfPresent(phase, "sae", this.scene.key);
     if (saeLocation) {
       this.addNpc(
         gx + Math.floor(widthInTiles / 2) + 1,

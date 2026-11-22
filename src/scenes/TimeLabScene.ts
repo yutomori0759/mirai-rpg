@@ -4,7 +4,7 @@ import {
   TIME_LAB,
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
-import { getRoomLocationIfPresent } from "../phase/characterPlacement";
+import { getRoomPresenceIfPresent } from "../phase/characterPresence";
 import {
   continueDay01TimeLabStateCaptureAfterSave,
   runDay01TimeLabStateCapture,
@@ -163,12 +163,12 @@ export class TimeLabScene extends BaseGameplayScene {
     );
 
     // NPC：ヒカリ（day1.mdシーン3「日課の状態キャプチャ」の相手役）。計測器の近くに立たせる。
-    // 各フェーズで実際に時間研究室にいるか、いる場合の会話データは、phase/characterPlacement.tsの
-    // CHARACTER_LOCATION_BY_PHASEで一元管理している（day1.mdシーン6でユウジと合流した後は
+    // 各フェーズで実際に時間研究室にいるか、いる場合の会話データは、phase/characterPresence.tsの
+    // CHARACTER_PRESENCE_BY_PHASEで一元管理している（day1.mdシーン6でユウジと合流した後は
     // ミライと行動を共にするため、同行中は配置しない）。
     this.hikariGridX = gx + widthInTiles - 4;
     this.hikariGridY = gy + 2;
-    const hikariLocation = getRoomLocationIfPresent(getGamePhase(this), "hikari", this.scene.key);
+    const hikariLocation = getRoomPresenceIfPresent(getGamePhase(this), "hikari", this.scene.key);
     if (hikariLocation) {
       this.addNpc(
         this.hikariGridX,

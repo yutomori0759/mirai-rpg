@@ -42,10 +42,11 @@ update(_time: number, delta: number): void {
 - `src/scenes/`：Phaserの`Scene`クラスそのもの（画面・部屋）。`BaseGameplayScene`と、それを継承する各部屋のシーンを置く。
 - `src/events/`：ストーリー進行上の1回限りの演出フロー（例：朝の会議イベント）と、そこで使う「イベント会話」のデータを置く。
   - イベント会話：`BaseGameplayScene.startEventDialogue()`で自動再生される、プレイヤー操作起点ではなく演出・環境起点で発火する会話。1つのイベント内で複数の会話ブロックが処理（シーン遷移・フェーズ変更等）と一体で連続実行されるため、会話データ（定数）はそのイベントを実装するファイル、または同じイベント群でまとめて参照する会話データ専用ファイル（例：`day01InvestigationDialogues.ts`）に置く。
-  - NPCに話しかけて始まる通常会話（プレイヤーのZキー起点）はイベント会話ではない。`phase/characterPlacement.ts`を参照。
+  - NPCに話しかけて始まる通常会話（プレイヤーのZキー起点）はイベント会話ではない。`phase/characterPresence.ts`・`phase/characterDialogues.ts`を参照。
 - `src/phase/`：ゲーム全体の進行状況（フェーズ）そのものと、それに紐づく情報を置く。`scenes/`・`events/`と並ぶ、進行管理の中核。
   - `gamePhase.ts`：`GamePhase`型の定義、現在のフェーズの取得・設定、フェーズに対する目的文言・移動ロック等の判定。
-  - `characterPlacement.ts`：各フェーズで、NPC（職員5人）が実際にどの部屋にいるか、またはミライに同行中かを一元管理するテーブル（`CHARACTER_LOCATION_BY_PHASE`）。部屋に実在する場合は、その場で話しかけたときの通常会話データ（`lineSets`）もここに持たせる。各シーンの`buildRoom()`は`getRoomLocationIfPresent()`でこれを参照し、NPCの配置と会話データの両方を取得する。
-  - キャラの配置がフェーズだけで決まらない分岐（記憶解放状況等による配置の違い）が将来必要になったら、`characterPlacement.ts`の構造を拡張する。
+  - `characterPresence.ts`：各フェーズで、NPC（職員5人）が実際にどの部屋にいるか、またはミライに同行中かを一元管理するテーブル（`CHARACTER_PRESENCE_BY_PHASE`）。部屋に実在する場合は、その場で話しかけたときの通常会話データ（`lineSets`）もここに持たせる。各シーンの`buildRoom()`は`getRoomPresenceIfPresent()`でこれを参照し、NPCの配置と会話データの両方を取得する。
+  - `characterDialogues.ts`：`characterPresence.ts`が参照する通常会話データ（`XXX_LINE_SETS`）の本文だけを置く。テーブル構造（プログラムの作り）と会話内容（シナリオの作り）は編集頻度・性質が違うため、別ファイルに分けている。
+  - キャラの配置がフェーズだけで決まらない分岐（記憶解放状況等による配置の違い）が将来必要になったら、`characterPresence.ts`の構造を拡張する。
 - `src/systems/`：上記のいずれにも当てはまらない、ゲームのルール・状態管理・UIロジック全般を置く（例：歪曲波、記憶、セーブ／ロード、メニューの状態遷移、敵の出現・移動計算、NPC訪問回数）。Phaserに依存しない純粋なロジックは、可能な限りここに置いてテストを書く。
 - 迷ったら「Phaserの`Scene`そのものか」「1回限りの演出フローか」「フェーズそのもの・フェーズに紐づく情報か」のいずれでもなければ`systems/`に置く。

@@ -1,24 +1,24 @@
 import { describe, expect, test } from "vitest";
 import {
   ALL_STAFF_CHARACTERS,
-  CHARACTER_LOCATION_BY_PHASE,
-  getCharacterLocation,
+  CHARACTER_PRESENCE_BY_PHASE,
+  getCharacterPresence,
   isCharacterAccompanyingMirai,
   isCharacterInRoom,
-} from "../characterPlacement";
+} from "../characterPresence";
 import { GamePhase } from "../gamePhase";
 
-// CHARACTER_LOCATION_BY_PHASEに書いた全フェーズのキー。Record<GamePhase, ...>で定義しているため、
+// CHARACTER_PRESENCE_BY_PHASEに書いた全フェーズのキー。Record<GamePhase, ...>で定義しているため、
 // GamePhaseに新しい値を追加したときに書き忘れるとTypeScriptの型チェックでコンパイルエラーになる
 // （このテストが通る＝実際に全キーが埋まっていることの実行時の確認でもある）。
-const ALL_PHASES = Object.keys(CHARACTER_LOCATION_BY_PHASE) as GamePhase[];
+const ALL_PHASES = Object.keys(CHARACTER_PRESENCE_BY_PHASE) as GamePhase[];
 
-describe("characterPlacement", () => {
+describe("characterPresence", () => {
   test("全フェーズ×全キャラクターに居場所が定義されている", () => {
     ALL_PHASES.forEach((phase) => {
       ALL_STAFF_CHARACTERS.forEach((character) => {
-        const location = getCharacterLocation(phase, character);
-        expect(location).toBeDefined();
+        const presence = getCharacterPresence(phase, character);
+        expect(presence).toBeDefined();
       });
     });
   });

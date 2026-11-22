@@ -43,7 +43,7 @@ export function continueDay01YujiReportInCorridor(scene: NorthCorridorScene): vo
       scene.playWhiteFlash(() => {
         // 開発室に戻ると、まだ残りの報告会話が続く間だけユウジが画面にいる体になる。
         // DevRoomScene.create()のbuildRoom()より前にフェーズを進めておくことで、
-        // 開発室に着いた瞬間からユウジがNPCとして表示される（phase/characterPlacement.ts参照。
+        // 開発室に着いた瞬間からユウジがNPCとして表示される（phase/characterPresence.ts参照。
         // day01_yuji_checking_corridorのまま同行扱いにすると、開発室でユウジの姿が消えて
         // 見える不具合になるため、専用のフェーズとして分けている）。
         setGamePhase(scene, "day01_yuji_checking_corridor_done");
