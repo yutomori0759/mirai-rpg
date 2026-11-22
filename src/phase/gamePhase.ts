@@ -152,6 +152,18 @@ export function isEnemySpawningEnabled(phase: GamePhase): boolean {
   return NATURAL_ENEMY_SPAWN_ENABLED_PHASES.has(phase);
 }
 
+// メニューの「タイムマシン起動」を表示してよいフェーズの集合。day1.mdシーン9「逃げ道のない場所」
+// まで到達し、実際に時間を戻す選択を迫られる状態（day01_cornered）になるまでは、
+// この項目自体をメニューに出さない（「非表示にするフェーズ」ではなく「表示してよいフェーズ」を
+// ホワイトリストで持つことで、新しいフェーズを追加したときに意図せず表示されてしまうのを防ぐ）。
+const TIME_TRAVEL_MENU_ITEM_VISIBLE_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
+  "day01_cornered",
+]);
+
+export function isTimeTravelMenuItemVisible(phase: GamePhase): boolean {
+  return TIME_TRAVEL_MENU_ITEM_VISIBLE_PHASES.has(phase);
+}
+
 // 各キャラの居場所（部屋に実在する／ミライに同行中）は、phase/characterPresence.tsの
 // CHARACTER_PRESENCE_BY_PHASEで一元管理している。各シーンのbuildRoom()は
 // isCharacterInRoom(phase, character, sceneKey)を使ってNPC配置を判定する。

@@ -18,9 +18,18 @@ function alwaysLocked() {
 }
 
 describe("getMenuLabels", () => {
-  test("mainではセーブ・記憶を確認・タイムマシン起動・設定の4項目", () => {
+  test("mainでは通常、セーブ・記憶を確認・設定の3項目（タイムマシン起動は非表示）", () => {
     const state = createOpenedMenuState();
-    expect(getMenuLabels(state, alwaysLocked)).toEqual([
+    expect(getMenuLabels(state, alwaysLocked, false)).toEqual([
+      "セーブ",
+      "記憶を確認",
+      "設定",
+    ]);
+  });
+
+  test("mainでisTimeTravelMenuItemVisible=trueのとき、タイムマシン起動が記憶を確認の次に表示される", () => {
+    const state = createOpenedMenuState();
+    expect(getMenuLabels(state, alwaysLocked, true)).toEqual([
       "セーブ",
       "記憶を確認",
       "タイムマシン起動",
@@ -28,9 +37,21 @@ describe("getMenuLabels", () => {
     ]);
   });
 
-  test("memoryCategoryでは4カテゴリ＋戻る", () => {
+  test("memoryCategoryでは、影カテゴリが1件も解放されていない間は3カテゴリ＋戻るのみ", () => {
     const state: MenuStateData = { ...createOpenedMenuState(), menuView: "memoryCategory" };
-    expect(getMenuLabels(state, alwaysLocked)).toEqual([
+    expect(getMenuLabels(state, alwaysLocked, false)).toEqual([
+      "研究所メンバー",
+      "研究内容",
+      "この世界について",
+      "← 戻る",
+    ]);
+  });
+
+  test("memoryCategoryでは、影カテゴリの記憶が1件でも解放されていれば影カテゴリも表示される", () => {
+    const state: MenuStateData = { ...createOpenedMenuState(), menuView: "memoryCategory" };
+    const isMemoryUnlocked = (category: MemoryCategory, entryId: string) =>
+      category === "shadow" && entryId === "shadow-1";
+    expect(getMenuLabels(state, isMemoryUnlocked, false)).toEqual([
       "研究所メンバー",
       "研究内容",
       "この世界について",
@@ -45,7 +66,7 @@ describe("getMenuLabels", () => {
       menuView: "memoryStaffEntries",
       selectedStaffMember: "tadayuki",
     };
-    const labels = getMenuLabels(state, alwaysLocked);
+    const labels = getMenuLabels(state, alwaysLocked, false);
     // tadayuki-1はinitiallyUnlockedなので実際のタイトルが出るはずだが、
     // ここではisMemoryUnlockedをalwaysLockedに固定しているため、initiallyUnlockedの判定は
     // getMenuLabels側では行わず、注入されたisMemoryUnlockedの戻り値のみを見る。
@@ -58,21 +79,21 @@ describe("getMenuLabels", () => {
       menuView: "memoryStaffEntries",
       selectedStaffMember: "tadayuki",
     };
-    const labels = getMenuLabels(state, () => true);
+    const labels = getMenuLabels(state, () => true, false);
     expect(labels[0]).toBe("タダユキ、56歳、ベテラン研究者");
   });
 
   test("timeTravelでは戻り先候補＋戻る", () => {
     const state: MenuStateData = { ...createOpenedMenuState(), menuView: "timeTravel" };
-    expect(getMenuLabels(state, alwaysLocked)).toEqual(["10月1日朝", "← 戻る"]);
+    expect(getMenuLabels(state, alwaysLocked, true)).toEqual(["10月1日朝", "← 戻る"]);
   });
 });
 
 describe("getMenuNewFlags / getMenuCorruptedFlags", () => {
   test("memory系以外の画面では全てfalse", () => {
     const state = createOpenedMenuState();
-    expect(getMenuNewFlags(state, () => true)).toEqual([false, false, false, false]);
-    expect(getMenuCorruptedFlags(state, () => true)).toEqual([false, false, false, false]);
+    expect(getMenuNewFlags(state, () => true)).toEqual([false, false, false]);
+    expect(getMenuCorruptedFlags(state, () => true)).toEqual([false, false, false]);
   });
 
   test("memoryStaffEntriesでは各記憶のnew/破損判定がそのまま反映される（末尾の戻るは常にfalse）", () => {
@@ -163,7 +184,7 @@ describe("goBackInMenu", () => {
       selectedMenuIndex: 2, // world-3を選んでいる状態
     };
 
-    const opened = selectMenuItem(state, isMemoryUnlocked);
+    const opened = selectMenuItem(state, isMemoryUnlocked, false);
     expect(opened.type).toBe("openedMemoryDetail");
     if (opened.type !== "openedMemoryDetail") {
       throw new Error("unreachable");
@@ -182,12 +203,12 @@ describe("goBackInMenu", () => {
     let state: MenuStateData = { ...createOpenedMenuState(), menuView: "main", selectedMenuIndex: 1 };
 
     // main(1: 記憶を確認) → memoryCategory
-    let result = selectMenuItem(state, isMemoryUnlocked);
+    let result = selectMenuItem(state, isMemoryUnlocked, false);
     if (result.type !== "stateChanged") throw new Error("unreachable");
     state = result.state;
 
     // memoryCategory: 下に0回移動（staffのまま、index 0）→ memoryStaffList
-    result = selectMenuItem(state, isMemoryUnlocked);
+    result = selectMenuItem(state, isMemoryUnlocked, false);
     if (result.type !== "stateChanged") throw new Error("unreachable");
     state = result.state;
     expect(state.menuView).toBe("memoryStaffList");
@@ -197,7 +218,7 @@ describe("goBackInMenu", () => {
       state = moveMenuSelection(state, "down", 8);
     }
     expect(state.selectedMenuIndex).toBe(4);
-    result = selectMenuItem(state, isMemoryUnlocked);
+    result = selectMenuItem(state, isMemoryUnlocked, false);
     if (result.type !== "stateChanged") throw new Error("unreachable");
     state = result.state;
     expect(state.menuView).toBe("memoryStaffEntries");
@@ -249,13 +270,13 @@ describe("moveMenuSelection", () => {
 describe("selectMenuItem", () => {
   test("mainでセーブを選ぶとcloseMenuAndSaveが返る", () => {
     const state = createOpenedMenuState();
-    const result = selectMenuItem(state, alwaysLocked);
+    const result = selectMenuItem(state, alwaysLocked, false);
     expect(result.type).toBe("closeMenuAndSave");
   });
 
   test("mainで記憶を確認を選ぶとmemoryCategoryへ進む", () => {
     const state: MenuStateData = { ...createOpenedMenuState(), selectedMenuIndex: 1 };
-    const result = selectMenuItem(state, alwaysLocked);
+    const result = selectMenuItem(state, alwaysLocked, false);
     expect(result).toEqual({
       type: "stateChanged",
       state: {
@@ -267,18 +288,24 @@ describe("selectMenuItem", () => {
     });
   });
 
-  test("mainでタイムマシン起動を選ぶとtimeTravelへ進む", () => {
+  test("mainでisTimeTravelMenuItemVisible=trueのとき、タイムマシン起動を選ぶとtimeTravelへ進む", () => {
     const state: MenuStateData = { ...createOpenedMenuState(), selectedMenuIndex: 2 };
-    const result = selectMenuItem(state, alwaysLocked);
+    const result = selectMenuItem(state, alwaysLocked, true);
     expect(result.type).toBe("stateChanged");
     if (result.type === "stateChanged") {
       expect(result.state.menuView).toBe("timeTravel");
     }
   });
 
+  test("mainでisTimeTravelMenuItemVisible=falseのとき、タイムマシン起動の位置（index 2）は設定扱いで何も起きない", () => {
+    const state: MenuStateData = { ...createOpenedMenuState(), selectedMenuIndex: 2 };
+    const result = selectMenuItem(state, alwaysLocked, false);
+    expect(result.type).toBe("none");
+  });
+
   test("timeTravelで10月1日朝を選ぶとcloseMenuAndRewindTimeが返る", () => {
     const state: MenuStateData = { ...createOpenedMenuState(), menuView: "timeTravel" };
-    const result = selectMenuItem(state, alwaysLocked);
+    const result = selectMenuItem(state, alwaysLocked, true);
     expect(result.type).toBe("closeMenuAndRewindTime");
   });
 
@@ -289,7 +316,7 @@ describe("selectMenuItem", () => {
       selectedStaffMember: "tadayuki",
       selectedMenuIndex: 1, // tadayuki-2（未解放）
     };
-    const result = selectMenuItem(state, alwaysLocked);
+    const result = selectMenuItem(state, alwaysLocked, false);
     expect(result.type).toBe("none");
   });
 
@@ -300,7 +327,7 @@ describe("selectMenuItem", () => {
       selectedStaffMember: "tadayuki",
       selectedMenuIndex: 1, // tadayuki-2
     };
-    const result = selectMenuItem(state, () => true);
+    const result = selectMenuItem(state, () => true, false);
     expect(result.type).toBe("openedMemoryDetail");
     if (result.type === "openedMemoryDetail") {
       expect(result.category).toBe("staff");
@@ -320,14 +347,14 @@ describe("シナリオ：記憶を確認からヒカリの2番目の記憶を開
 
     // main: 「記憶を確認」を選ぶ
     state = { ...state, selectedMenuIndex: 1 };
-    let result = selectMenuItem(state, isMemoryUnlocked);
+    let result = selectMenuItem(state, isMemoryUnlocked, false);
     expect(result.type).toBe("stateChanged");
     state = (result as { state: MenuStateData }).state;
     expect(state.menuView).toBe("memoryCategory");
 
     // memoryCategory: 下に1回移動して「研究所メンバー」(index 0)のまま選ぶ
     // ALL_MEMORY_CATEGORIESの先頭は"staff"（研究所メンバー）なのでそのまま選択
-    result = selectMenuItem(state, isMemoryUnlocked);
+    result = selectMenuItem(state, isMemoryUnlocked, false);
     expect(result.type).toBe("stateChanged");
     state = (result as { state: MenuStateData }).state;
     expect(state.menuView).toBe("memoryStaffList");
@@ -339,7 +366,7 @@ describe("シナリオ：記憶を確認からヒカリの2番目の記憶を開
       state = moveMenuSelection(state, "down", 8);
     }
     expect(state.selectedMenuIndex).toBe(5);
-    result = selectMenuItem(state, isMemoryUnlocked);
+    result = selectMenuItem(state, isMemoryUnlocked, false);
     expect(result.type).toBe("stateChanged");
     state = (result as { state: MenuStateData }).state;
     expect(state.menuView).toBe("memoryStaffEntries");
@@ -348,7 +375,7 @@ describe("シナリオ：記憶を確認からヒカリの2番目の記憶を開
     // memoryStaffEntries: 下に1回移動して2番目の記憶（hikari-2）を選ぶ
     state = moveMenuSelection(state, "down", 8);
     expect(state.selectedMenuIndex).toBe(1);
-    result = selectMenuItem(state, isMemoryUnlocked);
+    result = selectMenuItem(state, isMemoryUnlocked, false);
     expect(result.type).toBe("openedMemoryDetail");
     if (result.type !== "openedMemoryDetail") {
       throw new Error("unreachable");

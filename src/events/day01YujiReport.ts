@@ -61,6 +61,8 @@ export function continueDay01YujiReportBackInDevRoom(scene: DevRoomScene): void 
     scene.startEventDialogue(YUJI_REPORT_LINES_BACK_IN_DEV_ROOM, () => {
       setGamePhase(scene, "day01_yuji_report_done");
       scene.updateGamePhaseText();
+      // 初めて影に遭遇し、ユウジへの報告を終えた直後に「影」カテゴリの最初の記憶を解放する。
+      scene.unlockShadowMemoryIfNeeded("shadow-1");
     });
   });
 }

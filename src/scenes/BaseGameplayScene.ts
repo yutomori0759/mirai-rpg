@@ -18,7 +18,6 @@ import {
   MEMORY_CATEGORY_LABELS,
   MemoryCategory,
   MemoryEntry,
-  SHADOW_MEMORIES,
   STAFF_MEMBER_LABELS,
   STAFF_MEMORIES,
   unlockMemory,
@@ -30,6 +29,7 @@ import {
   getObjectiveForPhase,
   isDistortionWaveCounterVisible,
   isMovementLocked,
+  isTimeTravelMenuItemVisible,
   setGamePhase,
 } from "../phase/gamePhase";
 import {
@@ -929,7 +929,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
-    const labels = getMenuLabels(this.menuState, this.isMemoryUnlockedForMenu);
+    const labels = getMenuLabels(
+      this.menuState,
+      this.isMemoryUnlockedForMenu,
+      isTimeTravelMenuItemVisible(getGamePhase(this)),
+    );
     const newFlags = getMenuNewFlags(this.menuState, this.isMemoryNewForMenu);
     const corruptedFlags = getMenuCorruptedFlags(this.menuState, this.isMemoryCorruptedForMenu);
     const startY = breadcrumb ? 64 : 40;
@@ -988,7 +992,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
-    const labelCount = getMenuLabels(this.menuState, this.isMemoryUnlockedForMenu).length;
+    const labelCount = getMenuLabels(
+      this.menuState,
+      this.isMemoryUnlockedForMenu,
+      isTimeTravelMenuItemVisible(getGamePhase(this)),
+    ).length;
     if (Phaser.Input.Keyboard.JustDown(this.menuUpKey)) {
       this.menuState = moveMenuSelection(this.menuState, "up", labelCount);
       this.renderMenu();
@@ -1007,7 +1015,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 状態遷移そのものはmenuState.tsのselectMenuItem()に委ね、ここでは副作用
   // （セーブの実行、巻き戻しの実行、記憶を閲覧済みにする等）だけを行う。
   private selectCurrentMenuItem(): void {
-    const result = selectMenuItem(this.menuState, this.isMemoryUnlockedForMenu);
+    const result = selectMenuItem(
+      this.menuState,
+      this.isMemoryUnlockedForMenu,
+      isTimeTravelMenuItemVisible(getGamePhase(this)),
+    );
 
     switch (result.type) {
       case "none":
@@ -1700,18 +1712,25 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   }
 
   // 帳が解除され、NPC・画面の明るさを元に戻す。敵が1体もいなくなったときに呼ぶ。
+  // 「影」カテゴリの最初の記憶（shadow-1）は、ここでは解放しない。初遭遇イベントでは
+  // 逃げ切った直後に何度も部屋を移動するため、ここで解放すると「ユウジに報告する前に
+  // 影の記憶が見える」という台本と食い違う体験になる。実際の解放は、初遭遇後ユウジへの
+  // 報告会話を終えたタイミングで行う（day01YujiReport.ts参照）。
   private exitChasingMode(): void {
     this.npcs.forEach((npc) => {
       npc.sprite.setVisible(true);
       npc.nameText.setVisible(true);
     });
     this.chaseOverlay.setVisible(false);
+  }
 
-    // 初めて影から逃げ切ったときだけ、「影」カテゴリの最初の記憶を解放する。
-    const firstShadowMemoryId = SHADOW_MEMORIES[0].id;
-    if (!isMemoryUnlocked(this, "shadow", firstShadowMemoryId)) {
-      unlockMemory(this, "shadow", firstShadowMemoryId);
-      this.showMemoryUnlockToast(getMemoryUnlockToastText("shadow", firstShadowMemoryId));
+  // 「影」カテゴリの指定した記憶が未解放なら解放し、トーストを表示する。初めて解放する記憶のみ
+  // 通知する（既に解放済みの場合は何もしない）。day01YujiReport.ts等、ストーリー進行の節目で
+  // 影の記憶を解放するイベント側から呼ぶ想定。
+  public unlockShadowMemoryIfNeeded(entryId: string): void {
+    if (!isMemoryUnlocked(this, "shadow", entryId)) {
+      unlockMemory(this, "shadow", entryId);
+      this.showMemoryUnlockToast(getMemoryUnlockToastText("shadow", entryId));
     }
   }
 

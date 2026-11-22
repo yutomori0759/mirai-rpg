@@ -79,6 +79,21 @@ export function createOpenedMenuState(): MenuStateData {
   return createInitialMenuState();
 }
 
+// メニューの「記憶を確認」カテゴリ一覧に表示すべきカテゴリだけを返す。
+// shadow（影）カテゴリは、1件以上解放済みの記憶がない間はまだ存在が知られていない情報のため、
+// カテゴリ自体を選択肢に出さない（day01YujiReport.ts参照。影の初回遭遇後、
+// ユウジとの会話を終えた時点でshadow-1が解放され、ここで初めて選択肢に現れる）。
+function getVisibleMemoryCategories(
+  isMemoryUnlocked: (category: MemoryCategory, entryId: string) => boolean,
+): MemoryCategory[] {
+  return ALL_MEMORY_CATEGORIES.filter((category) => {
+    if (category !== "shadow") {
+      return true;
+    }
+    return getMemoriesInCategory(category).some((entry) => isMemoryUnlocked(category, entry.id));
+  });
+}
+
 // 現在の階層で表示すべき項目ラベルの配列を返す。
 // 末尾（memory系の画面）には、Escキーを使わなくても戻れるよう「← 戻る」を項目として用意する。
 // isMemoryUnlockedは呼び出し側（BaseGameplayScene）が持つ記憶の解放状態を注入してもらう
@@ -86,13 +101,20 @@ export function createOpenedMenuState(): MenuStateData {
 export function getMenuLabels(
   state: MenuStateData,
   isMemoryUnlocked: (category: MemoryCategory, entryId: string) => boolean,
+  isTimeTravelMenuItemVisible: boolean,
 ): string[] {
   switch (state.menuView) {
-    case "main":
-      return ["セーブ", "記憶を確認", "タイムマシン起動", "設定"];
+    case "main": {
+      const items = ["セーブ", "記憶を確認"];
+      if (isTimeTravelMenuItemVisible) {
+        items.push("タイムマシン起動");
+      }
+      items.push("設定");
+      return items;
+    }
 
     case "memoryCategory": {
-      const categoryLabels = ALL_MEMORY_CATEGORIES.map(
+      const categoryLabels = getVisibleMemoryCategories(isMemoryUnlocked).map(
         (category) => MEMORY_CATEGORY_LABELS[category],
       );
       return [...categoryLabels, "← 戻る"];
@@ -161,7 +183,7 @@ export function getMenuNewFlags(
     }
 
     default:
-      return getMenuLabels(state, () => false).map(() => false);
+      return getMenuLabels(state, () => false, false).map(() => false);
   }
 }
 
@@ -192,7 +214,7 @@ export function getMenuCorruptedFlags(
     }
 
     default:
-      return getMenuLabels(state, () => false).map(() => false);
+      return getMenuLabels(state, () => false, false).map(() => false);
   }
 }
 
@@ -251,40 +273,46 @@ export type SelectMenuItemResult =
     };
 
 // 今選んでいる項目を選択（Zキー/Enter相当）したときの、次の状態を決める。
-// 記憶の解放判定（isMemoryUnlocked）は呼び出し側から注入してもらう。
+// 記憶の解放判定（isMemoryUnlocked）・タイムマシン起動の表示可否（isTimeTravelMenuItemVisible）は
+// 呼び出し側から注入してもらう。
 export function selectMenuItem(
   state: MenuStateData,
   isMemoryUnlocked: (category: MemoryCategory, entryId: string) => boolean,
+  isTimeTravelMenuItemVisible: boolean,
 ): SelectMenuItemResult {
-  const labels = getMenuLabels(state, isMemoryUnlocked);
+  const labels = getMenuLabels(state, isMemoryUnlocked, isTimeTravelMenuItemVisible);
   const isBackItemSelected = state.selectedMenuIndex === labels.length - 1;
 
   switch (state.menuView) {
-    case "main":
-      switch (state.selectedMenuIndex) {
-        case 0: // セーブ
+    case "main": {
+      // タイムマシン起動の表示有無で項目数・順序が変わるため、インデックスの固定値ではなく
+      // 選ばれたラベル文字列で判定する。
+      const selectedLabel = labels[state.selectedMenuIndex];
+      switch (selectedLabel) {
+        case "セーブ":
           return { type: "closeMenuAndSave" };
-        case 1: // 記憶を確認
+        case "記憶を確認":
           return {
             type: "stateChanged",
             state: pushMenuLevel(state, { menuView: "memoryCategory" }),
           };
-        case 2: // タイムマシン起動
+        case "タイムマシン起動":
           return {
             type: "stateChanged",
             state: pushMenuLevel(state, { menuView: "timeTravel" }),
           };
         default:
-          // 3: 設定。TODO: 未実装のため何も起きない。
+          // 設定。TODO: 未実装のため何も起きない。
           return { type: "none" };
       }
+    }
 
     case "memoryCategory": {
       if (isBackItemSelected) {
         const backState = goBackInMenu(state);
         return backState ? { type: "stateChanged", state: backState } : { type: "none" };
       }
-      const category = ALL_MEMORY_CATEGORIES[state.selectedMenuIndex];
+      const category = getVisibleMemoryCategories(isMemoryUnlocked)[state.selectedMenuIndex];
       return {
         type: "stateChanged",
         state: pushMenuLevel(state, {
