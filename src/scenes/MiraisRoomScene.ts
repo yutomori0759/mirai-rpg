@@ -162,6 +162,10 @@ export class MiraisRoomScene extends BaseGameplayScene {
   // （day2.mdシーン1）を再生する。こちらもフェーズ自体はこの部屋に戻ってきても進めない
   // （SharedSpaceScene.onRoomReadyがday02_morningの間だけ緊急会議を始める。
   // day02EmergencyMeeting.ts参照）ため、会話の再生だけ1回に抑えるフラグをregistryで持つ。
+  // 「時間を戻す」操作（BaseGameplayScene.rewindTime）は画面を真っ白にする演出を挟んで
+  // このシーンへ遷移する（startWithWhiteFlash: true）。これが起きるのはフェーズが
+  // "opening"以外（＝一度でも自由行動が始まった後）の場合に限るため、opening以外の
+  // フェーズでonRoomReadyが呼ばれたときだけfadeOutWhiteFlash()で通常表示へ戻す。
   protected onRoomReady(): void {
     const phase = getGamePhase(this);
     if (phase === "opening") {
@@ -171,12 +175,14 @@ export class MiraisRoomScene extends BaseGameplayScene {
       });
       return;
     }
-    if (phase === "day02_morning" && !this.registry.get(DAY02_MORNING_LINES_PLAYED_KEY)) {
-      this.registry.set(DAY02_MORNING_LINES_PLAYED_KEY, true);
-      this.startEventDialogue(DAY02_MORNING_LINES, () => {
-        // ここではフェーズを進めない。day02_morningのまま共有スペースへ移動し、
-        // SharedSpaceScene側で緊急会議を自動的に始める（day02EmergencyMeeting.ts参照）。
-      });
-    }
+    this.fadeOutWhiteFlash(() => {
+      if (phase === "day02_morning" && !this.registry.get(DAY02_MORNING_LINES_PLAYED_KEY)) {
+        this.registry.set(DAY02_MORNING_LINES_PLAYED_KEY, true);
+        this.startEventDialogue(DAY02_MORNING_LINES, () => {
+          // ここではフェーズを進めない。day02_morningのまま共有スペースへ移動し、
+          // SharedSpaceScene側で緊急会議を自動的に始める（day02EmergencyMeeting.ts参照）。
+        });
+      }
+    });
   }
 }

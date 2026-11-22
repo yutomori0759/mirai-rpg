@@ -1055,6 +1055,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
    * NPCの会話進行と同じ「世界側の状態」のため、巻き戻しで一緒に戻してよい
    * （openingそのものへは戻さない。巻き戻しはday01_morningの中で起きる出来事のため）。
    * 今回は最小実装として、ミライの個室の最初の状態にシーンを再起動する。
+   * 画面を一瞬真っ白にする演出（playWhiteFlash）を挟み、完全に白い状態の間にシーンを
+   * 切り替える。遷移先（MiraisRoomScene）はstartWithWhiteFlash: trueで開始し、
+   * onRoomReady()側でfadeOutWhiteFlash()を呼んで通常表示へ戻す。
    *
    * 例外：day01_cornered（day1.mdシーン9、Day1初めての完全巻き戻し）からの巻き戻しだけは、
    * day01_morningへ戻らずday02_morningへ進める。Day2の緊急会議（day2.md）に続くのは
@@ -1062,16 +1065,18 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
    * （day02_morning以降で再び巻き戻した場合、Day2の会議を毎回繰り返さないようにする）。
    */
   private rewindTime(): void {
-    resetDistortionWave(this);
-    resetAllNpcVisits(this);
-    corruptEligibleMemoriesOnRewind(this);
-    const phaseBeforeRewind = getGamePhase(this);
-    if (phaseBeforeRewind === "day01_cornered") {
-      setGamePhase(this, "day02_morning");
-    } else if (phaseBeforeRewind !== "opening") {
-      setGamePhase(this, "day01_morning");
-    }
-    this.scene.start("MiraisRoomScene");
+    this.playWhiteFlash(() => {
+      resetDistortionWave(this);
+      resetAllNpcVisits(this);
+      corruptEligibleMemoriesOnRewind(this);
+      const phaseBeforeRewind = getGamePhase(this);
+      if (phaseBeforeRewind === "day01_cornered") {
+        setGamePhase(this, "day02_morning");
+      } else if (phaseBeforeRewind !== "opening") {
+        setGamePhase(this, "day01_morning");
+      }
+      this.scene.start("MiraisRoomScene", { startWithWhiteFlash: true });
+    });
   }
 
   // 会話ウィンドウの内容を、DialogueSessionの「今の行」に合わせて更新する
