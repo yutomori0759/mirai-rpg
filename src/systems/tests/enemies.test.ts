@@ -8,6 +8,16 @@ import {
   updateEnemyPosition,
 } from "../enemies";
 import { addDistortionWave } from "../distortionWave";
+import { setGamePhase } from "../gamePhase";
+
+// 敵の自然出現は、day1.mdの一連のチュートリアルイベントを終えたフェーズ（day01_cornered以降）
+// でのみ有効になる（gamePhase.ts isEnemySpawningEnabled参照）。歪曲波の値だけを見るテストでは、
+// このヘルパーで出現が有効なフェーズに設定したシーンを使う。
+function createSceneWithEnemySpawningEnabled(): ReturnType<typeof createTestScene> {
+  const scene = createTestScene();
+  setGamePhase(scene, "day01_cornered");
+  return scene;
+}
 
 describe("enemies", () => {
   describe("getTargetEnemyCount", () => {
@@ -26,16 +36,23 @@ describe("enemies", () => {
       [600, 10],
       [1000, 10],
     ])("歪曲波%iのとき、目標の敵数は%i体", (distortionWave, expectedCount) => {
-      const scene = createTestScene();
+      const scene = createSceneWithEnemySpawningEnabled();
       addDistortionWave(scene, distortionWave);
 
       expect(getTargetEnemyCount(scene)).toBe(expectedCount);
+    });
+
+    test("自然出現が無効なフェーズでは、歪曲波の値に関わらず常に0体になる", () => {
+      const scene = createTestScene(); // phaseはopening（自然出現が無効なフェーズ）のまま
+      addDistortionWave(scene, 1000);
+
+      expect(getTargetEnemyCount(scene)).toBe(0);
     });
   });
 
   describe("shouldSpawnEnemyOnMove", () => {
     test("歪曲波が閾値未満のときは常にfalseを返す", () => {
-      const scene = createTestScene();
+      const scene = createSceneWithEnemySpawningEnabled();
       addDistortionWave(scene, ENEMY_SPAWN_DISTORTION_THRESHOLD - 1);
 
       // 確率要素があるため、何度呼んでも閾値未満なら必ずfalseになることを確認する
@@ -47,12 +64,21 @@ describe("enemies", () => {
     // Math.random()に依存するテスト。SPAWN_CHANCE_PER_MOVE=0.05なので、500回試行してtrueが
     // 一度も出ない確率は天文学的に低いが、理論上はごくまれに失敗しうる（フレーキーテスト）。
     test("歪曲波が閾値以上のときは出現イベントが起こりうる（確率的にtrueが混ざる）", () => {
-      const scene = createTestScene();
+      const scene = createSceneWithEnemySpawningEnabled();
       addDistortionWave(scene, ENEMY_SPAWN_DISTORTION_THRESHOLD);
 
       const results = Array.from({ length: 500 }, () => shouldSpawnEnemyOnMove(scene));
 
       expect(results.some((result) => result === true)).toBe(true);
+    });
+
+    test("自然出現が無効なフェーズでは、歪曲波が閾値以上でも常にfalseを返す", () => {
+      const scene = createTestScene(); // phaseはopening（自然出現が無効なフェーズ）のまま
+      addDistortionWave(scene, ENEMY_SPAWN_DISTORTION_THRESHOLD);
+
+      for (let i = 0; i < 20; i++) {
+        expect(shouldSpawnEnemyOnMove(scene)).toBe(false);
+      }
     });
   });
 

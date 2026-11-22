@@ -26,9 +26,10 @@ import {
 import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
 import {
   getGamePhase,
+  getMovementLockedGuideText,
   getObjectiveForPhase,
-  isWaitingForMandatorySave,
-  MANDATORY_SAVE_GUIDE_TEXT,
+  isDistortionWaveCounterVisible,
+  isMovementLocked,
   setGamePhase,
 } from "../systems/gamePhase";
 import {
@@ -121,6 +122,24 @@ type Door = {
   spawnGridY: number;
 };
 
+// トリガーゾーン：プレイヤーが指定した矩形範囲（マス座標）に足を踏み入れた瞬間に
+// 1回だけコールバックを呼ぶ。扉と違い部屋移動は起こさず、同じ部屋の中で「ここまで進んだら
+// イベントを起こす」という位置ベースの演出（day1.mdシーン4・8のような「十字廊下の奥まで
+// 進んだら影が現れる」等）に使う。
+// minGridX/maxGridX/minGridY/maxGridYは省略可能（undefinedの軸は無制限）。例えば
+// 「X座標がこれ以上なら」だけを条件にしたい場合はminGridXだけを指定する。
+// 1マスだけを対象にしたい場合は、minGridX=maxGridX, minGridY=maxGridYのように同じ値を渡す。
+// hasFiredは一度発火したら二度と発火しないようにするためのガード
+// （同じフェーズのままその範囲を何度通っても再発火しない）。
+type TriggerZone = {
+  minGridX?: number;
+  maxGridX?: number;
+  minGridY?: number;
+  maxGridY?: number;
+  onEnter: () => void;
+  hasFired: boolean;
+};
+
 // 敵（docs/enemies.mdの「黒い影」の仮実装）。見た目はまだ黒い四角形のみ。
 // マス単位ではなく自由なピクセル座標でゆっくりプレイヤーに向かって移動する
 // （壁やタイルとの当たり判定は今回のスコープ外。壁をすり抜ける前提の仮実装）。
@@ -172,8 +191,16 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // NPC。配列で持ち、「プレイヤーの正面1マス」と一致するかで判定する（調べる物と同じ判定方式）。
   private npcs: Npc[] = [];
 
+  // 同行キャラの見た目だけの表示（話しかけ・障害物化はしない）。名前をキーにして複数体管理する。
+  // day1.mdシーン4〜9のように、ユウジ・ヒカリ等がイベントの間だけ画面に映っている、という
+  // 簡易演出に使う（addCompanionSprite参照）。
+  private companionSprites = new Map<string, Phaser.GameObjects.Sprite>();
+
   // 扉。配列で持ち、「プレイヤーが今いるマス」と一致するかで判定する。
   private doors: Door[] = [];
+
+  // トリガーゾーン。配列で持ち、「プレイヤーが今いるマス」と一致し、まだ発火していなければ呼ぶ。
+  private triggerZones: TriggerZone[] = [];
 
   // 敵（黒い影）。今回は常に0体か1体のみ（蓄積量に応じて複数出現する仕様は未実装）。
   // 部屋を移動するとシーンが作り直されるため、自然に全部消える（＝「逃げ切り」の仮実装）。
@@ -285,6 +312,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.examinables = [];
     this.npcs = [];
     this.doors = [];
+    this.triggerZones = [];
+    this.companionSprites = new Map<string, Phaser.GameObjects.Sprite>();
     this.enemies = [];
     this.wasBeingChased = false;
     this.isCutsceneLocked = false;
@@ -1088,6 +1117,26 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player, true);
   }
 
+  // メインカメラのズーム倍率を変更する。day1.mdシーン4の初遭遇イベントのように、
+  // 通常のCAMERA_ZOOMだと影の位置が画面外に見切れてしまう演出で、一時的に広角にするために使う。
+  // durationMsを指定すると、その時間でなめらかにズームを変化させる（0または省略時は即時変更）。
+  public setCameraZoom(zoom: number, durationMs = 0): void {
+    if (durationMs <= 0) {
+      this.cameras.main.setZoom(zoom);
+      return;
+    }
+    this.tweens.add({
+      targets: this.cameras.main,
+      zoom,
+      duration: durationMs,
+    });
+  }
+
+  // setCameraZoom()で変更したズームを、通常時の倍率（CAMERA_ZOOM）に戻す。
+  public resetCameraZoom(durationMs = 0): void {
+    this.setCameraZoom(CAMERA_ZOOM, durationMs);
+  }
+
   // プレイヤーの初期マス座標を設定する（buildRoom()内から呼ぶ）
   protected setPlayerStart(gridX: number, gridY: number): void {
     this.playerGridX = gridX;
@@ -1105,6 +1154,58 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     sprite.setDisplaySize(CHARACTER_DISPLAY_WIDTH_PX, CHARACTER_DISPLAY_HEIGHT_PX);
     this.registerWorldGameObject(sprite);
     return sprite;
+  }
+
+  // 同行キャラ（ユウジ・ヒカリ等）の見た目だけを、指定したマス座標に表示する。
+  // 話しかけ・障害物化はしない、イベント演出専用の簡易表示（Npcと違いlineSets等は持たない）。
+  // 同じnameで既に表示中なら、新しいスプライトを作らず位置だけ更新する
+  // （moveCompanionSpriteToと同じ処理に委譲）。
+  public showCompanionSprite(
+    name: string,
+    textureKey: string,
+    gridX: number,
+    gridY: number,
+  ): void {
+    const existing = this.companionSprites.get(name);
+    if (existing) {
+      existing.setPosition(this.gridToPx(gridX), this.gridToFootPx(gridY));
+      return;
+    }
+    const sprite = this.add.sprite(
+      this.gridToPx(gridX),
+      this.gridToFootPx(gridY),
+      textureKey,
+    );
+    sprite.setOrigin(0.5, 1);
+    sprite.setDisplaySize(CHARACTER_DISPLAY_WIDTH_PX, CHARACTER_DISPLAY_HEIGHT_PX);
+    this.registerWorldGameObject(sprite);
+    // applyUiCameraSeparation()はcreate()の最後に1回しか呼ばれないため、ゲームプレイ中に
+    // 動的に生成するこの同行スプライトは、registerWorldGameObject()だけではUI専用カメラにも
+    // 映ってしまう（ズームなし・固定位置のため、画面右下に小さく張り付いて見える）。
+    // spawnEnemyAtPixelPosition()と同じ理由で、生成した直後に個別でignore()を呼ぶ。
+    this.uiCamera.ignore(sprite);
+    this.companionSprites.set(name, sprite);
+  }
+
+  // showCompanionSpriteで表示した同行キャラの位置を更新する。表示されていない名前を渡した場合は何もしない。
+  public moveCompanionSpriteTo(name: string, gridX: number, gridY: number): void {
+    const sprite = this.companionSprites.get(name);
+    if (!sprite) {
+      return;
+    }
+    sprite.setPosition(this.gridToPx(gridX), this.gridToFootPx(gridY));
+  }
+
+  // 同行キャラの表示を終了する（イベント終了時、部屋を移動する前などに呼ぶ）。
+  // 実際には部屋移動（scene.start）で全てのGameObjectが作り直されるため、
+  // 多くの場合明示的に呼ぶ必要はないが、同じ部屋の中で退場させたい場合に使う。
+  public hideCompanionSprite(name: string): void {
+    const sprite = this.companionSprites.get(name);
+    if (!sprite) {
+      return;
+    }
+    sprite.destroy();
+    this.companionSprites.delete(name);
   }
 
   // 部屋の床（見た目だけの矩形、当たり判定なし）を1枚置くヘルパー。
@@ -1363,8 +1464,17 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // 毎フレーム（通常1秒60回）呼ばれ続ける。「今の状態」を毎回更新する処理。
   update(_time: number, delta: number): void {
-    // 敵は、メニューや会話で操作がブロックされている間も止めずに近づいてくる（緊張感を保つため）。
-    this.updateEnemies(delta);
+    // 敵は、NPCとの通常会話で操作がブロックされている間は止めずに近づいてくる
+    // （緊張感を保つため）。一方、次の2つの場合は完全に停止する：
+    // 1. ナレーション演出（startNarratedDialogueで始めた、activeDialogueNpcがnullの自動会話）の
+    //    最中。台本上まだ接触していないはずの場面（例：影に迫られて「来ないで」と言っている
+    //    最中）で、長い会話の間に不意打ちでゲームオーバーになってしまうのを防ぐため。
+    // 2. メニューが開いている間。プレイヤーが記憶の確認等でメニューに集中している間も
+    //    影が近づき続けるのは不公平なため、メニューを開いている間は時間が完全に止まる扱いにする。
+    const isNarratedDialoguePlaying = this.activeDialogue !== null && this.activeDialogueNpc === null;
+    if (!isNarratedDialoguePlaying && !this.isMenuOpen) {
+      this.updateEnemies(delta);
+    }
     // 敵が1体もいなくなったフレームで、帳（NPC非表示・画面暗転）を解除する。
     // enterChasingMode()は敵の出現時（tryMove内）に個別に呼ぶが、終了は「0体になった」ことで検知する
     // 方式にしておくことで、将来「逃げ切ったら敵が消える」機能が実装されても自動的に連動する。
@@ -1410,9 +1520,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
-    // 「セーブするまで会話が進まない」イベントの最中は、メニューを開く（＝セーブする）以外の
-    // 操作（移動・調べる）を受け付けない。部屋を出て行ってイベントが成立しなくなることを防ぐ。
-    if (isWaitingForMandatorySave(getGamePhase(this))) {
+    // 移動ロック中（セーブ必須待ち、または退路がなくメニュー操作だけ許可したい場面）は、
+    // メニューを開く以外の操作（移動・調べる）を受け付けない。
+    if (isMovementLocked(getGamePhase(this))) {
       return;
     }
 
@@ -1471,10 +1581,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // デフォルトでは何もしない
   }
 
-  // 歪曲波の蓄積量の表示を、registryに保存されている現在値で更新する
+  // 歪曲波の蓄積量の表示を、registryに保存されている現在値で更新する。
+  // 歪曲波カウンターが非表示のフェーズ（gamePhase.ts参照）では、テキスト自体を空にする。
   private updateDistortionWaveText(): void {
+    const phase = getGamePhase(this);
     this.distortionWaveText.setText(
-      `歪曲波: ${getDistortionWave(this)}`,
+      isDistortionWaveCounterVisible(phase) ? `歪曲波: ${getDistortionWave(this)}` : "",
     );
   }
 
@@ -1486,8 +1598,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   public updateGamePhaseText(): void {
     const phase = getGamePhase(this);
     this.gamePhaseText.setText(`phase: ${phase}`);
-    if (isWaitingForMandatorySave(phase)) {
-      this.objectiveText.setText(MANDATORY_SAVE_GUIDE_TEXT);
+    this.updateDistortionWaveText();
+    if (isMovementLocked(phase)) {
+      this.objectiveText.setText(getMovementLockedGuideText(phase));
       return;
     }
     const objective = getObjectiveForPhase(phase);
@@ -1532,6 +1645,21 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // などに使う。例：TimeLabSceneでday1.mdシーン3のセーブ待ちイベントを進める。
   protected onSaveCompleted(): void {
     // デフォルトでは何もしない
+  }
+
+  // セーブ必須イベント（isMovementLocked対象のフェーズ）の続きの会話が終わり、
+  // 次のフェーズへ進めた直後に呼ぶ。save()で保存したスナップショットのgamePhaseは
+  // 「セーブを実行した時点（まだセーブ待ちのフェーズ）」のままなので、そのままでは
+  // 「セーブ必須イベントを乗り越えた直後にゲームオーバー→ロードすると、また同じ
+  // セーブ待ちに戻ってセーブを繰り返し求められる」という不自然な体験になる。
+  // 歪曲波を追加で増やさず（二重課金を避ける）、現在の状態（進んだ後のgamePhase含む）で
+  // 静かにスナップショットを上書きすることで、以後のロードは「イベントを乗り越えた直後」
+  // に戻るようにする。
+  public refreshSaveSnapshotAfterMandatoryEvent(): void {
+    if (!hasSaveSnapshot(this)) {
+      return; // そもそもセーブが無ければ何もしない
+    }
+    saveSnapshot(this, this.playerGridX, this.playerGridY);
   }
 
   // 会話ウィンドウを使って、1行だけのメッセージを表示する（調べる物・セーブなど、会話にならない反応に使う）。
@@ -1598,14 +1726,13 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       angle,
       spawnDistancePx,
     );
+    this.spawnEnemyAtPixelPosition(spawnPosition.x, spawnPosition.y);
+  }
 
-    const shape = this.add.rectangle(
-      spawnPosition.x,
-      spawnPosition.y,
-      ENEMY_SIZE_PX,
-      ENEMY_SIZE_PX,
-      ENEMY_COLOR,
-    );
+  // 敵（黒い影）を1体、指定したピクセル座標に出現させる。spawnEnemy()・
+  // spawnScriptedEnemyAtGrid()の両方から呼ばれる共通処理。
+  private spawnEnemyAtPixelPosition(x: number, y: number): void {
+    const shape = this.add.rectangle(x, y, ENEMY_SIZE_PX, ENEMY_SIZE_PX, ENEMY_COLOR);
     this.registerWorldGameObject(shape);
     // applyUiCameraSeparation()はcreate()の最後に1回しか呼ばれないため、
     // ゲームプレイ中に動的に生成するこの敵は、UI専用カメラにも映ってしまう
@@ -1613,6 +1740,24 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // 生成した直後に個別でignore()を呼び、メインカメラ側にだけ映すようにする。
     this.uiCamera.ignore(shape);
     this.enemies.push({ shape });
+  }
+
+  // ストーリー上決まった位置・タイミングで敵（黒い影）を1体出現させる（day1.mdシーン4・8のような
+  // スクリプトイベント用）。歪曲波の蓄積量によらず常に出現させられる点が、歪曲波に応じた自然出現
+  // （tryMove内のshouldSpawnEnemyOnMove）と異なる。帳（NPC非表示・画面暗転）の演出も合わせて行う。
+  public spawnScriptedEnemyAtGrid(gridX: number, gridY: number): void {
+    const isFirstEnemyThisChase = this.enemies.length === 0;
+    this.spawnEnemyAtPixelPosition(this.gridToPx(gridX), this.gridToPx(gridY));
+    if (isFirstEnemyThisChase) {
+      this.enterChasingMode();
+    }
+  }
+
+  // スクリプトイベントで出現させた敵（黒い影）を全て取り除く。day1.mdシーン4のように
+  // 「逃げ切ったら敵が自然に消える」のではなく、ストーリーの都合で明示的に退場させたい場合に使う。
+  public despawnAllEnemies(): void {
+    this.enemies.forEach((enemy) => enemy.shape.destroy());
+    this.enemies = [];
   }
 
   // 敵をプレイヤーに向けて毎フレーム少しずつ近づける。壁やタイルとの当たり判定はまだ無い仮実装。
@@ -1696,7 +1841,42 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         spawnGridX: door.spawnGridX,
         spawnGridY: door.spawnGridY,
       });
+      return;
     }
+    this.checkTriggerZone(gridX, gridY);
+  }
+
+  // 移動先がトリガーゾーンの範囲内で、まだ発火していなければonEnterを呼ぶ（addTriggerZone参照）。
+  private checkTriggerZone(gridX: number, gridY: number): void {
+    const zone = this.triggerZones.find((z) => {
+      if (z.hasFired) {
+        return false;
+      }
+      if (z.minGridX !== undefined && gridX < z.minGridX) return false;
+      if (z.maxGridX !== undefined && gridX > z.maxGridX) return false;
+      if (z.minGridY !== undefined && gridY < z.minGridY) return false;
+      if (z.maxGridY !== undefined && gridY > z.maxGridY) return false;
+      return true;
+    });
+    if (zone) {
+      zone.hasFired = true;
+      zone.onEnter();
+    }
+  }
+
+  // トリガーゾーンを矩形範囲に登録するヘルパー。プレイヤーがその範囲内のどこかのマスに
+  // 足を踏み入れた瞬間、1回だけonEnterを呼ぶ（day1.mdシーン4・8のような「十字廊下の奥まで
+  // 進んだら影が現れる」といった、位置をきっかけにしたイベント発火に使う）。
+  // 扉と違い障害物化・部屋移動はしない。
+  //
+  // range.minGridX/maxGridX/minGridY/maxGridYはそれぞれ省略可能（省略した軸は無制限）。
+  // 例：{ minGridX: centerX + 2 } なら「X座標がcenterX+2以上のどこでも」発火する
+  // （1マスだけに限定したい場合は、range.minGridXとrange.maxGridXに同じ値を渡す）。
+  protected addTriggerZone(
+    range: { minGridX?: number; maxGridX?: number; minGridY?: number; maxGridY?: number },
+    onEnter: () => void,
+  ): void {
+    this.triggerZones.push({ ...range, onEnter, hasFired: false });
   }
 
   // プレイヤーが向いている方向の正面1マスを調べる。NPCがいれば話しかけ、いなければ物を調べる。

@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { getDistortionWave } from "./distortionWave";
+import { getGamePhase, isEnemySpawningEnabled } from "./gamePhase";
 
 // 歪曲波がこの値を超えると、移動のたびに敵が出現する可能性が生まれる（docs/enemies.md想定の仮実装）。
 // TODO: 動作確認しやすいよう仮に100にしている。バランス調整が済んだら適切な値に変更する。
@@ -14,6 +15,9 @@ const SPAWN_CHANCE_PER_MOVE = 0.05;
  * 600以上で一気に10体になる（docs/enemies.md想定の仮実装）。
  */
 export function getTargetEnemyCount(scene: Phaser.Scene): number {
+  if (!isEnemySpawningEnabled(getGamePhase(scene))) {
+    return 0; // Day1序盤・歪曲波カウンター非表示の間は、自然出現の敵を一切出さない
+  }
   const distortionWave = getDistortionWave(scene);
   if (distortionWave < ENEMY_SPAWN_DISTORTION_THRESHOLD) {
     return 0;
@@ -32,6 +36,9 @@ export function getTargetEnemyCount(scene: Phaser.Scene): number {
  * まとめて一括出現させることで、複数体になるタイミングを揃える。
  */
 export function shouldSpawnEnemyOnMove(scene: Phaser.Scene): boolean {
+  if (!isEnemySpawningEnabled(getGamePhase(scene))) {
+    return false; // Day1序盤・歪曲波カウンター非表示の間は、自然出現の敵を一切出さない
+  }
   if (getDistortionWave(scene) < ENEMY_SPAWN_DISTORTION_THRESHOLD) {
     return false;
   }

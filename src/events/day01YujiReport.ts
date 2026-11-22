@@ -1,0 +1,60 @@
+import { DevRoomScene } from "../scenes/DevRoomScene";
+import { NorthCorridorScene } from "../scenes/NorthCorridorScene";
+import { SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM } from "../scenes/roomLayouts";
+import { setGamePhase } from "../systems/gamePhase";
+import {
+  YUJI_REPORT_LINES_BACK_IN_DEV_ROOM,
+  YUJI_REPORT_LINES_IN_CORRIDOR,
+  YUJI_REPORT_LINES_IN_DEV_ROOM,
+} from "../phaseDialogues/003_day01Investigation";
+
+// day1.mdシーン5「ユウジへの報告」。北廊下で黒い影に追われ、開発室へ逃げ込んだ直後に
+// 自動で再生する（部屋移動でシーンが作り直されるため、追ってきていた影は既に消えている）。
+// 「確認しましょう」まで再生したら、白フラッシュを挟んでユウジと一緒に北廊下へ移動し、
+// day01_yuji_checking_corridorへ進める（continueDay01YujiReportInCorridor参照）。
+export function runDay01YujiReport(scene: DevRoomScene): void {
+  scene.startNarratedDialogue(YUJI_REPORT_LINES_IN_DEV_ROOM, () => {
+    scene.playWhiteFlash(() => {
+      setGamePhase(scene, "day01_yuji_checking_corridor");
+      // 開発室の扉のすぐ前（SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM）に出現させる。
+      // 北廊下の真ん中からではなく、ユウジと一緒に扉を出てすぐの場所から確認を始める見た目にする。
+      scene.scene.start("NorthCorridorScene", {
+        startWithWhiteFlash: true,
+        spawnGridX: SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridX,
+        spawnGridY: SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridY,
+      });
+    });
+  });
+}
+
+// day01_yuji_checking_corridorの間に北廊下へ着いた直後に呼ぶ（NorthCorridorScene.onRoomReady参照）。
+// プレイヤーのすぐ隣（開発室の扉側）にユウジの同行スプライトを表示してから、
+// 「……何もいません」から続く短い確認の会話を再生する。終わったら再び白フラッシュを挟んで
+// 開発室へ戻る。開発室側でcontinueDay01YujiReportBackInDevRoom()が続きを引き継ぐ。
+export function continueDay01YujiReportInCorridor(scene: NorthCorridorScene): void {
+  scene.showCompanionSprite(
+    "ユウジ",
+    "yuji",
+    SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridX,
+    SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridY - 1,
+  );
+  scene.fadeOutWhiteFlash(() => {
+    scene.startNarratedDialogue(YUJI_REPORT_LINES_IN_CORRIDOR, () => {
+      scene.playWhiteFlash(() => {
+        scene.scene.start("DevRoomScene", { startWithWhiteFlash: true });
+      });
+    });
+  });
+}
+
+// 北廊下から開発室へ戻った直後（まだday01_yuji_checking_corridorのまま）に呼ぶ
+// （DevRoomScene.onRoomReady参照）。残りの会話（ヒカリに呼ばれていたことを思い出す）を
+// 再生し、終了後にday01_yuji_report_doneへ進める（二重発火防止）。
+export function continueDay01YujiReportBackInDevRoom(scene: DevRoomScene): void {
+  scene.fadeOutWhiteFlash(() => {
+    scene.startNarratedDialogue(YUJI_REPORT_LINES_BACK_IN_DEV_ROOM, () => {
+      setGamePhase(scene, "day01_yuji_report_done");
+      scene.updateGamePhaseText();
+    });
+  });
+}

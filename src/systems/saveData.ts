@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { getDistortionWave, setDistortionWave } from "./distortionWave";
+import { getGamePhase, GamePhase, setGamePhase } from "./gamePhase";
 import {
   getAllMemoryCorrupted,
   getAllMemoryUnlocked,
@@ -13,11 +14,15 @@ import { getAllNpcVisitCounts, restoreNpcVisitCounts } from "./npcVisits";
 // 1回分のセーブデータ。docs/mechanics.mdのセーブ／ロードに相当する、仮実装のスナップショット。
 // 今回はスロットを1つだけ持つ（「直前のセーブ」のみ）。複数スロットが必要になったら、
 // このオブジェクトをキー（スロット番号）付きで複数保存する形に拡張できる。
+// gamePhaseを保存しないと、ゲームオーバー→ロードで「セーブした時点より進行フェーズが
+// 先に進んだ状態」に戻ってしまい、進行中のイベントが二重発火防止ガードに引っかかって
+// 再発生しなくなる不具合が起きるため、必ず一緒に保存・復元する。
 type SaveSnapshot = {
   sceneKey: string;
   playerGridX: number;
   playerGridY: number;
   distortionWave: number;
+  gamePhase: GamePhase;
   npcVisitCounts: Record<string, number>;
   memoryUnlocked: Record<string, boolean>;
   memoryViewed: Record<string, boolean>;
@@ -42,6 +47,7 @@ export function saveSnapshot(
     playerGridX,
     playerGridY,
     distortionWave: getDistortionWave(scene),
+    gamePhase: getGamePhase(scene),
     npcVisitCounts: getAllNpcVisitCounts(scene),
     memoryUnlocked: getAllMemoryUnlocked(scene),
     memoryViewed: getAllMemoryViewed(scene),
@@ -77,6 +83,11 @@ export function loadSnapshot(
   restoreMemoryViewed(scene, snapshot.memoryViewed);
   restoreMemoryCorrupted(scene, snapshot.memoryCorrupted);
   setDistortionWave(scene, snapshot.distortionWave + loadDistortionWaveIncrement);
+  // gamePhaseが古いスナップショット（このフィールドが無い時代のセーブ）だった場合に
+  // undefinedで上書きしてしまわないよう、値がある場合だけ復元する。
+  if (snapshot.gamePhase) {
+    setGamePhase(scene, snapshot.gamePhase);
+  }
 
   return {
     sceneKey: snapshot.sceneKey,

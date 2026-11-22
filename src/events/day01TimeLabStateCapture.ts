@@ -38,9 +38,8 @@ const TIME_LAB_STATE_CAPTURE_LINES: DialogueLine[] = [
 // 真っ白な状態（SharedSpaceSceneの会議イベントから続く白フラッシュ）からフェードアウトし、
 // 導入会話を再生する。会話が終わったらフェーズをday01_timelab_waiting_for_saveへ進め、
 // プレイヤーがメニューからセーブを実行するまで待つ（目的パネルで誘導する）。
-// セーブが完了すると、TimeLabScene.onSaveCompleted()経由でcontinueAfterSave()が呼ばれ、
-// 続きの会話（歪曲波の発見）を再生する。それが終わったら「研究情報：歪曲波／基本項目解放」を
-// 表示してフリーモードへ戻し、フェーズをday01_timelab_doneへ進める（二重発火防止）。
+// セーブが完了すると、TimeLabScene.onSaveCompleted()経由でcontinueAfterSave()が呼ばれる
+// （continueDay01TimeLabStateCaptureAfterSave参照）。
 export function runDay01TimeLabStateCapture(scene: TimeLabScene): void {
   scene.fadeOutWhiteFlash(() => {
     scene.startNarratedDialogue(TIME_LAB_STATE_CAPTURE_INTRO_LINES, () => {
@@ -52,14 +51,21 @@ export function runDay01TimeLabStateCapture(scene: TimeLabScene): void {
 
 // runDay01TimeLabStateCaptureでセーブ待ちになった後、プレイヤーが実際にセーブを
 // 実行したときに呼ぶ（TimeLabScene.onSaveCompleted参照）。
+// セーブが完了した時点で先にフェーズをday01_timelab_doneへ進めてから、続きの会話
+// （歪曲波の発見）を再生する。「セーブが完了した」という事実と「フェーズが進む」ことを
+// 同じタイミングにすることで、会話の途中でゲームオーバー→ロードしても「もう一度セーブ待ちに
+// 戻ってセーブを繰り返し求められる」ことがなくなる（会話の途中から再開するだけで済む）。
 export function continueDay01TimeLabStateCaptureAfterSave(scene: TimeLabScene): void {
+  setGamePhase(scene, "day01_timelab_done");
+  scene.updateGamePhaseText();
+  // セーブが完了した直後の状態で、静かにセーブデータを更新する
+  // （ゲームオーバー→ロードで同じセーブ待ちに戻ってしまうのを防ぐ。BaseGameplayScene参照）。
+  scene.refreshSaveSnapshotAfterMandatoryEvent();
   scene.startNarratedDialogue(TIME_LAB_STATE_CAPTURE_LINES, () => {
     const wasAlreadyUnlocked = isMemoryUnlocked(scene, "research", "research-4");
     unlockMemory(scene, "research", "research-4");
     if (!wasAlreadyUnlocked) {
       scene.showMemoryUnlockToast(getMemoryUnlockToastText("research", "research-4"));
     }
-    setGamePhase(scene, "day01_timelab_done");
-    scene.updateGamePhaseText();
   });
 }

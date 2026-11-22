@@ -15,6 +15,21 @@ const START_SCENE_BY_DEBUG_PHASE: Record<GamePhase, string> = {
   day01_morning_meeting_done: "TimeLabScene",
   day01_timelab_waiting_for_save: "TimeLabScene",
   day01_timelab_done: "TimeLabScene",
+  day01_corridor_encounter_done: "DevRoomScene",
+  day01_yuji_checking_corridor: "NorthCorridorScene",
+  day01_yuji_report_done: "TimeLabScene",
+  // day01_investigation_in_progressは、runDay01Investigation()の会話が進行中であることを
+  // 示すマーカー的なフェーズ（TimeLabScene.onRoomReadyの対象外）。このフェーズでデバッグ起動
+  // すると、会話の途中からではなく通常のフリー状態で時間研究室に立つだけになる。
+  day01_investigation_in_progress: "TimeLabScene",
+  day01_investigation_waiting_for_save: "TimeLabScene",
+  day01_investigation_done: "NorthCorridorScene",
+  // day01_hikari_change_noticedは、runDay01Veil()の自動演出の途中で一瞬だけ経由する
+  // マーカー的なフェーズになった（帳の発生〜詰みまで一本道で自動進行するため）。
+  // このフェーズでデバッグ起動すると、演出の途中の状態ではなく通常のフリー状態で
+  // 北廊下に立つだけになる（onRoomReadyの対象外）。
+  day01_hikari_change_noticed: "NorthCorridorScene",
+  day01_cornered: "NorthCorridorScene",
 };
 
 // 文字列がGamePhaseとして妥当な値かどうかを判定する（URLパラメータは何でも入力できるため）。

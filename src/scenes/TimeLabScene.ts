@@ -3,11 +3,15 @@ import {
   SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB,
   TIME_LAB,
 } from "./roomLayouts";
-import { getGamePhase } from "../systems/gamePhase";
+import { getGamePhase, isHikariAccompanyingMirai } from "../systems/gamePhase";
 import {
   continueDay01TimeLabStateCaptureAfterSave,
   runDay01TimeLabStateCapture,
 } from "../events/day01TimeLabStateCapture";
+import {
+  continueDay01InvestigationAfterSave,
+  runDay01Investigation,
+} from "../events/day01Investigation";
 import { HIKARI_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting";
 
 /**
@@ -15,8 +19,34 @@ import { HIKARI_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting
  * 左の扉で南廊下へつながる。
  */
 export class TimeLabScene extends BaseGameplayScene {
+  // ヒカリのNPC配置座標。buildRoom()で設定し、day01Investigation.tsがユウジの同行表示を
+  // ヒカリの隣に置くために参照する。
+  private hikariGridX = 0;
+  private hikariGridY = 0;
+
+  // 部屋の中央のマス座標。buildRoom()で設定し、day01Investigation.tsが
+  // シーン6の会話開始時にプレイヤーの見た目をここへ移動させるために参照する。
+  private roomCenterGridX = 0;
+  private roomCenterGridY = 0;
+
   constructor() {
     super("TimeLabScene");
+  }
+
+  public getHikariGridX(): number {
+    return this.hikariGridX;
+  }
+
+  public getHikariGridY(): number {
+    return this.hikariGridY;
+  }
+
+  public getRoomCenterGridX(): number {
+    return this.roomCenterGridX;
+  }
+
+  public getRoomCenterGridY(): number {
+    return this.roomCenterGridY;
   }
 
   preload(): void {
@@ -29,6 +59,8 @@ export class TimeLabScene extends BaseGameplayScene {
     this.load.image("small_shelf", "assets/tiles/postapoc/small_shelf.png");
     this.load.image("plant", "assets/tiles/midcentury/plant.png");
     this.load.image("hikari", "assets/placeholder/characters/hikari/hikari.png");
+    // ユウジの同行スプライト表示用（day01Investigation.ts参照。シーン6でユウジと一緒に戻ってくる）
+    this.load.image("yuji", "assets/placeholder/characters/yuji/yuji.png");
   }
 
   protected buildRoom(): void {
@@ -131,37 +163,54 @@ export class TimeLabScene extends BaseGameplayScene {
     );
 
     // NPC：ヒカリ（day1.mdシーン3「日課の状態キャプチャ」の相手役）。計測器の近くに立たせる。
-    this.addNpc(
-      gx + widthInTiles - 4,
-      gy + 2,
-      "hikari",
-      "ヒカリ",
-      HIKARI_LINE_SETS,
-    );
+    // day01_morningの間（まだ共有スペースにいる）は配置しない。day1.mdシーン6でユウジと
+    // 合流した後はミライと行動を共にしているため、同行中（isHikariAccompanyingMirai）も
+    // 配置しない（南廊下経由で戻ってきても部屋にヒカリが残っているという矛盾を防ぐ）。
+    this.hikariGridX = gx + widthInTiles - 4;
+    this.hikariGridY = gy + 2;
+    const phase = getGamePhase(this);
+    if (phase !== "day01_morning" && !isHikariAccompanyingMirai(phase)) {
+      this.addNpc(
+        this.hikariGridX,
+        this.hikariGridY,
+        "hikari",
+        "ヒカリ",
+        HIKARI_LINE_SETS,
+      );
+    }
 
-    this.setPlayerStart(
-      gx + Math.floor(widthInTiles / 2),
-      gy + Math.floor(heightInTiles / 2),
-    );
+    this.roomCenterGridX = gx + Math.floor(widthInTiles / 2);
+    this.roomCenterGridY = gy + Math.floor(heightInTiles / 2);
+    this.setPlayerStart(this.roomCenterGridX, this.roomCenterGridY);
     this.player = this.createPlayerSprite("mirai");
   }
 
   // 会議イベントから白フラッシュの最中に遷移してきた場合（day01_morning_meeting_done
   // まで進んでいて、まだtimelab_doneでない場合）、day1.mdシーン3のイベントを自動で始める。
-  // それ以外（通常の扉からの出入り）では何もしない。
+  // ユウジと共に戻ってきた場合（day01_yuji_report_done）は、day1.mdシーン6の調査イベントを
+  // 自動で始める。それ以外（通常の扉からの出入り）では何もしない。
   protected onRoomReady(): void {
-    if (getGamePhase(this) !== "day01_morning_meeting_done") {
+    const phase = getGamePhase(this);
+    if (phase === "day01_morning_meeting_done") {
+      runDay01TimeLabStateCapture(this);
       return;
     }
-    runDay01TimeLabStateCapture(this);
+    if (phase === "day01_yuji_report_done") {
+      runDay01Investigation(this);
+    }
   }
 
-  // day1.mdシーン3「日課の状態キャプチャ」の途中、ヒカリに頼まれてセーブを待っている状態
-  // （day01_timelab_waiting_for_save）でセーブが実行されたら、続きの会話を始める。
+  // セーブが実行されたら、今セーブ待ちになっているイベントの続きを始める。
+  // day01_timelab_waiting_for_save：日課の状態キャプチャ（シーン3、歪曲波の初観測）。
+  // day01_investigation_waiting_for_save：歪曲波の調査（シーン6、2回目のセーブ）。
   protected onSaveCompleted(): void {
-    if (getGamePhase(this) !== "day01_timelab_waiting_for_save") {
+    const phase = getGamePhase(this);
+    if (phase === "day01_timelab_waiting_for_save") {
+      continueDay01TimeLabStateCaptureAfterSave(this);
       return;
     }
-    continueDay01TimeLabStateCaptureAfterSave(this);
+    if (phase === "day01_investigation_waiting_for_save") {
+      continueDay01InvestigationAfterSave(this);
+    }
   }
 }

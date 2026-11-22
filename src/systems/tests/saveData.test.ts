@@ -4,6 +4,7 @@ import { hasSaveSnapshot, loadSnapshot, saveSnapshot } from "../saveData";
 import { addDistortionWave, getDistortionWave } from "../distortionWave";
 import { incrementNpcVisitCount, getNpcVisitCount } from "../npcVisits";
 import { isMemoryUnlocked, unlockMemory } from "../memory";
+import { getGamePhase, setGamePhase } from "../gamePhase";
 
 describe("saveData", () => {
   test("セーブ前はhasSaveSnapshotがfalseを返す", () => {
@@ -76,6 +77,19 @@ describe("saveData", () => {
 
     expect(isMemoryUnlocked(scene, "staff", "tadayuki-2")).toBe(true);
     expect(isMemoryUnlocked(scene, "staff", "sae-2")).toBe(false);
+  });
+
+  test("セーブ時点のgamePhaseがロードで復元される（ゲームオーバー→ロードでイベント進行が巻き戻るのを防ぐ）", () => {
+    const scene = createTestScene();
+    setGamePhase(scene, "day01_corridor_encounter_done");
+    saveSnapshot(scene, 0, 0);
+
+    // セーブ後にさらにフェーズが進んでも（ゲームオーバー時点などを想定）、
+    // ロードするとセーブ時点のフェーズに戻る
+    setGamePhase(scene, "day01_yuji_report_done");
+    loadSnapshot(scene, 0);
+
+    expect(getGamePhase(scene)).toBe("day01_corridor_encounter_done");
   });
 
   test("セーブが存在しない場合、loadSnapshotはnullを返し何も変更しない", () => {

@@ -3,8 +3,12 @@ import {
   DEV_ROOM,
   SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM,
 } from "./roomLayouts";
-import { getGamePhase } from "../systems/gamePhase";
+import { getGamePhase, isYujiAccompanyingMirai } from "../systems/gamePhase";
 import { YUJI_LINE_SETS, SAE_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting";
+import {
+  continueDay01YujiReportBackInDevRoom,
+  runDay01YujiReport,
+} from "../events/day01YujiReport";
 
 /**
  * 開発室：day1.mdの「開発室」に相当する部屋。サエとユウジの作業場所。
@@ -128,11 +132,18 @@ export class DevRoomScene extends BaseGameplayScene {
       48,
     );
 
-    // NPC：サエ・ユウジ（day1.mdシーン2「朝の締め」の後、2人の作業場所である開発室へ移動している）。
+    // NPC：サエ（day1.mdシーン2「朝の締め」の後、開発室で作業している）。
     // day01_morningの間（まだ共有スペースにいる）はここには配置しない。
     if (getGamePhase(this) !== "day01_morning") {
-      this.addNpc(gx + Math.floor(widthInTiles / 2) - 1, gy + heightInTiles - 2, "yuji", "ユウジ", YUJI_LINE_SETS);
       this.addNpc(gx + Math.floor(widthInTiles / 2) + 1, gy + heightInTiles - 2, "sae", "サエ", SAE_LINE_SETS);
+    }
+
+    // NPC：ユウジ。サエと同じく開発室で作業しているが、day1.mdシーン5以降はミライと
+    // 行動を共にしているため、同行中（isYujiAccompanyingMirai）は配置しない
+    // （同時に開発室とイベント画面の両方にユウジが映ってしまう矛盾を防ぐ）。
+    const phase = getGamePhase(this);
+    if (phase !== "day01_morning" && !isYujiAccompanyingMirai(phase)) {
+      this.addNpc(gx + Math.floor(widthInTiles / 2) - 1, gy + heightInTiles - 2, "yuji", "ユウジ", YUJI_LINE_SETS);
     }
 
     // 扉：左の壁から「北廊下」へ
@@ -150,5 +161,19 @@ export class DevRoomScene extends BaseGameplayScene {
       gy + Math.floor(heightInTiles / 2),
     );
     this.player = this.createPlayerSprite("mirai");
+  }
+
+  // day1.mdシーン5「ユウジへの報告」を、北廊下で影に追われて逃げ込んだ直後に自動で始める。
+  // 北廊下での確認（day01_yuji_checking_corridor）を終えて戻ってきた場合は、
+  // 白フラッシュの最中から続きの会話を再生する。
+  protected onRoomReady(): void {
+    const phase = getGamePhase(this);
+    if (phase === "day01_corridor_encounter_done") {
+      runDay01YujiReport(this);
+      return;
+    }
+    if (phase === "day01_yuji_checking_corridor") {
+      continueDay01YujiReportBackInDevRoom(this);
+    }
   }
 }
