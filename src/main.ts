@@ -9,6 +9,7 @@ import { SharedSpaceScene } from "./scenes/SharedSpaceScene";
 import { SouthCorridorScene } from "./scenes/SouthCorridorScene";
 import { SpaceLabScene } from "./scenes/SpaceLabScene";
 import { TimeLabScene } from "./scenes/TimeLabScene";
+import { TitleScene } from "./scenes/TitleScene";
 
 // index.html → main.ts → Phaserの描画
 const config: Phaser.Types.Core.GameConfig = {
@@ -19,9 +20,10 @@ const config: Phaser.Types.Core.GameConfig = {
   backgroundColor: "#2323aa",
   pixelArt: true,
   // 配列の先頭のシーンが最初に起動する。DebugStartSceneが、URLの?debugPhase=xxxを見て
-  // 通常起動（OpeningScene）かデバッグ起動（指定フェーズの部屋）かを振り分ける。
+  // 通常起動（TitleScene）かデバッグ起動（指定フェーズの部屋）かを振り分ける。
   scene: [
     DebugStartScene,
+    TitleScene,
     OpeningScene,
     MiraisRoomScene,
     SouthCorridorScene,

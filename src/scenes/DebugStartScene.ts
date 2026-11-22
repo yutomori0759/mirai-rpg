@@ -4,7 +4,8 @@ import { GamePhase, setGamePhase } from "../phase/gamePhase";
 // ブラウザのURLに ?debugPhase=xxx を付けて起動すると、そのフェーズの状態から
 // 直接始められるようにするための開発用シーン。例：
 //   http://localhost:5173/?debugPhase=day01_morning_meeting_done
-// 通常のプレイ（パラメータなし）では、このシーンは一瞬で素通りしてOpeningSceneへ進む。
+// 通常のプレイ（パラメータなし）では、このシーンは一瞬で素通りしてTitleSceneへ進む。
+// デバッグ起動時はタイトル画面を経由せず、指定フェーズの部屋へ直接飛ぶ。
 // 本番公開前に消す・隠すような仕組みは今はまだ用意していない（開発中のみ使う前提）。
 
 // 各デバッグフェーズに対応する、開始シーンのキー。
@@ -59,6 +60,6 @@ export class DebugStartScene extends Phaser.Scene {
       console.warn(`[DebugStartScene] 不明なdebugPhase: "${debugPhase}"。通常起動します。`);
     }
 
-    this.scene.start("OpeningScene");
+    this.scene.start("TitleScene");
   }
 }
