@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { getDistortionWave, setDistortionWave } from "./distortionWave";
-import { getGamePhase, GamePhase, setGamePhase } from "./gamePhase";
+import { getGamePhase, GamePhase, setGamePhase } from "../phase/gamePhase";
 import {
   getAllMemoryCorrupted,
   getAllMemoryUnlocked,

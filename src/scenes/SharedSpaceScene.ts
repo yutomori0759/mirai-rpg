@@ -1,19 +1,13 @@
 import { BaseGameplayScene, Npc } from "./BaseGameplayScene";
 import { getNpcVisitCount } from "../systems/npcVisits";
-import { getGamePhase } from "../systems/gamePhase";
+import { getGamePhase } from "../phase/gamePhase";
+import { getRoomLocationIfPresent } from "../phase/characterPlacement";
 import { runDay01MorningMeeting } from "../events/day01MorningMeeting";
 import {
   SHARED_SPACE,
   SPAWN_IN_NORTH_CORRIDOR_FROM_SHARED_SPACE,
   SPAWN_IN_SOUTH_CORRIDOR_FROM_SHARED_SPACE,
 } from "./roomLayouts";
-import {
-  TADAYUKI_LINE_SETS,
-  SAE_LINE_SETS,
-  YUJI_LINE_SETS,
-  NAOKI_LINE_SETS,
-  HIKARI_LINE_SETS,
-} from "../phaseDialogues/001_day01Morning";
 
 // 誰の会話を最後まで読み終えたら、どの知識フラグが解放されるかの割り当て。
 // タダユキ→博士の研究室の話（職員）、ナオキ→空間制御の話（実験）、サエ→昔の地球の話（この世界）。
@@ -145,35 +139,31 @@ export class SharedSpaceScene extends BaseGameplayScene {
     );
 
     // NPC：朝の全員集合（day1.mdシーン2「共有スペース」の初回会話・再会話から引用）。
-    // day01_morningの間だけ配置する。会議イベント（day01MorningMeeting.ts）が終わると
-    // 5人はそれぞれの研究場所へ散るため、それ以降はここには誰もいない
-    // （タダユキ→博士の旧研究室、サエ・ユウジ→開発室、ナオキ→空間研究室、ヒカリ→時間研究室。
-    // 各部屋のbuildRoom()で同様にgamePhaseを見て配置している）。
-    // 1回目の会話を最後まで読むと、対応する記憶（メニューの「記憶」）が解放される。
-    // 各人物の1番目（年齢・立場の概要）はゲーム開始時点で既に解放済み（initiallyUnlocked）のため、
-    // ここでは2番目（day1.mdシーン2相当の人物像）の記憶を解放先にしている。
-    // TODO: 記憶データ（systems/memory.ts）は仮実装のため、どの会話がどの記憶を解放するかは暫定の対応。
-    if (getGamePhase(this) === "day01_morning") {
-      this.addNpc(gx + 2, deskGridY - 2, "tadayuki", "タダユキ", TADAYUKI_LINE_SETS, {
-        category: "staff",
-        entryId: "tadayuki-2",
-      });
-      this.addNpc(gx + widthInTiles - 3, deskGridY - 2, "sae", "サエ", SAE_LINE_SETS, {
-        category: "staff",
-        entryId: "sae-2",
-      });
-      this.addNpc(gx + 2, deskGridY + 2, "yuji", "ユウジ", YUJI_LINE_SETS, {
-        category: "staff",
-        entryId: "yuji-2",
-      });
-      this.addNpc(gx + widthInTiles - 3, deskGridY + 2, "naoki", "ナオキ", NAOKI_LINE_SETS, {
-        category: "staff",
-        entryId: "naoki-2",
-      });
-      this.addNpc(deskGridX + 3, deskGridY, "hikari", "ヒカリ", HIKARI_LINE_SETS, {
-        category: "staff",
-        entryId: "hikari-2",
-      });
+    // 各フェーズで実際にここにいるか、いる場合の会話データ・記憶解放先は、
+    // phase/characterPlacement.tsのCHARACTER_LOCATION_BY_PHASEで一元管理している
+    // （day01_morningの間だけ配置され、会議イベント（day01MorningMeeting.ts）が終わると
+    // 5人はそれぞれの研究場所へ散る）。
+    const phase = getGamePhase(this);
+    const sceneKey = this.scene.key;
+    const tadayukiLocation = getRoomLocationIfPresent(phase, "tadayuki", sceneKey);
+    if (tadayukiLocation) {
+      this.addNpc(gx + 2, deskGridY - 2, "tadayuki", "タダユキ", tadayukiLocation.lineSets, tadayukiLocation.unlocksMemory);
+    }
+    const saeLocation = getRoomLocationIfPresent(phase, "sae", sceneKey);
+    if (saeLocation) {
+      this.addNpc(gx + widthInTiles - 3, deskGridY - 2, "sae", "サエ", saeLocation.lineSets, saeLocation.unlocksMemory);
+    }
+    const yujiLocation = getRoomLocationIfPresent(phase, "yuji", sceneKey);
+    if (yujiLocation) {
+      this.addNpc(gx + 2, deskGridY + 2, "yuji", "ユウジ", yujiLocation.lineSets, yujiLocation.unlocksMemory);
+    }
+    const naokiLocation = getRoomLocationIfPresent(phase, "naoki", sceneKey);
+    if (naokiLocation) {
+      this.addNpc(gx + widthInTiles - 3, deskGridY + 2, "naoki", "ナオキ", naokiLocation.lineSets, naokiLocation.unlocksMemory);
+    }
+    const hikariLocation = getRoomLocationIfPresent(phase, "hikari", sceneKey);
+    if (hikariLocation) {
+      this.addNpc(deskGridX + 3, deskGridY, "hikari", "ヒカリ", hikariLocation.lineSets, hikariLocation.unlocksMemory);
     }
 
     // 扉：上の壁から「北廊下」へ

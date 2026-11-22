@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { getDistortionWave } from "./distortionWave";
-import { getGamePhase, isEnemySpawningEnabled } from "./gamePhase";
+import { getGamePhase, isEnemySpawningEnabled } from "../phase/gamePhase";
 
 // 歪曲波がこの値を超えると、移動のたびに敵が出現する可能性が生まれる（docs/enemies.md想定の仮実装）。
 // TODO: 動作確認しやすいよう仮に100にしている。バランス調整が済んだら適切な値に変更する。

@@ -1,11 +1,11 @@
 import { TimeLabScene } from "../scenes/TimeLabScene";
 import { SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB } from "../scenes/roomLayouts";
-import { setGamePhase } from "../systems/gamePhase";
+import { setGamePhase } from "../phase/gamePhase";
 import {
   AFTER_SECOND_SAVE_LINES,
   BEFORE_SECOND_SAVE_LINES,
   INVESTIGATION_LINES,
-} from "../phaseDialogues/003_day01Investigation";
+} from "./day01InvestigationDialogues";
 
 // day1.mdシーン6「歪曲波の調査 — もう一度、あの廊下へ」。ユウジと共に時間研究室へ戻った
 // 直後に自動で再生する。観測ログ・補助計測器・初号機資料の3つの探索は仮実装のスコープ外とし
@@ -14,7 +14,7 @@ import {
 // 表すフェーズ。TimeLabScene.buildRoomはこれを見てヒカリの固定NPC配置をスキップする。
 // gamePhase.ts参照）。プレイヤーの見た目を部屋の中央に、ヒカリの近くにユウジの同行スプライトを
 // 表示してから会話を始める（開発室へ戻るとシーン切り替えで自然に消える）。
-// 会話の終盤で「もう一度、あの廊下へ」確認に行く決定をし、2回目のセーブを促すナレーションに続く。
+// 会話の終盤で「もう一度、あの廊下へ」確認に行く決定をし、2回目のセーブを促すイベント会話に続く。
 // セーブが完了すると、TimeLabScene.onSaveCompleted()経由でcontinueAfterSecondSave()が呼ばれ、
 // 短い一言のあとday01_investigation_doneへ進める（二重発火防止）。
 export function runDay01Investigation(scene: TimeLabScene): void {
@@ -22,8 +22,8 @@ export function runDay01Investigation(scene: TimeLabScene): void {
   scene.updateGamePhaseText();
   scene.movePlayerSpriteTo(scene.getRoomCenterGridX(), scene.getRoomCenterGridY());
   scene.showCompanionSprite("ユウジ", "yuji", scene.getHikariGridX() - 1, scene.getHikariGridY());
-  scene.startNarratedDialogue(INVESTIGATION_LINES, () => {
-    scene.startNarratedDialogue(BEFORE_SECOND_SAVE_LINES, () => {
+  scene.startEventDialogue(INVESTIGATION_LINES, () => {
+    scene.startEventDialogue(BEFORE_SECOND_SAVE_LINES, () => {
       setGamePhase(scene, "day01_investigation_waiting_for_save");
       scene.updateGamePhaseText();
     });
@@ -46,7 +46,7 @@ export function continueDay01InvestigationAfterSave(scene: TimeLabScene): void {
   // セーブが完了した直後の状態で、静かにセーブデータを更新する
   // （ゲームオーバー→ロードで同じセーブ待ちに戻ってしまうのを防ぐ。BaseGameplayScene参照）。
   scene.refreshSaveSnapshotAfterMandatoryEvent();
-  scene.startNarratedDialogue(AFTER_SECOND_SAVE_LINES, () => {
+  scene.startEventDialogue(AFTER_SECOND_SAVE_LINES, () => {
     scene.playWhiteFlash(() => {
       scene.scene.start("SouthCorridorScene", {
         spawnGridX: SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB.gridX,

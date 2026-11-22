@@ -3,7 +3,8 @@ import {
   SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB,
   TIME_LAB,
 } from "./roomLayouts";
-import { getGamePhase, isHikariAccompanyingMirai } from "../systems/gamePhase";
+import { getGamePhase } from "../phase/gamePhase";
+import { getRoomLocationIfPresent } from "../phase/characterPlacement";
 import {
   continueDay01TimeLabStateCaptureAfterSave,
   runDay01TimeLabStateCapture,
@@ -12,7 +13,6 @@ import {
   continueDay01InvestigationAfterSave,
   runDay01Investigation,
 } from "../events/day01Investigation";
-import { HIKARI_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting";
 
 /**
  * 時間研究室：day1.mdの「時間研究室」に相当する部屋。ヒカリの研究場所。
@@ -163,19 +163,19 @@ export class TimeLabScene extends BaseGameplayScene {
     );
 
     // NPC：ヒカリ（day1.mdシーン3「日課の状態キャプチャ」の相手役）。計測器の近くに立たせる。
-    // day01_morningの間（まだ共有スペースにいる）は配置しない。day1.mdシーン6でユウジと
-    // 合流した後はミライと行動を共にしているため、同行中（isHikariAccompanyingMirai）も
-    // 配置しない（南廊下経由で戻ってきても部屋にヒカリが残っているという矛盾を防ぐ）。
+    // 各フェーズで実際に時間研究室にいるか、いる場合の会話データは、phase/characterPlacement.tsの
+    // CHARACTER_LOCATION_BY_PHASEで一元管理している（day1.mdシーン6でユウジと合流した後は
+    // ミライと行動を共にするため、同行中は配置しない）。
     this.hikariGridX = gx + widthInTiles - 4;
     this.hikariGridY = gy + 2;
-    const phase = getGamePhase(this);
-    if (phase !== "day01_morning" && !isHikariAccompanyingMirai(phase)) {
+    const hikariLocation = getRoomLocationIfPresent(getGamePhase(this), "hikari", this.scene.key);
+    if (hikariLocation) {
       this.addNpc(
         this.hikariGridX,
         this.hikariGridY,
         "hikari",
         "ヒカリ",
-        HIKARI_LINE_SETS,
+        hikariLocation.lineSets,
       );
     }
 

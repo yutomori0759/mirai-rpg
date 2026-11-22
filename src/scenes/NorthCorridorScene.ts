@@ -7,7 +7,7 @@ import {
   SPAWN_IN_SHARED_SPACE_FROM_NORTH_CORRIDOR,
   SPAWN_IN_SPACE_LAB,
 } from "./roomLayouts";
-import { getGamePhase } from "../systems/gamePhase";
+import { getGamePhase } from "../phase/gamePhase";
 import { runDay01CorridorFirstEncounter } from "../events/day01CorridorFirstEncounter";
 import { continueDay01YujiReportInCorridor } from "../events/day01YujiReport";
 import { runDay01Veil } from "../events/day01Veil";

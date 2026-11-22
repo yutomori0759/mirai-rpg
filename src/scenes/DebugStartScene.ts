@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { GamePhase, setGamePhase } from "../systems/gamePhase";
+import { GamePhase, setGamePhase } from "../phase/gamePhase";
 
 // ブラウザのURLに ?debugPhase=xxx を付けて起動すると、そのフェーズの状態から
 // 直接始められるようにするための開発用シーン。例：
@@ -17,6 +17,7 @@ const START_SCENE_BY_DEBUG_PHASE: Record<GamePhase, string> = {
   day01_timelab_done: "TimeLabScene",
   day01_corridor_encounter_done: "DevRoomScene",
   day01_yuji_checking_corridor: "NorthCorridorScene",
+  day01_yuji_checking_corridor_done: "DevRoomScene",
   day01_yuji_report_done: "TimeLabScene",
   // day01_investigation_in_progressは、runDay01Investigation()の会話が進行中であることを
   // 示すマーカー的なフェーズ（TimeLabScene.onRoomReadyの対象外）。このフェーズでデバッグ起動

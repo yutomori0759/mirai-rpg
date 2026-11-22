@@ -3,8 +3,8 @@ import {
   SPACE_LAB,
   SPAWN_IN_NORTH_CORRIDOR_FROM_SPACE_LAB,
 } from "./roomLayouts";
-import { getGamePhase } from "../systems/gamePhase";
-import { NAOKI_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting";
+import { getGamePhase } from "../phase/gamePhase";
+import { getRoomLocationIfPresent } from "../phase/characterPlacement";
 
 /**
  * 空間研究室：day1.mdの「空間研究室」に相当する部屋。ナオキの研究場所。
@@ -105,14 +105,16 @@ export class SpaceLabScene extends BaseGameplayScene {
     );
 
     // NPC：ナオキ（day1.mdシーン2「朝の締め」の後、自分の研究場所である空間研究室へ移動している）。
-    // day01_morningの間（まだ共有スペースにいる）はここには配置しない。
-    if (getGamePhase(this) !== "day01_morning") {
+    // 各フェーズで実際にここにいるか、いる場合の会話データは、phase/characterPlacement.tsの
+    // CHARACTER_LOCATION_BY_PHASEで一元管理している。
+    const naokiLocation = getRoomLocationIfPresent(getGamePhase(this), "naoki", this.scene.key);
+    if (naokiLocation) {
       this.addNpc(
         gx + Math.floor(widthInTiles / 2),
         gy + heightInTiles - 3,
         "naoki",
         "ナオキ",
-        NAOKI_LINE_SETS,
+        naokiLocation.lineSets,
       );
     }
 

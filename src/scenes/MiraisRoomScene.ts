@@ -4,7 +4,7 @@ import {
   SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM,
 } from "./roomLayouts";
 import { DialogueLine } from "../systems/dialogue";
-import { getGamePhase, setGamePhase } from "../systems/gamePhase";
+import { getGamePhase, setGamePhase } from "../phase/gamePhase";
 
 // day1.mdシーン1「起床 — 今日も頑張るぞー！」の第一声。
 // オープニングナレーションの直後、ゲームで最初に自由行動が始まる前に1回だけ再生する。
@@ -147,7 +147,7 @@ export class MiraisRoomScene extends BaseGameplayScene {
     if (getGamePhase(this) !== "opening") {
       return;
     }
-    this.startNarratedDialogue(FIRST_MORNING_LINES, () => {
+    this.startEventDialogue(FIRST_MORNING_LINES, () => {
       setGamePhase(this, "day01_morning");
       this.updateGamePhaseText();
     });

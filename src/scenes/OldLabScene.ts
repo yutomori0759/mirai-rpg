@@ -3,8 +3,8 @@ import {
   OLD_LAB,
   SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB,
 } from "./roomLayouts";
-import { getGamePhase } from "../systems/gamePhase";
-import { TADAYUKI_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting";
+import { getGamePhase } from "../phase/gamePhase";
+import { getRoomLocationIfPresent } from "../phase/characterPlacement";
 
 /**
  * 博士の旧研究室：day1.mdの「博士の旧研究室／タダユキの作業場所」に相当する部屋。
@@ -24,6 +24,7 @@ export class OldLabScene extends BaseGameplayScene {
     this.load.image("sofa", "assets/tiles/midcentury/sofa.png");
     this.load.image("chest_orange", "assets/tiles/midcentury/chest_orange.png");
     this.load.image("tadayuki", "assets/placeholder/characters/tadayuki/tadayuki.png");
+    this.load.image("sae", "assets/placeholder/characters/sae/sae.png");
   }
 
   protected buildRoom(): void {
@@ -105,15 +106,29 @@ export class OldLabScene extends BaseGameplayScene {
       ],
     );
 
-    // NPC：タダユキ（day1.mdシーン2「朝の締め」の後、博士の旧研究室で資料を読んでいる）。
-    // day01_morningの間（まだ共有スペースにいる）はここには配置しない。
-    if (getGamePhase(this) !== "day01_morning") {
+    // NPC：タダユキ・サエ（day1.mdシーン2「朝の締め」の後、博士の旧研究室で資料整理をしている）。
+    // サエは朝の会議以降ずっとタダユキの手伝いに回る設定のため、開発室ではなくここに配置する。
+    // 各フェーズで実際にここにいるか、いる場合の会話データは、phase/characterPlacement.tsの
+    // CHARACTER_LOCATION_BY_PHASEで一元管理している。
+    const phase = getGamePhase(this);
+    const tadayukiLocation = getRoomLocationIfPresent(phase, "tadayuki", this.scene.key);
+    if (tadayukiLocation) {
       this.addNpc(
-        gx + Math.floor(widthInTiles / 2),
+        gx + Math.floor(widthInTiles / 2) - 1,
         gy + heightInTiles - 3,
         "tadayuki",
         "タダユキ",
-        TADAYUKI_LINE_SETS,
+        tadayukiLocation.lineSets,
+      );
+    }
+    const saeLocation = getRoomLocationIfPresent(phase, "sae", this.scene.key);
+    if (saeLocation) {
+      this.addNpc(
+        gx + Math.floor(widthInTiles / 2) + 1,
+        gy + heightInTiles - 3,
+        "sae",
+        "サエ",
+        saeLocation.lineSets,
       );
     }
 

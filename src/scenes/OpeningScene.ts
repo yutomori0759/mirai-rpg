@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { getGamePhase } from "../systems/gamePhase";
+import { getGamePhase } from "../phase/gamePhase";
 
 // オープニングナレーションの固定テキスト（docs/concept.mdの世界観を短くまとめたもの）。
 // 1画面に1行ずつ表示し、Zキーで次へ進む。

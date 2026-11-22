@@ -1,6 +1,6 @@
 import { SharedSpaceScene } from "../scenes/SharedSpaceScene";
 import { DialogueLine } from "../systems/dialogue";
-import { setGamePhase } from "../systems/gamePhase";
+import { setGamePhase } from "../phase/gamePhase";
 
 // day1.mdシーン2「朝の締め」の会話の冒頭部分。5人全員との初回会話が済んだ直後、まだ各自の
 // 立ち位置にいる状態で、タダユキのこの一言だけを先に再生する。この後に白い暗転を挟んで
@@ -57,7 +57,7 @@ export function runDay01MorningMeeting(
   const seats = getMeetingSeats(deskGridX, deskGridY);
   const miraiSeat = getMiraiMeetingSeat(deskGridX, deskGridY);
 
-  scene.startNarratedDialogue(MORNING_MEETING_INTRO_LINES, () => {
+  scene.startEventDialogue(MORNING_MEETING_INTRO_LINES, () => {
     scene.playWhiteFlash(() => {
       Object.entries(seats).forEach(([name, seat]) => {
         const npc = scene.findNpcByName(name);
@@ -68,7 +68,7 @@ export function runDay01MorningMeeting(
       scene.movePlayerSpriteTo(miraiSeat.gridX, miraiSeat.gridY);
       scene.focusCameraOnGrid(deskGridX + 0.5, deskGridY);
 
-      scene.startNarratedDialogue(MORNING_MEETING_LINES, () => {
+      scene.startEventDialogue(MORNING_MEETING_LINES, () => {
         setGamePhase(scene, "day01_morning_meeting_done");
         scene.updateGamePhaseText();
         scene.playWhiteFlash(() => {

@@ -3,15 +3,15 @@ import {
   DEV_ROOM,
   SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM,
 } from "./roomLayouts";
-import { getGamePhase, isYujiAccompanyingMirai } from "../systems/gamePhase";
-import { YUJI_LINE_SETS, SAE_LINE_SETS } from "../phaseDialogues/002_day01AfterMorningMeeting";
+import { getGamePhase } from "../phase/gamePhase";
+import { getRoomLocationIfPresent } from "../phase/characterPlacement";
 import {
   continueDay01YujiReportBackInDevRoom,
   runDay01YujiReport,
 } from "../events/day01YujiReport";
 
 /**
- * 開発室：day1.mdの「開発室」に相当する部屋。サエとユウジの作業場所。
+ * 開発室：day1.mdの「開発室」に相当する部屋。ユウジの作業場所。
  * 左の扉で北廊下へつながる。
  */
 export class DevRoomScene extends BaseGameplayScene {
@@ -30,7 +30,6 @@ export class DevRoomScene extends BaseGameplayScene {
     this.load.image("toolboxes", "assets/tiles/postapoc/toolboxes.png");
     this.load.image("locker", "assets/tiles/postapoc/locker.png");
     this.load.image("yuji", "assets/placeholder/characters/yuji/yuji.png");
-    this.load.image("sae", "assets/placeholder/characters/sae/sae.png");
   }
 
   protected buildRoom(): void {
@@ -132,18 +131,13 @@ export class DevRoomScene extends BaseGameplayScene {
       48,
     );
 
-    // NPC：サエ（day1.mdシーン2「朝の締め」の後、開発室で作業している）。
-    // day01_morningの間（まだ共有スペースにいる）はここには配置しない。
-    if (getGamePhase(this) !== "day01_morning") {
-      this.addNpc(gx + Math.floor(widthInTiles / 2) + 1, gy + heightInTiles - 2, "sae", "サエ", SAE_LINE_SETS);
-    }
-
-    // NPC：ユウジ。サエと同じく開発室で作業しているが、day1.mdシーン5以降はミライと
-    // 行動を共にしているため、同行中（isYujiAccompanyingMirai）は配置しない
-    // （同時に開発室とイベント画面の両方にユウジが映ってしまう矛盾を防ぐ）。
+    // NPC：ユウジ。各フェーズで実際に開発室にいるか、いる場合の会話データは、
+    // phase/characterPlacement.tsのCHARACTER_LOCATION_BY_PHASEで一元管理している
+    // （day1.mdシーン5以降、ユウジはミライと行動を共にするため同行中は配置しない）。
     const phase = getGamePhase(this);
-    if (phase !== "day01_morning" && !isYujiAccompanyingMirai(phase)) {
-      this.addNpc(gx + Math.floor(widthInTiles / 2) - 1, gy + heightInTiles - 2, "yuji", "ユウジ", YUJI_LINE_SETS);
+    const yujiLocation = getRoomLocationIfPresent(phase, "yuji", this.scene.key);
+    if (yujiLocation) {
+      this.addNpc(gx + Math.floor(widthInTiles / 2), gy + heightInTiles - 2, "yuji", "ユウジ", yujiLocation.lineSets);
     }
 
     // 扉：左の壁から「北廊下」へ
@@ -172,7 +166,7 @@ export class DevRoomScene extends BaseGameplayScene {
       runDay01YujiReport(this);
       return;
     }
-    if (phase === "day01_yuji_checking_corridor") {
+    if (phase === "day01_yuji_checking_corridor_done") {
       continueDay01YujiReportBackInDevRoom(this);
     }
   }

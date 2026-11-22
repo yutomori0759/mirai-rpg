@@ -4,7 +4,7 @@ import { hasSaveSnapshot, loadSnapshot, saveSnapshot } from "../saveData";
 import { addDistortionWave, getDistortionWave } from "../distortionWave";
 import { incrementNpcVisitCount, getNpcVisitCount } from "../npcVisits";
 import { isMemoryUnlocked, unlockMemory } from "../memory";
-import { getGamePhase, setGamePhase } from "../gamePhase";
+import { getGamePhase, setGamePhase } from "../../phase/gamePhase";
 
 describe("saveData", () => {
   test("セーブ前はhasSaveSnapshotがfalseを返す", () => {

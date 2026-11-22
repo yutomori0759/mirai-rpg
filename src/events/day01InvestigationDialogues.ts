@@ -4,7 +4,7 @@ import { DialogueLine } from "../systems/dialogue";
 // 以降の一連のイベントで使う会話データ。各イベント本体はsrc/events/配下に置き、
 // 会話データ（定数）だけをここに集約する（AGENTS.md「ディレクトリ構成」参照）。
 
-// シーン4：北廊下で黒い影に初遭遇したときのナレーション（day01TimeLabStateCapture.tsの続きで、
+// シーン4：北廊下で黒い影に初遭遇したときのイベント会話（day01TimeLabStateCapture.tsの続きで、
 // 開発室へ向かう途中に発生する）。前半（影を見つけるまで）と後半（カメラを広角にした後、
 // 怯えて逃げ出すまで）に分けている（day01CorridorFirstEncounter.ts参照）。
 export const CORRIDOR_FIRST_ENCOUNTER_LINES_BEFORE_CAMERA_WIDEN: DialogueLine[] = [
@@ -74,7 +74,7 @@ export const INVESTIGATION_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "……うん" },
 ];
 
-// シーン6終盤：2回目のセーブを促す直前の短いナレーション（セーブ必須イベントの導入部分）。
+// シーン6終盤：2回目のセーブを促す直前の短いイベント会話（セーブ必須イベントの導入部分）。
 export const BEFORE_SECOND_SAVE_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "（……また、あいつがいたらどうしよう）" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "（念のために、記録しておこっかな……）" },

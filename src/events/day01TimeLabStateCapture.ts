@@ -1,7 +1,7 @@
 import { TimeLabScene } from "../scenes/TimeLabScene";
 import { DialogueLine } from "../systems/dialogue";
 import { getMemoryUnlockToastText, isMemoryUnlocked, unlockMemory } from "../systems/memory";
-import { setGamePhase } from "../systems/gamePhase";
+import { setGamePhase } from "../phase/gamePhase";
 
 // day1.mdシーン3「日課の状態キャプチャ」の会話の前半。ヒカリに頼まれてセーブするまでの部分。
 // 時間研究室に到着した直後に自動で再生する（TimeLabScene.onRoomReady参照）。
@@ -42,7 +42,7 @@ const TIME_LAB_STATE_CAPTURE_LINES: DialogueLine[] = [
 // （continueDay01TimeLabStateCaptureAfterSave参照）。
 export function runDay01TimeLabStateCapture(scene: TimeLabScene): void {
   scene.fadeOutWhiteFlash(() => {
-    scene.startNarratedDialogue(TIME_LAB_STATE_CAPTURE_INTRO_LINES, () => {
+    scene.startEventDialogue(TIME_LAB_STATE_CAPTURE_INTRO_LINES, () => {
       setGamePhase(scene, "day01_timelab_waiting_for_save");
       scene.updateGamePhaseText();
     });
@@ -61,7 +61,7 @@ export function continueDay01TimeLabStateCaptureAfterSave(scene: TimeLabScene): 
   // セーブが完了した直後の状態で、静かにセーブデータを更新する
   // （ゲームオーバー→ロードで同じセーブ待ちに戻ってしまうのを防ぐ。BaseGameplayScene参照）。
   scene.refreshSaveSnapshotAfterMandatoryEvent();
-  scene.startNarratedDialogue(TIME_LAB_STATE_CAPTURE_LINES, () => {
+  scene.startEventDialogue(TIME_LAB_STATE_CAPTURE_LINES, () => {
     const wasAlreadyUnlocked = isMemoryUnlocked(scene, "research", "research-4");
     unlockMemory(scene, "research", "research-4");
     if (!wasAlreadyUnlocked) {

@@ -1,11 +1,11 @@
 import { NorthCorridorScene } from "../scenes/NorthCorridorScene";
-import { setGamePhase } from "../systems/gamePhase";
+import { setGamePhase } from "../phase/gamePhase";
 import { runDay01Cornered } from "./day01Cornered";
 import {
   HIKARI_CHANGE_NOTICED_LINES,
   VEIL_AFTERMATH_LINES,
   VEIL_LINES,
-} from "../phaseDialogues/003_day01Investigation";
+} from "./day01InvestigationDialogues";
 
 // day1.mdシーン7「調査中に気づく違和感」〜シーン9「逃げ道のない場所」まで一連の自動演出
 // （カットシーン）。2回目のセーブ後、ヒカリ・ユウジと共に影のいた場所（北廊下）を
@@ -29,8 +29,8 @@ export function runDay01Veil(
   scene.showCompanionSprite("ユウジ", "yuji", centerGridX - 1, centerGridY - 1);
   scene.showCompanionSprite("ヒカリ", "hikari", centerGridX + 1, centerGridY - 1);
 
-  scene.startNarratedDialogue(HIKARI_CHANGE_NOTICED_LINES, () => {
-    scene.startNarratedDialogue(VEIL_LINES, () => {
+  scene.startEventDialogue(HIKARI_CHANGE_NOTICED_LINES, () => {
+    scene.startEventDialogue(VEIL_LINES, () => {
       setGamePhase(scene, "day01_hikari_change_noticed");
       scene.updateGamePhaseText();
 
@@ -49,7 +49,7 @@ export function runDay01Veil(
       scene.spawnScriptedEnemyAtGrid(centerGridX + SPAWN_DISTANCE_TILES, centerGridY); // 右
       scene.spawnScriptedEnemyAtGrid(centerGridX, centerGridY + SPAWN_DISTANCE_TILES); // 下
 
-      scene.startNarratedDialogue(VEIL_AFTERMATH_LINES, () => {
+      scene.startEventDialogue(VEIL_AFTERMATH_LINES, () => {
         // 逃げるシーンの自動演出：プレイヤーを空間研究室前まで自動で走らせる。
         // TODO: 現在は瞬間的な移動のみ。影に追われている緊張感を出すため、将来的には
         // Tweenで数マス分の移動アニメーションを挟んでから詰む、という演出にしたい。

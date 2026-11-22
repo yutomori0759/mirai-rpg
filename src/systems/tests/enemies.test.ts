@@ -8,7 +8,7 @@ import {
   updateEnemyPosition,
 } from "../enemies";
 import { addDistortionWave } from "../distortionWave";
-import { setGamePhase } from "../gamePhase";
+import { setGamePhase } from "../../phase/gamePhase";
 
 // 敵の自然出現は、day1.mdの一連のチュートリアルイベントを終えたフェーズ（day01_cornered以降）
 // でのみ有効になる（gamePhase.ts isEnemySpawningEnabled参照）。歪曲波の値だけを見るテストでは、

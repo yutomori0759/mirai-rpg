@@ -1,14 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { createTestScene } from "./testScene";
+import { createTestScene } from "../../systems/tests/testScene";
 import {
   getGamePhase,
   getMovementLockedGuideText,
   getObjectiveForPhase,
   isDistortionWaveCounterVisible,
   isEnemySpawningEnabled,
-  isHikariAccompanyingMirai,
   isMovementLocked,
-  isYujiAccompanyingMirai,
   setGamePhase,
 } from "../gamePhase";
 
@@ -146,43 +144,4 @@ describe("gamePhase", () => {
     });
   });
 
-  describe("isYujiAccompanyingMirai", () => {
-    test("ユウジがまだ開発室にいる段階（北廊下での確認を含む）は同行していない", () => {
-      expect(isYujiAccompanyingMirai("day01_corridor_encounter_done")).toBe(false);
-      expect(isYujiAccompanyingMirai("day01_yuji_checking_corridor")).toBe(false);
-    });
-
-    test("開発室での報告を終えた（day01_yuji_report_done）以降、day01_corneredまで同行する", () => {
-      expect(isYujiAccompanyingMirai("day01_yuji_report_done")).toBe(true);
-      expect(isYujiAccompanyingMirai("day01_investigation_in_progress")).toBe(true);
-      expect(isYujiAccompanyingMirai("day01_investigation_waiting_for_save")).toBe(true);
-      expect(isYujiAccompanyingMirai("day01_investigation_done")).toBe(true);
-      expect(isYujiAccompanyingMirai("day01_hikari_change_noticed")).toBe(true);
-      expect(isYujiAccompanyingMirai("day01_cornered")).toBe(true);
-    });
-
-    test("それ以外のフェーズ（まだシーン4以前）は同行していない", () => {
-      expect(isYujiAccompanyingMirai("day01_morning")).toBe(false);
-      expect(isYujiAccompanyingMirai("day01_timelab_done")).toBe(false);
-    });
-  });
-
-  describe("isHikariAccompanyingMirai", () => {
-    test("ヒカリがまだ時間研究室にいる段階（ユウジと合流する前）は同行していない", () => {
-      expect(isHikariAccompanyingMirai("day01_yuji_report_done")).toBe(false);
-    });
-
-    test("ユウジと合流し会話が始まった（day01_investigation_in_progress）以降、day01_corneredまで同行する", () => {
-      expect(isHikariAccompanyingMirai("day01_investigation_in_progress")).toBe(true);
-      expect(isHikariAccompanyingMirai("day01_investigation_waiting_for_save")).toBe(true);
-      expect(isHikariAccompanyingMirai("day01_investigation_done")).toBe(true);
-      expect(isHikariAccompanyingMirai("day01_hikari_change_noticed")).toBe(true);
-      expect(isHikariAccompanyingMirai("day01_cornered")).toBe(true);
-    });
-
-    test("それ以外のフェーズは同行していない", () => {
-      expect(isHikariAccompanyingMirai("day01_morning")).toBe(false);
-      expect(isHikariAccompanyingMirai("day01_timelab_done")).toBe(false);
-    });
-  });
 });

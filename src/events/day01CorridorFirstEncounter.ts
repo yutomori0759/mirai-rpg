@@ -1,9 +1,9 @@
 import { NorthCorridorScene } from "../scenes/NorthCorridorScene";
-import { setGamePhase } from "../systems/gamePhase";
+import { setGamePhase } from "../phase/gamePhase";
 import {
   CORRIDOR_FIRST_ENCOUNTER_LINES_AFTER_CAMERA_WIDEN,
   CORRIDOR_FIRST_ENCOUNTER_LINES_BEFORE_CAMERA_WIDEN,
-} from "../phaseDialogues/003_day01Investigation";
+} from "./day01InvestigationDialogues";
 
 // 初遭遇イベントの間だけ使う、広角寄りのズーム倍率。通常のCAMERA_ZOOM（1.8倍）だと、
 // 北廊下の奥に出現させた影がプレイヤーの画面にほとんど見切れてしまうため、
@@ -12,7 +12,7 @@ const WIDE_CAMERA_ZOOM = 1.2;
 const CAMERA_ZOOM_TWEEN_DURATION_MS = 400;
 
 // day1.mdシーン4「黒い影との初遭遇」。ヒカリに頼まれてユウジを呼びに北廊下へ入った直後、
-// 自動でナレーションを再生する。「……え？」で一旦止め、カメラを広角にしてから黒い影を
+// 自動でイベント会話を再生する。「……え？」で一旦止め、カメラを広角にしてから黒い影を
 // 中央の交差点に1体出現させ、残りのセリフ（怯えて逃げ出す）を再生する。
 // 以降は通常の操作（BaseGameplayScene.tryMove/updateEnemies）で、敵が遅い速度で
 // プレイヤーを追ってくる。開発室（day01YujiReport.tsが担当）へ逃げ込めば、
@@ -24,10 +24,10 @@ export function runDay01CorridorFirstEncounter(
   centerGridX: number,
   centerGridY: number,
 ): void {
-  scene.startNarratedDialogue(CORRIDOR_FIRST_ENCOUNTER_LINES_BEFORE_CAMERA_WIDEN, () => {
+  scene.startEventDialogue(CORRIDOR_FIRST_ENCOUNTER_LINES_BEFORE_CAMERA_WIDEN, () => {
     scene.setCameraZoom(WIDE_CAMERA_ZOOM, CAMERA_ZOOM_TWEEN_DURATION_MS);
     scene.spawnScriptedEnemyAtGrid(centerGridX, centerGridY);
-    scene.startNarratedDialogue(CORRIDOR_FIRST_ENCOUNTER_LINES_AFTER_CAMERA_WIDEN, () => {
+    scene.startEventDialogue(CORRIDOR_FIRST_ENCOUNTER_LINES_AFTER_CAMERA_WIDEN, () => {
       setGamePhase(scene, "day01_corridor_encounter_done");
       scene.updateGamePhaseText();
     });

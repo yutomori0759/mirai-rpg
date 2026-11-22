@@ -31,7 +31,7 @@ import {
   isDistortionWaveCounterVisible,
   isMovementLocked,
   setGamePhase,
-} from "../systems/gamePhase";
+} from "../phase/gamePhase";
 import {
   calculateEnemySpawnPosition,
   getTargetEnemyCount,
@@ -237,7 +237,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   private whiteFlashOverlay!: Phaser.GameObjects.Rectangle;
 
   // 白フラッシュ演出の最中、プレイヤーの移動・メニュー操作を一時的にロックするためのフラグ。
-  // フラッシュが終わってナレーション会話（activeDialogue）が始まれば、そちらが通常の入力ブロックを
+  // フラッシュが終わってイベント会話（activeDialogue）が始まれば、そちらが通常の入力ブロックを
   // 引き継ぐので、このフラグはフラッシュ再生中だけtrueにする。
   private isCutsceneLocked = false;
 
@@ -270,9 +270,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 今進行中の会話の相手となっているNPC（会話終了時に知識解放の判定に使う）。NPC以外の会話（調べる物など）ではnull。
   private activeDialogueNpc: Npc | null = null;
 
-  // startNarratedDialogue()で始めた会話が最後まで終わったときに呼ぶコールバック。
+  // startEventDialogue()で始めた会話が最後まで終わったときに呼ぶコールバック。
   // 会話中でなければnull。NPCとの通常会話や単発メッセージでは使わない。
-  private onNarratedDialogueEnd: (() => void) | null = null;
+  private onEventDialogueEnd: (() => void) | null = null;
 
   // 歪曲波の蓄積量を表示するテキスト
   private distortionWaveText!: Phaser.GameObjects.Text;
@@ -321,7 +321,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.facingDirection = "down";
     this.activeDialogue = null;
     this.activeDialogueNpc = null;
-    this.onNarratedDialogueEnd = null;
+    this.onEventDialogueEnd = null;
     this.isMenuOpen = false;
     this.menuState = createInitialMenuState();
     this.isGameOver = false;
@@ -1466,7 +1466,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     // 敵は、NPCとの通常会話で操作がブロックされている間は止めずに近づいてくる
     // （緊張感を保つため）。一方、次の2つの場合は完全に停止する：
-    // 1. ナレーション演出（startNarratedDialogueで始めた、activeDialogueNpcがnullの自動会話）の
+    // 1. イベント会話（startEventDialogueで始めた、activeDialogueNpcがnullの自動会話）の
     //    最中。台本上まだ接触していないはずの場面（例：影に迫られて「来ないで」と言っている
     //    最中）で、長い会話の間に不意打ちでゲームオーバーになってしまうのを防ぐため。
     // 2. メニューが開いている間。プレイヤーが記憶の確認等でメニューに集中している間も
@@ -1557,15 +1557,15 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
           this.showMemoryUnlockToast(getMemoryUnlockToastText(category, entryId));
         }
       }
-      // NPCとの通常会話（調べる物・ナレーションではない）が終わったタイミングで、
+      // NPCとの通常会話（調べる物・イベント会話ではない）が終わったタイミングで、
       // サブクラス（各部屋）がイベント発生などの判定をできるようにするフック。
       const finishedNpc = this.activeDialogueNpc;
-      // startNarratedDialogue()で始めた会話なら、終了コールバックを呼ぶ
+      // startEventDialogue()で始めた会話なら、終了コールバックを呼ぶ
       // （フェーズを進めるタイミングなど、呼び出し元が後処理をしたい場合に使う）
-      const onEnd = this.onNarratedDialogueEnd;
+      const onEnd = this.onEventDialogueEnd;
       this.activeDialogue = null;
       this.activeDialogueNpc = null;
-      this.onNarratedDialogueEnd = null;
+      this.onEventDialogueEnd = null;
       this.hideDialogueWindow();
       onEnd?.();
       if (finishedNpc) {
@@ -1670,19 +1670,19 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     text: string,
     onDialogueEnd?: () => void,
   ): void {
-    this.startNarratedDialogue([{ speakerName, portraitKey, text }], onDialogueEnd);
+    this.startEventDialogue([{ speakerName, portraitKey, text }], onDialogueEnd);
   }
 
   // 会話ウィンドウを使って、複数行の会話を開始する（NPCとの会話ではなく、ゲーム開始時の第一声のような
   // 「部屋に入った瞬間に自動で始まる演出」用）。update()の通常の会話進行（activeDialogueを見て
   // 次の行へ進める処理）にそのまま乗る。onDialogueEndを渡すと、会話が最後まで終わったときに呼ばれる。
-  public startNarratedDialogue(
+  public startEventDialogue(
     lines: DialogueLine[],
     onDialogueEnd?: () => void,
   ): void {
     this.activeDialogue = new DialogueSession(lines);
     this.activeDialogueNpc = null;
-    this.onNarratedDialogueEnd = onDialogueEnd ?? null;
+    this.onEventDialogueEnd = onDialogueEnd ?? null;
     this.showDialogueWindow();
     this.renderCurrentDialogueLine();
   }
