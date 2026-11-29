@@ -248,7 +248,7 @@ export function runChapter2EmergencyMeeting(
                         unlockMemoryIfNeeded(scene, "research-18"); // 巻き戻し先の調整という研究目標
 
                         scene.startEventDialogue(MEETING_LINES_PART9A, () => {
-                          unlockMemoryIfNeeded(scene, "research-19"); // 全体緊急会議まとめ
+                          unlockMemoryIfNeeded(scene, "research-19"); // ループ知識共有会議
 
                           scene.startEventDialogue(MEETING_LINES_PART9B, () => {
                             setGamePhase(scene, "chapter2_morning_meeting_done");
