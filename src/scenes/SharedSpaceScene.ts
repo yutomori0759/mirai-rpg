@@ -2,8 +2,8 @@ import { BaseGameplayScene, Npc } from "./BaseGameplayScene";
 import { getNpcVisitCount } from "../systems/npcVisits";
 import { getGamePhase } from "../phase/gamePhase";
 import { getRoomPresenceIfPresent } from "../phase/characterPresence";
-import { runDay01MorningMeeting } from "../events/day01MorningMeeting";
-import { runDay02EmergencyMeeting } from "../events/day02EmergencyMeeting";
+import { runChapter1MorningMeeting } from "../events/chapter1MorningMeeting";
+import { runChapter2EmergencyMeeting } from "../events/chapter2EmergencyMeeting";
 import {
   SHARED_SPACE,
   SPAWN_IN_NORTH_CORRIDOR_FROM_SHARED_SPACE,
@@ -14,12 +14,12 @@ import {
 // タダユキ→博士の研究室の話（職員）、ナオキ→空間制御の話（実験）、サエ→昔の地球の話（この世界）。
 
 /**
- * 共有スペース：day1.mdの「共有スペース」に相当する部屋。マップ全体の中心。
+ * 共有スペース：chapter1.mdの「共有スペース」に相当する部屋。マップ全体の中心。
  * 研究員との朝の会話、テーブル、コーヒーメーカー、古い新聞を置く。
  * 上の扉で北廊下、下の扉で南廊下へつながる。
  */
 export class SharedSpaceScene extends BaseGameplayScene {
-  // テーブル（2x2マス）の左上のマス座標。buildRoom()で設定し、朝の会議イベント（events/day01MorningMeeting.ts）に渡す。
+  // テーブル（2x2マス）の左上のマス座標。buildRoom()で設定し、朝の会議イベント（events/chapter1MorningMeeting.ts）に渡す。
   private deskGridX = 0;
   private deskGridY = 0;
 
@@ -93,7 +93,7 @@ export class SharedSpaceScene extends BaseGameplayScene {
     this.addObstacleTile(deskGridX, deskGridY, "desk");
     this.addObstacleTile(deskGridX + 1, deskGridY, "desk");
 
-    // 調べられる物：コーヒーメーカーと古い新聞（day1.mdの共有スペースから引用）
+    // 調べられる物：コーヒーメーカーと古い新聞（chapter1.mdの共有スペースから引用）
     // 四隅を削った分、少し中央寄りに置く
     this.addExaminable(
       gx + 4,
@@ -139,10 +139,10 @@ export class SharedSpaceScene extends BaseGameplayScene {
       46,
     );
 
-    // NPC：朝の全員集合（day1.mdシーン2「共有スペース」の初回会話・再会話から引用）。
+    // NPC：朝の全員集合（chapter1.mdシーン2「共有スペース」の初回会話・再会話から引用）。
     // 各フェーズで実際にここにいるか、いる場合の会話データ・記憶解放先は、
     // phase/characterPresence.tsのCHARACTER_PRESENCE_BY_PHASEで一元管理している
-    // （day01_morningの間だけ配置され、会議イベント（day01MorningMeeting.ts）が終わると
+    // （chapter1_morningの間だけ配置され、会議イベント（chapter1MorningMeeting.ts）が終わると
     // 5人はそれぞれの研究場所へ散る）。
     const phase = getGamePhase(this);
     const sceneKey = this.scene.key;
@@ -192,24 +192,24 @@ export class SharedSpaceScene extends BaseGameplayScene {
     this.player = this.createPlayerSprite("mirai");
   }
 
-  // day02_morning（day01_corneredからの初回完全巻き戻し直後）に共有スペースへ入ってきた
-  // 瞬間、day2.mdシーン2〜9の緊急会議を自動で始める（day02EmergencyMeeting.ts参照）。
-  // 二重発火防止として、会議終了時にday02_morning_meeting_doneへ進める。
+  // chapter2_morning（chapter1_corneredからの初回完全巻き戻し直後）に共有スペースへ入ってきた
+  // 瞬間、chapter2.mdシーン2〜9の緊急会議を自動で始める（chapter2EmergencyMeeting.ts参照）。
+  // 二重発火防止として、会議終了時にchapter2_morning_meeting_doneへ進める。
   protected onRoomReady(): void {
-    if (getGamePhase(this) === "day02_morning") {
-      runDay02EmergencyMeeting(this, this.deskGridX, this.deskGridY);
+    if (getGamePhase(this) === "chapter2_morning") {
+      runChapter2EmergencyMeeting(this, this.deskGridX, this.deskGridY);
     }
   }
 
-  // NPCとの会話が終わるたびに呼ばれる。5人全員と1回以上会話済みなら朝の会議イベント（day01MorningMeeting）を始める。
+  // NPCとの会話が終わるたびに呼ばれる。5人全員と1回以上会話済みなら朝の会議イベント（chapter1MorningMeeting）を始める。
   protected onNpcDialogueEnd(_npc: Npc): void {
-    if (getGamePhase(this) !== "day01_morning") {
-      return; // day01_morning以外（会議済み、または別のフェーズ）では何もしない
+    if (getGamePhase(this) !== "chapter1_morning") {
+      return; // chapter1_morning以外（会議済み、または別のフェーズ）では何もしない
     }
     if (!this.haveAllFiveTalkedAtLeastOnce()) {
       return;
     }
-    runDay01MorningMeeting(this, this.deskGridX, this.deskGridY);
+    runChapter1MorningMeeting(this, this.deskGridX, this.deskGridY);
   }
 
   // タダユキ・サエ・ユウジ・ナオキ・ヒカリの5人全員が、1回以上会話済みかどうかを判定する。

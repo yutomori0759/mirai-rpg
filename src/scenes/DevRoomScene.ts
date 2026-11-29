@@ -6,12 +6,12 @@ import {
 import { getGamePhase } from "../phase/gamePhase";
 import { getRoomPresenceIfPresent } from "../phase/characterPresence";
 import {
-  continueDay01YujiReportBackInDevRoom,
-  runDay01YujiReport,
-} from "../events/day01YujiReport";
+  continueChapter1YujiReportBackInDevRoom,
+  runChapter1YujiReport,
+} from "../events/chapter1YujiReport";
 
 /**
- * 開発室：day1.mdの「開発室」に相当する部屋。ユウジの作業場所。
+ * 開発室：chapter1.mdの「開発室」に相当する部屋。ユウジの作業場所。
  * 左の扉で北廊下へつながる。
  */
 export class DevRoomScene extends BaseGameplayScene {
@@ -65,7 +65,7 @@ export class DevRoomScene extends BaseGameplayScene {
     // 右上の角を削り、矩形そのままの部屋にならないようにする（L字型）
     this.carveCorner(DEV_ROOM, "topRight", 4);
 
-    // 調べられる物：工具箱・試作品・サエの作業メモ（day1.mdの開発室から引用）
+    // 調べられる物：工具箱・試作品・サエの作業メモ（chapter1.mdの開発室から引用）
     this.addExaminable(
       gx + widthInTiles - 3,
       gy + heightInTiles - 3,
@@ -133,7 +133,7 @@ export class DevRoomScene extends BaseGameplayScene {
 
     // NPC：ユウジ。各フェーズで実際に開発室にいるか、いる場合の会話データは、
     // phase/characterPresence.tsのCHARACTER_PRESENCE_BY_PHASEで一元管理している
-    // （day1.mdシーン5以降、ユウジはミライと行動を共にするため同行中は配置しない）。
+    // （chapter1.mdシーン5以降、ユウジはミライと行動を共にするため同行中は配置しない）。
     const phase = getGamePhase(this);
     const yujiLocation = getRoomPresenceIfPresent(phase, "yuji", this.scene.key);
     if (yujiLocation) {
@@ -157,17 +157,17 @@ export class DevRoomScene extends BaseGameplayScene {
     this.player = this.createPlayerSprite("mirai");
   }
 
-  // day1.mdシーン5「ユウジへの報告」を、北廊下で影に追われて逃げ込んだ直後に自動で始める。
-  // 北廊下での確認（day01_yuji_checking_corridor）を終えて戻ってきた場合は、
+  // chapter1.mdシーン5「ユウジへの報告」を、北廊下で影に追われて逃げ込んだ直後に自動で始める。
+  // 北廊下での確認（chapter1_yuji_checking_corridor）を終えて戻ってきた場合は、
   // 白フラッシュの最中から続きの会話を再生する。
   protected onRoomReady(): void {
     const phase = getGamePhase(this);
-    if (phase === "day01_corridor_encounter_done") {
-      runDay01YujiReport(this);
+    if (phase === "chapter1_corridor_encounter_done") {
+      runChapter1YujiReport(this);
       return;
     }
-    if (phase === "day01_yuji_checking_corridor_done") {
-      continueDay01YujiReportBackInDevRoom(this);
+    if (phase === "chapter1_yuji_checking_corridor_done") {
+      continueChapter1YujiReportBackInDevRoom(this);
     }
   }
 }

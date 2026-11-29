@@ -1,12 +1,12 @@
 import { DialogueLine } from "../systems/dialogue";
 
-// day1.mdシーン4〜9の、ヒカリの時間研究室で歪曲波が初めて観測された（day01_timelab_done）
+// chapter1.mdシーン4〜9の、ヒカリの時間研究室で歪曲波が初めて観測された（chapter1_timelab_done）
 // 以降の一連のイベントで使う会話データ。各イベント本体はsrc/events/配下に置き、
 // 会話データ（定数）だけをここに集約する（AGENTS.md「ディレクトリ構成」参照）。
 
-// シーン4：北廊下で黒い影に初遭遇したときのイベント会話（day01TimeLabStateCapture.tsの続きで、
+// シーン4：北廊下で黒い影に初遭遇したときのイベント会話（chapter1TimeLabStateCapture.tsの続きで、
 // 開発室へ向かう途中に発生する）。前半（影を見つけるまで）と後半（カメラを広角にした後、
-// 怯えて逃げ出すまで）に分けている（day01CorridorFirstEncounter.ts参照）。
+// 怯えて逃げ出すまで）に分けている（chapter1CorridorFirstEncounter.ts参照）。
 export const CORRIDOR_FIRST_ENCOUNTER_LINES_BEFORE_CAMERA_WIDEN: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "ユウジさん、開発室かな〜" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……ん？ 誰かいる？" },
@@ -20,7 +20,7 @@ export const CORRIDOR_FIRST_ENCOUNTER_LINES_AFTER_CAMERA_WIDEN: DialogueLine[] =
 
 // シーン5：開発室でユウジに報告する会話。北廊下から開発室へ逃げ込んだ直後に自動再生する。
 // 「確認しましょう」で一旦止め、ユウジと一緒に北廊下へ移動して「何もいません」を実際に
-// その場で見せる（day01YujiReport.ts参照）。3つに分割している：
+// その場で見せる（chapter1YujiReport.ts参照）。3つに分割している：
 // 1. 開発室での報告（YUJI_REPORT_LINES_IN_DEV_ROOM）
 // 2. 北廊下に移動した直後の確認（YUJI_REPORT_LINES_IN_CORRIDOR）
 // 3. 開発室に戻ってからの続き（YUJI_REPORT_LINES_BACK_IN_DEV_ROOM）
@@ -51,7 +51,7 @@ export const YUJI_REPORT_LINES_BACK_IN_DEV_ROOM: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "はーい！" },
 ];
 
-// シーン6：時間研究室に戻り、歪曲波の調査を進める会話（day1.mdの観測ログ・補助計測器・
+// シーン6：時間研究室に戻り、歪曲波の調査を進める会話（chapter1.mdの観測ログ・補助計測器・
 // 初号機資料の3つの探索は仮実装のスコープ外とし、会話だけで要点を進める簡略版）。
 export const INVESTIGATION_LINES: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "ユウジさん、来てくれたんですね！" },

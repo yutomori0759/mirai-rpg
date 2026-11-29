@@ -81,7 +81,7 @@ export function createOpenedMenuState(): MenuStateData {
 
 // メニューの「記憶を確認」カテゴリ一覧に表示すべきカテゴリだけを返す。
 // shadow（影）カテゴリは、1件以上解放済みの記憶がない間はまだ存在が知られていない情報のため、
-// カテゴリ自体を選択肢に出さない（day01YujiReport.ts参照。影の初回遭遇後、
+// カテゴリ自体を選択肢に出さない（chapter1YujiReport.ts参照。影の初回遭遇後、
 // ユウジとの会話を終えた時点でshadow-1が解放され、ここで初めて選択肢に現れる）。
 function getVisibleMemoryCategories(
   isMemoryUnlocked: (category: MemoryCategory, entryId: string) => boolean,

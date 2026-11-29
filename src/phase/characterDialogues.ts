@@ -1,7 +1,7 @@
 import { DialogueLine } from "../systems/dialogue";
 
-// gamePhaseが"day01_morning"の間（共有スペースで5人全員に話しかけたとき）の会話データ。
-// day1.mdシーン2「共有スペース」の初回会話・再会話をそのまま再現する。
+// gamePhaseが"chapter1_morning"の間（共有スペースで5人全員に話しかけたとき）の会話データ。
+// chapter1.mdシーン2「共有スペース」の初回会話・再会話をそのまま再現する。
 // 各定数は2次元配列：[0]が初回会話、[1]が2回目以降（再会話）の会話。
 // 2回目以降に話しかけたときは、配列の末尾（＝再会話）がそのまま繰り返される。
 
@@ -116,7 +116,7 @@ export const MORNING_HIKARI_LINE_SETS: DialogueLine[][] = [
   ],
 ];
 
-// gamePhaseが"day01_morning_meeting_done"以降、朝の会議を終えて各研究場所に散った
+// gamePhaseが"chapter1_morning_meeting_done"以降、朝の会議を終えて各研究場所に散った
 // 5人に話しかけたときの会話データ（任意の軽い雑談）。
 
 // 博士の旧研究室（OldLabScene）でタダユキに話しかけたときの会話。
@@ -130,7 +130,7 @@ export const AFTER_MEETING_TADAYUKI_LINE_SETS: DialogueLine[][] = [
 ];
 
 // 開発室（DevRoomScene）でユウジに話しかけたときの会話。
-// TODO: day1.mdシーン5相当の本格的な報告イベントとの接続は未実装。
+// TODO: chapter1.mdシーン5相当の本格的な報告イベントとの接続は未実装。
 export const AFTER_MEETING_YUJI_LINE_SETS: DialogueLine[][] = [
   [
     { speakerName: "ミライ", portraitKey: "mirai", text: "ユウジさん、試作品の確認？" },
@@ -162,7 +162,7 @@ export const AFTER_MEETING_NAOKI_LINE_SETS: DialogueLine[][] = [
 ];
 
 // 時間研究室（TimeLabScene）でヒカリに話しかけたときの会話。
-// day1.mdシーン3「日課の状態キャプチャ」のイベントを見終えた後の再会話用。
+// chapter1.mdシーン3「日課の状態キャプチャ」のイベントを見終えた後の再会話用。
 export const AFTER_MEETING_HIKARI_LINE_SETS: DialogueLine[][] = [
   [
     { speakerName: "ミライ", portraitKey: "mirai", text: "歪曲波、本当に出てるんだね！" },
@@ -172,9 +172,9 @@ export const AFTER_MEETING_HIKARI_LINE_SETS: DialogueLine[][] = [
   ],
 ];
 
-// gamePhaseが"day02_morning"の間（day2.mdシーン1〜9、緊急会議が始まる前）、まだ各自の
+// gamePhaseが"chapter2_morning"の間（chapter2.mdシーン1〜9、緊急会議が始まる前）、まだ各自の
 // 通常の立ち位置にいる5人に話しかけたときの会話データ。会議そのものはミライが共有スペースに
-// 入ってきた瞬間に自動で始まるため（day02EmergencyMeeting.ts）、この会話は実質使われない想定
+// 入ってきた瞬間に自動で始まるため（chapter2EmergencyMeeting.ts）、この会話は実質使われない想定
 // だが、型の整合性のために用意する。
 
 export const DAY02_MORNING_TADAYUKI_LINE_SETS: DialogueLine[][] = [
@@ -207,7 +207,7 @@ export const DAY02_MORNING_HIKARI_LINE_SETS: DialogueLine[][] = [
   ],
 ];
 
-// gamePhaseが"day02_morning_meeting_done"以降、緊急会議（day2.mdシーン9末尾の役割分担）を
+// gamePhaseが"chapter2_morning_meeting_done"以降、緊急会議（chapter2.mdシーン9末尾の役割分担）を
 // 終えて各自の持ち場に散った4人に話しかけたときの会話データ（ヒカリはミライに同行するため
 // 固定NPCとしては配置しない）。
 

@@ -7,7 +7,7 @@ import { getGamePhase } from "../phase/gamePhase";
 import { getRoomPresenceIfPresent } from "../phase/characterPresence";
 
 /**
- * 博士の旧研究室：day1.mdの「博士の旧研究室／タダユキの作業場所」に相当する部屋。
+ * 博士の旧研究室：chapter1.mdの「博士の旧研究室／タダユキの作業場所」に相当する部屋。
  * 北廊下から1本道でつながる最奥の部屋。下の扉のみ。
  */
 export class OldLabScene extends BaseGameplayScene {
@@ -106,7 +106,7 @@ export class OldLabScene extends BaseGameplayScene {
       ],
     );
 
-    // NPC：タダユキ・サエ（day1.mdシーン2「朝の締め」の後、博士の旧研究室で資料整理をしている）。
+    // NPC：タダユキ・サエ（chapter1.mdシーン2「朝の締め」の後、博士の旧研究室で資料整理をしている）。
     // サエは朝の会議以降ずっとタダユキの手伝いに回る設定のため、開発室ではなくここに配置する。
     // 各フェーズで実際にここにいるか、いる場合の会話データは、phase/characterPresence.tsの
     // CHARACTER_PRESENCE_BY_PHASEで一元管理している。

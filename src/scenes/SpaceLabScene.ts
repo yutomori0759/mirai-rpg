@@ -7,8 +7,8 @@ import { getGamePhase } from "../phase/gamePhase";
 import { getRoomPresenceIfPresent } from "../phase/characterPresence";
 
 /**
- * 空間研究室：day1.mdの「空間研究室」に相当する部屋。ナオキの研究場所。
- * day1.mdでは実験中は施錠されているが、施錠ロジックは未実装（TODO）。今は普通に出入りできる。
+ * 空間研究室：chapter1.mdの「空間研究室」に相当する部屋。ナオキの研究場所。
+ * chapter1.mdでは実験中は施錠されているが、施錠ロジックは未実装（TODO）。今は普通に出入りできる。
  * 北廊下から1本道でつながる袋小路。右の扉のみ。
  */
 export class SpaceLabScene extends BaseGameplayScene {
@@ -104,7 +104,7 @@ export class SpaceLabScene extends BaseGameplayScene {
       ],
     );
 
-    // NPC：ナオキ（day1.mdシーン2「朝の締め」の後、自分の研究場所である空間研究室へ移動している）。
+    // NPC：ナオキ（chapter1.mdシーン2「朝の締め」の後、自分の研究場所である空間研究室へ移動している）。
     // 各フェーズで実際にここにいるか、いる場合の会話データは、phase/characterPresence.tsの
     // CHARACTER_PRESENCE_BY_PHASEで一元管理している。
     const naokiLocation = getRoomPresenceIfPresent(getGamePhase(this), "naoki", this.scene.key);

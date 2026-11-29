@@ -99,7 +99,7 @@ describe("memory", () => {
       ["research-4", "research-5", "research-6", "research-7"].includes(entry.id),
     );
     expect(distortionEntries).toHaveLength(4);
-    // 1番目（research-4）は、day1.mdシーン3で解放される基本説明であり、
+    // 1番目（research-4）は、chapter1.mdシーン3で解放される基本説明であり、
     // ゲーム開始時点ではまだ未解放（???として表示される）必要がある
     const scene = createTestScene();
     expect(isMemoryUnlocked(scene, "research", "research-4")).toBe(false);

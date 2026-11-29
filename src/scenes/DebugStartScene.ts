@@ -3,7 +3,7 @@ import { GamePhase, setGamePhase } from "../phase/gamePhase";
 
 // ブラウザのURLに ?debugPhase=xxx を付けて起動すると、そのフェーズの状態から
 // 直接始められるようにするための開発用シーン。例：
-//   http://localhost:5173/?debugPhase=day01_morning_meeting_done
+//   http://localhost:5173/?debugPhase=chapter1_morning_meeting_done
 // 通常のプレイ（パラメータなし）では、このシーンは一瞬で素通りしてTitleSceneへ進む。
 // デバッグ起動時はタイトル画面を経由せず、指定フェーズの部屋へ直接飛ぶ。
 // 本番公開前に消す・隠すような仕組みは今はまだ用意していない（開発中のみ使う前提）。
@@ -12,28 +12,28 @@ import { GamePhase, setGamePhase } from "../phase/gamePhase";
 // そのフェーズになった直後にプレイヤーがいるはずの部屋を指定する。
 const START_SCENE_BY_DEBUG_PHASE: Record<GamePhase, string> = {
   opening: "OpeningScene",
-  day01_morning: "SharedSpaceScene",
-  day01_morning_meeting_done: "TimeLabScene",
-  day01_timelab_waiting_for_save: "TimeLabScene",
-  day01_timelab_done: "TimeLabScene",
-  day01_corridor_encounter_done: "DevRoomScene",
-  day01_yuji_checking_corridor: "NorthCorridorScene",
-  day01_yuji_checking_corridor_done: "DevRoomScene",
-  day01_yuji_report_done: "TimeLabScene",
-  // day01_investigation_in_progressは、runDay01Investigation()の会話が進行中であることを
+  chapter1_morning: "SharedSpaceScene",
+  chapter1_morning_meeting_done: "TimeLabScene",
+  chapter1_timelab_waiting_for_save: "TimeLabScene",
+  chapter1_timelab_done: "TimeLabScene",
+  chapter1_corridor_encounter_done: "DevRoomScene",
+  chapter1_yuji_checking_corridor: "NorthCorridorScene",
+  chapter1_yuji_checking_corridor_done: "DevRoomScene",
+  chapter1_yuji_report_done: "TimeLabScene",
+  // chapter1_investigation_in_progressは、runChapter1Investigation()の会話が進行中であることを
   // 示すマーカー的なフェーズ（TimeLabScene.onRoomReadyの対象外）。このフェーズでデバッグ起動
   // すると、会話の途中からではなく通常のフリー状態で時間研究室に立つだけになる。
-  day01_investigation_in_progress: "TimeLabScene",
-  day01_investigation_waiting_for_save: "TimeLabScene",
-  day01_investigation_done: "NorthCorridorScene",
-  // day01_hikari_change_noticedは、runDay01Veil()の自動演出の途中で一瞬だけ経由する
+  chapter1_investigation_in_progress: "TimeLabScene",
+  chapter1_investigation_waiting_for_save: "TimeLabScene",
+  chapter1_investigation_done: "NorthCorridorScene",
+  // chapter1_hikari_change_noticedは、runChapter1Veil()の自動演出の途中で一瞬だけ経由する
   // マーカー的なフェーズになった（帳の発生〜詰みまで一本道で自動進行するため）。
   // このフェーズでデバッグ起動すると、演出の途中の状態ではなく通常のフリー状態で
   // 北廊下に立つだけになる（onRoomReadyの対象外）。
-  day01_hikari_change_noticed: "NorthCorridorScene",
-  day01_cornered: "NorthCorridorScene",
-  day02_morning: "MiraisRoomScene",
-  day02_morning_meeting_done: "SharedSpaceScene",
+  chapter1_hikari_change_noticed: "NorthCorridorScene",
+  chapter1_cornered: "NorthCorridorScene",
+  chapter2_morning: "MiraisRoomScene",
+  chapter2_morning_meeting_done: "SharedSpaceScene",
 };
 
 // 文字列がGamePhaseとして妥当な値かどうかを判定する（URLパラメータは何でも入力できるため）。

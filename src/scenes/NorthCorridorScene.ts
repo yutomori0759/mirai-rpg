@@ -8,9 +8,9 @@ import {
   SPAWN_IN_SPACE_LAB,
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
-import { runDay01CorridorFirstEncounter } from "../events/day01CorridorFirstEncounter";
-import { continueDay01YujiReportInCorridor } from "../events/day01YujiReport";
-import { runDay01Veil } from "../events/day01Veil";
+import { runChapter1CorridorFirstEncounter } from "../events/chapter1CorridorFirstEncounter";
+import { continueChapter1YujiReportInCorridor } from "../events/chapter1YujiReport";
+import { runChapter1Veil } from "../events/chapter1Veil";
 
 // 十字の通路の幅（マス数）。中央の交差点を通らないと反対側へ行けない構造にする。
 const ARM_WIDTH = 3;
@@ -19,7 +19,7 @@ const ARM_WIDTH = 3;
  * 北廊下：共有スペースの北側にある十字形の廊下。
  * 上＝博士の旧研究室、左＝空間研究室（ナオキ）、右＝開発室（サエ・ユウジ）、下＝共有スペース。
  * 四隅は壁になっており、中央の交差点を通らないと反対側の腕へは行けない。
- * day1.mdシーン8「博士の旧研究室へ向かう廊下・分岐」の舞台に相当する。
+ * chapter1.mdシーン8「博士の旧研究室へ向かう廊下・分岐」の舞台に相当する。
  */
 export class NorthCorridorScene extends BaseGameplayScene {
   constructor() {
@@ -32,7 +32,7 @@ export class NorthCorridorScene extends BaseGameplayScene {
     this.load.image("lamp", "assets/placeholder/items/lamp.png");
     this.load.image("notice", "assets/placeholder/items/notice.png");
     this.load.image("door", "assets/placeholder/backgrounds/door.png");
-    // ユウジ・ヒカリの同行スプライト表示用（day01YujiReport.ts, day01Veil.ts参照）
+    // ユウジ・ヒカリの同行スプライト表示用（chapter1YujiReport.ts, chapter1Veil.ts参照）
     this.load.image("yuji", "assets/placeholder/characters/yuji/yuji.png");
     this.load.image("hikari", "assets/placeholder/characters/hikari/hikari.png");
   }
@@ -77,7 +77,7 @@ export class NorthCorridorScene extends BaseGameplayScene {
       { gridX: doorToSharedSpaceGridX, gridY: doorToSharedSpaceGridY },
     ]);
 
-    // 調べられる物：非常灯（博士の旧研究室側の腕）、空間研究室の扉の掲示（day1.mdの廊下から引用）
+    // 調べられる物：非常灯（博士の旧研究室側の腕）、空間研究室の扉の掲示（chapter1.mdの廊下から引用）
     this.addExaminable(
       centerX,
       gy + 1,
@@ -99,29 +99,29 @@ export class NorthCorridorScene extends BaseGameplayScene {
       ],
     );
 
-    // トリガーゾーン：day1.mdシーン4「黒い影との初遭遇」。
-    // day01_timelab_doneの間だけ、交差点を抜けて開発室側の腕（X座標がcenterX+2以上の
+    // トリガーゾーン：chapter1.mdシーン4「黒い影との初遭遇」。
+    // chapter1_timelab_doneの間だけ、交差点を抜けて開発室側の腕（X座標がcenterX+2以上の
     // どのマスでも）に入った瞬間に発火する（部屋に入った瞬間ではなく、実際に開発室方面へ
     // 進んだタイミングにすることで、そのまま逃げると自然に開発室の扉へ向かえる導線にする）。
     // 1マスだけでなく腕全体を範囲にすることで、プレイヤーが腕の中でどのY座標を通っても
     // 確実に発火する（addTriggerZone参照）。
     const phase = getGamePhase(this);
-    if (phase === "day01_timelab_done") {
+    if (phase === "chapter1_timelab_done") {
       this.addTriggerZone({ minGridX: centerX + 2 }, () => {
-        runDay01CorridorFirstEncounter(this, centerX, centerY);
+        runChapter1CorridorFirstEncounter(this, centerX, centerY);
       });
     }
 
-    // トリガーゾーン：day1.mdシーン7「調査中に気づく違和感」〜シーン9「逃げ道のない場所」まで
-    // 一連の自動演出（カットシーン）。day01_investigation_doneの間だけ、十字の交差点
+    // トリガーゾーン：chapter1.mdシーン7「調査中に気づく違和感」〜シーン9「逃げ道のない場所」まで
+    // 一連の自動演出（カットシーン）。chapter1_investigation_doneの間だけ、十字の交差点
     // （ARM_WIDTH分の3x3マス）に入った瞬間に発火する。下端（共有スペース側）から入って
     // きたプレイヤーが、交差点の真ん中あたりに到達したタイミングで帳が発生する演出にするため、
     // 腕の奥（旧研究室側）まで進ませる必要はない。ユウジの部屋（右）からヒカリの部屋
-    // （下の南廊下経由）へ向かう動線は、そもそもこのday01_investigation_doneのフェーズに
+    // （下の南廊下経由）へ向かう動線は、そもそもこのchapter1_investigation_doneのフェーズに
     // なるのは2回目のセーブ後の1回限りなので、「北廊下を経由しただけで難色を示す」矛盾は起きない。
     // 発火後は自動演出がプレイヤーを空間研究室前（左端の扉の手前）まで動かし、
-    // そのままday01_corneredまで進める（runDay01Veil参照）。
-    if (phase === "day01_investigation_done") {
+    // そのままchapter1_corneredまで進める（runChapter1Veil参照）。
+    if (phase === "chapter1_investigation_done") {
       this.addTriggerZone(
         {
           minGridX: centerX - 1,
@@ -130,7 +130,7 @@ export class NorthCorridorScene extends BaseGameplayScene {
           maxGridY: centerY + 1,
         },
         () => {
-          runDay01Veil(this, centerX, centerY, doorToSpaceLabGridX + 1, doorToSpaceLabGridY);
+          runChapter1Veil(this, centerX, centerY, doorToSpaceLabGridX + 1, doorToSpaceLabGridY);
         },
       );
     }
@@ -182,17 +182,17 @@ export class NorthCorridorScene extends BaseGameplayScene {
     this.player = this.createPlayerSprite("mirai");
   }
 
-  // day1.mdシーン5の途中（ユウジと一緒に北廊下へ確認に戻ってくる）イベントを、
+  // chapter1.mdシーン5の途中（ユウジと一緒に北廊下へ確認に戻ってくる）イベントを、
   // 北廊下に入った直後のフェーズに応じて自動で始める。
   // シーン4・7〜9は、部屋に入った瞬間ではなく特定の腕に進んだ瞬間に発火する
   // トリガーゾーン方式に変更した（buildRoom参照）。シーン7〜9はVeil発生後、
-  // 自動演出の中でday01_corneredまで一本道で進むため、onRoomReadyでの処理は不要になった。
+  // 自動演出の中でchapter1_corneredまで一本道で進むため、onRoomReadyでの処理は不要になった。
   protected onRoomReady(): void {
     const phase = getGamePhase(this);
-    if (phase === "day01_yuji_checking_corridor") {
+    if (phase === "chapter1_yuji_checking_corridor") {
       // シーン5の途中：ユウジと一緒に「確認しましょう」と北廊下へ戻ってきた直後。
       // もう影がいないことをその場で見せ、終わったら開発室へ戻る。
-      continueDay01YujiReportInCorridor(this);
+      continueChapter1YujiReportInCorridor(this);
     }
   }
 }

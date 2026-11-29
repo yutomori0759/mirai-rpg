@@ -99,7 +99,7 @@ export const SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB = {
 };
 
 // --- 北廊下 ⇔ 空間研究室（ナオキ） ---
-// day1.mdシーン9「空間研究室付近の袋小路」。施錠ロジックは未実装で、今は普通に出入りできる。
+// chapter1.mdシーン9「空間研究室付近の袋小路」。施錠ロジックは未実装で、今は普通に出入りできる。
 
 // 北廊下から来たときの、空間研究室での出現位置（右の扉のすぐ左のマス）
 export const SPAWN_IN_SPACE_LAB = {

@@ -30,7 +30,7 @@ export const STAFF_MEMBER_LABELS: Record<StaffMember, string> = {
 // 1件の記憶。idはカテゴリ内で一意（研究所メンバーはさらに人物内で一意）。
 // contentは仮テキスト。実際の台詞・説明文は後でdocsとレビューしながら詰める。
 // initiallyUnlocked: trueの記憶は、ゲーム開始時点でミライ（≒プレイヤー）が既に知っている情報として
-// 最初から解放済みにする。day1.mdのシーン2（朝の初回会話）で語られる人物像の範囲、
+// 最初から解放済みにする。chapter1.mdのシーン2（朝の初回会話）で語られる人物像の範囲、
 // characters.mdの「誰が何を知っているか」表でミライが知っているとされる範囲が根拠になる。
 export type MemoryEntry = {
   id: string;
@@ -43,7 +43,7 @@ export type MemoryEntry = {
 // 並び順はALL_STAFF_MEMBERS（古参順：博士→タダユキ→サエ→ユウジ→ナオキ→ヒカリ→ミライ）に揃えている。
 // 各人物の1番目は、年齢・立場だけの概要情報（characters.mdの早見表相当）で、
 // ゲーム開始時点でミライが既に知っている情報としてinitiallyUnlocked: trueにしている。
-// 2番目は、day1.mdシーン2（朝の初回会話）で語られる日常的な人物像で、ゲーム開始時点ではまだ未解放（???）。
+// 2番目は、chapter1.mdシーン2（朝の初回会話）で語られる日常的な人物像で、ゲーム開始時点ではまだ未解放（???）。
 export const STAFF_MEMORIES: Record<StaffMember, MemoryEntry[]> = {
   // 博士：故人（享年80、死因未決定）。直接会話はできず、記録・遺品・他NPCの語りから解放される想定。
   // 本名「シズク」は本文で明かす。ミライ・タダユキ・サエ・ユウジは生前の博士を直接知っているが、
@@ -195,18 +195,18 @@ export const RESEARCH_MEMORIES: MemoryEntry[] = [
     initiallyUnlocked: true,
   },
   { id: "research-3", title: "初号機の歴史", content: "（仮）2441年8月31日の隕石衝突。初号機を稼働させたが完全には逸らせず、数億人規模の死傷者と気候変動が起きた（文明は失われない規模）。" },
-  // 歪曲波について軽→重の4段階（day1.mdシーン3「日課の状態キャプチャ」で歪曲波-1を解放する）。
+  // 歪曲波について軽→重の4段階（chapter1.mdシーン3「日課の状態キャプチャ」で歪曲波-1を解放する）。
   { id: "research-4", title: "歪曲波とは（基本）", content: "（仮）ミライの中に蓄積されるエネルギー。時間制御・空間制御を行うための動力になる。" },
   { id: "research-5", title: "歪曲波の基礎理論", content: "（仮）観測によって生じるという理論。一方向の観測でも微弱に発生する。" },
   { id: "research-6", title: "セーブ／ロードの仕組み", content: "（仮）歪曲波を増やす仕組みそのもの。研究員は検知できない。" },
   { id: "research-7", title: "歪曲波増幅の観測", content: "（仮）初号機開発時、無生物より知的存在が近いほうが歪曲波が増幅するという観測結果。" },
   { id: "research-8", title: "二号機に人格を搭載した理由", content: "（仮）歪曲波増幅の観測結果を踏まえ、二号機（2443年5月5日完成）に当初から人格を搭載した判断。" },
   { id: "research-9", title: "時間制御と空間制御の関係", content: "（仮）同系統の動力である可能性。空間制御は初号機で実証済み、時間制御は未実証のまま。" },
-  { id: "research-10", title: "タイムリープの定義", content: "（仮）記憶と経験のみが遡るという結論（Day2の緊急会議で確定）。" },
+  { id: "research-10", title: "タイムリープの定義", content: "（仮）記憶と経験のみが遡るという結論（チャプター2の緊急会議で確定）。" },
   { id: "research-11", title: "二号機の正体", content: "（仮）ミライに空間制御機能が眠っている可能性。" },
   { id: "research-12", title: "観測者の意思", content: "（仮）能動的に干渉できる知的存在だという結論。" },
   { id: "research-13", title: "操作インターフェース", content: "（仮）ユウジが開発する、初号機への接続を実装する技術（TRUE HAPPY実現手段）。" },
-  // Day2の緊急会議（docs/scenario/day2.md）で解放される記憶（軽→重ではなく、会議の進行順）。
+  // チャプター2の緊急会議（docs/scenario/chapter2.md）で解放される記憶（軽→重ではなく、会議の進行順）。
   { id: "research-14", title: "緊急会議の始まり", content: "（仮）前の周回で起きたこと（黒い影、ヒカリとユウジが目の前から消えたこと、自ら時間を戻したこと）をミライが話し、研究員たちが信じて緊急会議が始まった。" },
   { id: "research-15", title: "歪曲波の異常な蓄積", content: "（仮）ヒカリの計測で、ミライの歪曲波が初号機稼働以来一度も観測されなかった量まで急増していたことが判明。ミライの証言を裏付ける最初の物的証拠。" },
   { id: "research-16", title: "目的の一本化", content: "（仮）博士の研究の後追い、ミライ以外での地球救済研究を一旦すべて保留し、研究所全体の目的をミライの状況理解と安全確保に一本化した。" },
@@ -237,7 +237,7 @@ export const WORLD_MEMORIES: MemoryEntry[] = [
 // 1件も解放されていない間は、メニューの「記憶を確認」にこのカテゴリ自体が表示されない
 // （systems/menuState.tsのgetVisibleMemoryCategories参照）。
 // 1番目は「初めて逃げ切った」体験そのものを指し、初遭遇後にユウジへの報告会話を終えた
-// タイミングで解放する（day01YujiReport.ts・BaseGameplayScene.unlockShadowMemoryIfNeeded参照）。
+// タイミングで解放する（chapter1YujiReport.ts・BaseGameplayScene.unlockShadowMemoryIfNeeded参照）。
 export const SHADOW_MEMORIES: MemoryEntry[] = [
   { id: "shadow-1", title: "初めて、逃げ切った", content: "（仮）黒いもや状の何かに追われ、十分な距離を取ると見失わせられることを知った。倒す方法は分からない。" },
   { id: "shadow-2", title: "帳 — 誰もいなくなる感覚", content: "（仮）追われている間、周りにいたはずの研究員の姿がふっと消え、画面全体が薄暗くなる感覚があった。助けを呼んでも誰にも届かない。" },

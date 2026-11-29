@@ -124,7 +124,7 @@ type Door = {
 
 // トリガーゾーン：プレイヤーが指定した矩形範囲（マス座標）に足を踏み入れた瞬間に
 // 1回だけコールバックを呼ぶ。扉と違い部屋移動は起こさず、同じ部屋の中で「ここまで進んだら
-// イベントを起こす」という位置ベースの演出（day1.mdシーン4・8のような「十字廊下の奥まで
+// イベントを起こす」という位置ベースの演出（chapter1.mdシーン4・8のような「十字廊下の奥まで
 // 進んだら影が現れる」等）に使う。
 // minGridX/maxGridX/minGridY/maxGridYは省略可能（undefinedの軸は無制限）。例えば
 // 「X座標がこれ以上なら」だけを条件にしたい場合はminGridXだけを指定する。
@@ -192,7 +192,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   private npcs: Npc[] = [];
 
   // 同行キャラの見た目だけの表示（話しかけ・障害物化はしない）。名前をキーにして複数体管理する。
-  // day1.mdシーン4〜9のように、ユウジ・ヒカリ等がイベントの間だけ画面に映っている、という
+  // chapter1.mdシーン4〜9のように、ユウジ・ヒカリ等がイベントの間だけ画面に映っている、という
   // 簡易演出に使う（addCompanionSprite参照）。
   private companionSprites = new Map<string, Phaser.GameObjects.Sprite>();
 
@@ -763,7 +763,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   }
 
   // ゲームオーバー画面で選択を決定したときの処理。
-  // セーブがあればロードし、無ければゲーム開始時点（day01_morningの最初の部屋）へ戻す。
+  // セーブがあればロードし、無ければゲーム開始時点（chapter1_morningの最初の部屋）へ戻す。
   private confirmGameOverSelection(): void {
     // ロード時の歪曲波の増加量。セーブよりかなり軽くする（docs/mechanics.mdの「ゲームオーバー自体に
     // 特別なペナルティはない」という設計意図を踏まえつつ、ロードという干渉自体のコストは残す）。
@@ -1050,19 +1050,19 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
    * 「時間を戻す」の仮実装。docs/mechanics.mdの完全巻き戻しに相当する。
    * 世界側の状態（歪曲波の蓄積、研究員たちの記憶＝NPCの会話の進み具合）はリセットするが、
    * プレイヤー側の記憶（知識フラグ）は周回を越えて保持される設計のため、ここではリセットしない。
-   * ゲーム全体の進行フェーズ（gamePhase）は、openingの先（day01_morning系）に限っては
-   * 一緒にリセットする。day01_morning_meeting_doneのようなday01_morning内の細かい進行状況は、
+   * ゲーム全体の進行フェーズ（gamePhase）は、openingの先（chapter1_morning系）に限っては
+   * 一緒にリセットする。chapter1_morning_meeting_doneのようなchapter1_morning内の細かい進行状況は、
    * NPCの会話進行と同じ「世界側の状態」のため、巻き戻しで一緒に戻してよい
-   * （openingそのものへは戻さない。巻き戻しはday01_morningの中で起きる出来事のため）。
+   * （openingそのものへは戻さない。巻き戻しはchapter1_morningの中で起きる出来事のため）。
    * 今回は最小実装として、ミライの個室の最初の状態にシーンを再起動する。
    * 画面を一瞬真っ白にする演出（playWhiteFlash）を挟み、完全に白い状態の間にシーンを
    * 切り替える。遷移先（MiraisRoomScene）はstartWithWhiteFlash: trueで開始し、
    * onRoomReady()側でfadeOutWhiteFlash()を呼んで通常表示へ戻す。
    *
-   * 例外：day01_cornered（day1.mdシーン9、Day1初めての完全巻き戻し）からの巻き戻しだけは、
-   * day01_morningへ戻らずday02_morningへ進める。Day2の緊急会議（day2.md）に続くのは
-   * この1回限りのため、それ以外のフェーズからの巻き戻しは従来通りday01_morningへ戻す
-   * （day02_morning以降で再び巻き戻した場合、Day2の会議を毎回繰り返さないようにする）。
+   * 例外：chapter1_cornered（chapter1.mdシーン9、チャプター1初めての完全巻き戻し）からの巻き戻しだけは、
+   * chapter1_morningへ戻らずchapter2_morningへ進める。チャプター2の緊急会議（chapter2.md）に続くのは
+   * この1回限りのため、それ以外のフェーズからの巻き戻しは従来通りchapter1_morningへ戻す
+   * （chapter2_morning以降で再び巻き戻した場合、チャプター2の会議を毎回繰り返さないようにする）。
    */
   private rewindTime(): void {
     this.playWhiteFlash(() => {
@@ -1070,10 +1070,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       resetAllNpcVisits(this);
       corruptEligibleMemoriesOnRewind(this);
       const phaseBeforeRewind = getGamePhase(this);
-      if (phaseBeforeRewind === "day01_cornered") {
-        setGamePhase(this, "day02_morning");
+      if (phaseBeforeRewind === "chapter1_cornered") {
+        setGamePhase(this, "chapter2_morning");
       } else if (phaseBeforeRewind !== "opening") {
-        setGamePhase(this, "day01_morning");
+        setGamePhase(this, "chapter1_morning");
       }
       this.scene.start("MiraisRoomScene", { startWithWhiteFlash: true });
     });
@@ -1144,7 +1144,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player, true);
   }
 
-  // メインカメラのズーム倍率を変更する。day1.mdシーン4の初遭遇イベントのように、
+  // メインカメラのズーム倍率を変更する。chapter1.mdシーン4の初遭遇イベントのように、
   // 通常のCAMERA_ZOOMだと影の位置が画面外に見切れてしまう演出で、一時的に広角にするために使う。
   // durationMsを指定すると、その時間でなめらかにズームを変化させる（0または省略時は即時変更）。
   public setCameraZoom(zoom: number, durationMs = 0): void {
@@ -1669,7 +1669,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // セーブが完了するたびに呼ばれるフック。各部屋（BaseGameplaySceneのサブクラス）で
   // オーバーライドして、「セーブを実行するまで会話が進まない」イベントの続きを始める
-  // などに使う。例：TimeLabSceneでday1.mdシーン3のセーブ待ちイベントを進める。
+  // などに使う。例：TimeLabSceneでchapter1.mdシーン3のセーブ待ちイベントを進める。
   protected onSaveCompleted(): void {
     // デフォルトでは何もしない
   }
@@ -1730,7 +1730,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 「影」カテゴリの最初の記憶（shadow-1）は、ここでは解放しない。初遭遇イベントでは
   // 逃げ切った直後に何度も部屋を移動するため、ここで解放すると「ユウジに報告する前に
   // 影の記憶が見える」という台本と食い違う体験になる。実際の解放は、初遭遇後ユウジへの
-  // 報告会話を終えたタイミングで行う（day01YujiReport.ts参照）。
+  // 報告会話を終えたタイミングで行う（chapter1YujiReport.ts参照）。
   private exitChasingMode(): void {
     this.npcs.forEach((npc) => {
       npc.sprite.setVisible(true);
@@ -1740,7 +1740,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   }
 
   // 「影」カテゴリの指定した記憶が未解放なら解放し、トーストを表示する。初めて解放する記憶のみ
-  // 通知する（既に解放済みの場合は何もしない）。day01YujiReport.ts等、ストーリー進行の節目で
+  // 通知する（既に解放済みの場合は何もしない）。chapter1YujiReport.ts等、ストーリー進行の節目で
   // 影の記憶を解放するイベント側から呼ぶ想定。
   public unlockShadowMemoryIfNeeded(entryId: string): void {
     if (!isMemoryUnlocked(this, "shadow", entryId)) {
@@ -1776,7 +1776,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.enemies.push({ shape });
   }
 
-  // ストーリー上決まった位置・タイミングで敵（黒い影）を1体出現させる（day1.mdシーン4・8のような
+  // ストーリー上決まった位置・タイミングで敵（黒い影）を1体出現させる（chapter1.mdシーン4・8のような
   // スクリプトイベント用）。歪曲波の蓄積量によらず常に出現させられる点が、歪曲波に応じた自然出現
   // （tryMove内のshouldSpawnEnemyOnMove）と異なる。帳（NPC非表示・画面暗転）の演出も合わせて行う。
   public spawnScriptedEnemyAtGrid(gridX: number, gridY: number): void {
@@ -1787,7 +1787,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     }
   }
 
-  // スクリプトイベントで出現させた敵（黒い影）を全て取り除く。day1.mdシーン4のように
+  // スクリプトイベントで出現させた敵（黒い影）を全て取り除く。chapter1.mdシーン4のように
   // 「逃げ切ったら敵が自然に消える」のではなく、ストーリーの都合で明示的に退場させたい場合に使う。
   public despawnAllEnemies(): void {
     this.enemies.forEach((enemy) => enemy.shape.destroy());
@@ -1899,7 +1899,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   }
 
   // トリガーゾーンを矩形範囲に登録するヘルパー。プレイヤーがその範囲内のどこかのマスに
-  // 足を踏み入れた瞬間、1回だけonEnterを呼ぶ（day1.mdシーン4・8のような「十字廊下の奥まで
+  // 足を踏み入れた瞬間、1回だけonEnterを呼ぶ（chapter1.mdシーン4・8のような「十字廊下の奥まで
   // 進んだら影が現れる」といった、位置をきっかけにしたイベント発火に使う）。
   // 扉と違い障害物化・部屋移動はしない。
   //

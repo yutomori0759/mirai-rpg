@@ -16,7 +16,7 @@ const SPAWN_CHANCE_PER_MOVE = 0.05;
  */
 export function getTargetEnemyCount(scene: Phaser.Scene): number {
   if (!isEnemySpawningEnabled(getGamePhase(scene))) {
-    return 0; // Day1序盤・歪曲波カウンター非表示の間は、自然出現の敵を一切出さない
+    return 0; // チャプター1序盤・歪曲波カウンター非表示の間は、自然出現の敵を一切出さない
   }
   const distortionWave = getDistortionWave(scene);
   if (distortionWave < ENEMY_SPAWN_DISTORTION_THRESHOLD) {
@@ -37,7 +37,7 @@ export function getTargetEnemyCount(scene: Phaser.Scene): number {
  */
 export function shouldSpawnEnemyOnMove(scene: Phaser.Scene): boolean {
   if (!isEnemySpawningEnabled(getGamePhase(scene))) {
-    return false; // Day1序盤・歪曲波カウンター非表示の間は、自然出現の敵を一切出さない
+    return false; // チャプター1序盤・歪曲波カウンター非表示の間は、自然出現の敵を一切出さない
   }
   if (getDistortionWave(scene) < ENEMY_SPAWN_DISTORTION_THRESHOLD) {
     return false;
