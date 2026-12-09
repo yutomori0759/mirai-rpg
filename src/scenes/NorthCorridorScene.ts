@@ -27,7 +27,7 @@ export class NorthCorridorScene extends BaseGameplayScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.loadMiraiTextures();
     this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
     this.load.image("lamp", "assets/placeholder/items/lamp.png");
     this.load.image("notice", "assets/placeholder/items/notice.png");
@@ -179,7 +179,7 @@ export class NorthCorridorScene extends BaseGameplayScene {
       SPAWN_IN_NORTH_CORRIDOR_FROM_SHARED_SPACE.gridX,
       SPAWN_IN_NORTH_CORRIDOR_FROM_SHARED_SPACE.gridY,
     );
-    this.player = this.createPlayerSprite("mirai");
+    this.player = this.createPlayerSprite();
   }
 
   // chapter1.mdシーン5の途中（ユウジと一緒に北廊下へ確認に戻ってくる）イベントを、

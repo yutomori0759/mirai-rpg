@@ -16,7 +16,7 @@ export class OldLabScene extends BaseGameplayScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.loadMiraiTextures();
     this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
     this.load.image("document", "assets/placeholder/items/document.png");
     this.load.image("door", "assets/placeholder/backgrounds/door.png");
@@ -146,6 +146,6 @@ export class OldLabScene extends BaseGameplayScene {
       gx + Math.floor(widthInTiles / 2),
       gy + Math.floor(heightInTiles / 2),
     );
-    this.player = this.createPlayerSprite("mirai");
+    this.player = this.createPlayerSprite();
   }
 }

@@ -28,7 +28,7 @@ export class SharedSpaceScene extends BaseGameplayScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.loadMiraiTextures();
     this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
     this.load.image("desk", "assets/placeholder/items/desk.png");
     this.load.image("coffeemaker", "assets/placeholder/items/coffeemaker.png");
@@ -189,7 +189,7 @@ export class SharedSpaceScene extends BaseGameplayScene {
 
     // プレイヤーの初期位置（他の部屋から来ていない場合に使う）
     this.setPlayerStart(deskGridX, gy + heightInTiles - 3);
-    this.player = this.createPlayerSprite("mirai");
+    this.player = this.createPlayerSprite();
   }
 
   // chapter2_morning（chapter1_corneredからの初回完全巻き戻し直後）に共有スペースへ入ってきた

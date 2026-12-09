@@ -50,7 +50,7 @@ export class TimeLabScene extends BaseGameplayScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.loadMiraiTextures();
     this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
     this.load.image("scanner", "assets/placeholder/items/scanner.png");
     this.load.image("checklist", "assets/placeholder/items/checklist.png");
@@ -182,7 +182,7 @@ export class TimeLabScene extends BaseGameplayScene {
     this.roomCenterGridX = gx + Math.floor(widthInTiles / 2);
     this.roomCenterGridY = gy + Math.floor(heightInTiles / 2);
     this.setPlayerStart(this.roomCenterGridX, this.roomCenterGridY);
-    this.player = this.createPlayerSprite("mirai");
+    this.player = this.createPlayerSprite();
   }
 
   // 会議イベントから白フラッシュの最中に遷移してきた場合（chapter1_morning_meeting_done

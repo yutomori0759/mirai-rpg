@@ -37,7 +37,7 @@ export class MiraisRoomScene extends BaseGameplayScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.loadMiraiTextures();
     this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
     this.load.image("mirror", "assets/placeholder/items/mirror.png");
     this.load.image("photo", "assets/placeholder/items/photo.png");
@@ -150,7 +150,7 @@ export class MiraisRoomScene extends BaseGameplayScene {
 
     // プレイヤーの初期位置（他の部屋から来ていない場合に使う＝ゲーム開始地点）
     this.setPlayerStart(gx + Math.floor(widthInTiles / 2), gy + Math.floor(heightInTiles / 2));
-    this.player = this.createPlayerSprite("mirai");
+    this.player = this.createPlayerSprite();
   }
 
   // ゲーム開始直後（フェーズが"opening"のまま）だけ、ミライの第一声を再生してから

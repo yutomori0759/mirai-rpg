@@ -20,7 +20,7 @@ export class DevRoomScene extends BaseGameplayScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.loadMiraiTextures();
     this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
     this.load.image("tool", "assets/placeholder/items/tool.png");
     this.load.image("prototype", "assets/placeholder/items/prototype.png");
@@ -154,7 +154,7 @@ export class DevRoomScene extends BaseGameplayScene {
       gx + Math.floor(widthInTiles / 2),
       gy + Math.floor(heightInTiles / 2),
     );
-    this.player = this.createPlayerSprite("mirai");
+    this.player = this.createPlayerSprite();
   }
 
   // chapter1.mdシーン5「ユウジへの報告」を、北廊下で影に追われて逃げ込んだ直後に自動で始める。

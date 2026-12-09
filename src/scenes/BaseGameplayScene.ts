@@ -157,6 +157,54 @@ const DIRECTION_VECTORS: Record<Direction, { dx: number; dy: number }> = {
   right: { dx: 1, dy: 0 },
 };
 
+// ミライの表示に使うテクスチャキー・パス。4方向とも「直立／右足前／左足前」の3枚組を持つ。
+// 下向き直立だけは、会話ウィンドウの顔絵（showSingleMessage等）や他ファイルの
+// portraitKeyでも使われている既存キー"mirai"を流用する（向き接頭辞を付けない）。
+const MIRAI_TEXTURE_KEY = "mirai";
+
+type MiraiDirectionTextureKeys = {
+  idle: string;
+  stepRight: string;
+  stepLeft: string;
+};
+
+const MIRAI_TEXTURE_KEYS_BY_DIRECTION: Record<Direction, MiraiDirectionTextureKeys> = {
+  down: { idle: MIRAI_TEXTURE_KEY, stepRight: "mirai_down_step_right", stepLeft: "mirai_down_step_left" },
+  up: { idle: "mirai_up_idle", stepRight: "mirai_up_step_right", stepLeft: "mirai_up_step_left" },
+  left: { idle: "mirai_left_idle", stepRight: "mirai_left_step_right", stepLeft: "mirai_left_step_left" },
+  right: { idle: "mirai_right_idle", stepRight: "mirai_right_step_right", stepLeft: "mirai_right_step_left" },
+};
+
+const MIRAI_ASSET_PATHS_BY_DIRECTION: Record<Direction, MiraiDirectionTextureKeys> = {
+  down: {
+    idle: "assets/placeholder/characters/mirai/down/idle.png",
+    stepRight: "assets/placeholder/characters/mirai/down/step_right.png",
+    stepLeft: "assets/placeholder/characters/mirai/down/step_left.png",
+  },
+  up: {
+    idle: "assets/placeholder/characters/mirai/up/idle.png",
+    stepRight: "assets/placeholder/characters/mirai/up/step_right.png",
+    stepLeft: "assets/placeholder/characters/mirai/up/step_left.png",
+  },
+  left: {
+    idle: "assets/placeholder/characters/mirai/left/idle.png",
+    stepRight: "assets/placeholder/characters/mirai/left/step_right.png",
+    stepLeft: "assets/placeholder/characters/mirai/left/step_left.png",
+  },
+  right: {
+    idle: "assets/placeholder/characters/mirai/right/idle.png",
+    stepRight: "assets/placeholder/characters/mirai/right/step_right.png",
+    stepLeft: "assets/placeholder/characters/mirai/right/step_left.png",
+  },
+};
+
+const MIRAI_WALK_ANIM_KEYS_BY_DIRECTION: Record<Direction, string> = {
+  down: "mirai_walk_down",
+  up: "mirai_walk_up",
+  left: "mirai_walk_left",
+  right: "mirai_walk_right",
+};
+
 /**
  * 部屋（1つのマップ）を表すシーンの基底クラス。
  * グリッド移動、向き、調べる、扉での部屋間移動という「部屋共通の仕組み」をここにまとめ、
@@ -307,7 +355,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // startWithWhiteFlash: trueを渡すと、画面を真っ白な状態で開始する（イベントの途中で
   // 白いフラッシュの最中に別の部屋へ場面転換する演出用）。呼び出し側はonRoomReady()などで
   // fadeOutWhiteFlash()を呼び、白から通常の表示へフェードアウトさせる必要がある。
-  create(data?: { spawnGridX?: number; spawnGridY?: number; startWithWhiteFlash?: boolean }): void {
+  create(data?: {
+    spawnGridX?: number;
+    spawnGridY?: number;
+    startWithWhiteFlash?: boolean;
+    facingDirection?: Direction;
+  }): void {
     this.blockedTiles = new Set<string>();
     this.examinables = [];
     this.npcs = [];
@@ -318,7 +371,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.wasBeingChased = false;
     this.isCutsceneLocked = false;
     this.isMoving = false;
-    this.facingDirection = "down";
+    // 扉で部屋を移動してきた場合は、移動前に向いていた方向を引き継ぐ。それ以外
+    // （部屋の初回表示・デバッグ起動等）はdownを向いた状態から始める。
+    this.facingDirection = data?.facingDirection ?? "down";
     this.activeDialogue = null;
     this.activeDialogueNpc = null;
     this.onEventDialogueEnd = null;
@@ -344,6 +399,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.registerUiGameObject(this.objectiveText);
 
     this.buildRoom();
+    this.registerMiraiWalkAnimation();
 
     // 他の部屋から扉で来た場合は、その扉で指定された出現位置を使う
     this.playerGridX = data?.spawnGridX ?? this.playerGridX;
@@ -1175,12 +1231,61 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
    * 原点を足元に合わせる。座標は後でcreate()側のsetPosition()で確定するため、
    * ここでは仮の(0, 0)に置く。
    */
-  protected createPlayerSprite(textureKey: string): Phaser.GameObjects.Sprite {
-    const sprite = this.add.sprite(0, 0, textureKey);
+  protected createPlayerSprite(): Phaser.GameObjects.Sprite {
+    const sprite = this.add.sprite(0, 0, MIRAI_TEXTURE_KEYS_BY_DIRECTION[this.facingDirection].idle);
     sprite.setOrigin(0.5, 1);
     sprite.setDisplaySize(CHARACTER_DISPLAY_WIDTH_PX, CHARACTER_DISPLAY_HEIGHT_PX);
     this.registerWorldGameObject(sprite);
     return sprite;
+  }
+
+  // ミライの表示に使う4方向×3枚（直立／右足前／左足前）を読み込む。各部屋のpreload()から呼ぶ。
+  protected loadMiraiTextures(): void {
+    for (const direction of Object.keys(MIRAI_TEXTURE_KEYS_BY_DIRECTION) as Direction[]) {
+      const keys = MIRAI_TEXTURE_KEYS_BY_DIRECTION[direction];
+      const paths = MIRAI_ASSET_PATHS_BY_DIRECTION[direction];
+      this.load.image(keys.idle, paths.idle);
+      this.load.image(keys.stepRight, paths.stepRight);
+      this.load.image(keys.stepLeft, paths.stepLeft);
+    }
+  }
+
+  // 4方向それぞれの歩行アニメーション（直立→右足前→直立→左足前のループ）を登録する。
+  // アニメーションはシーン間で共有される（Phaserのanimsはゲーム全体で1つ）ため、
+  // 既に登録済みなら作り直さない。create()から毎回呼ばれる想定。
+  protected registerMiraiWalkAnimation(): void {
+    for (const direction of Object.keys(MIRAI_WALK_ANIM_KEYS_BY_DIRECTION) as Direction[]) {
+      const animKey = MIRAI_WALK_ANIM_KEYS_BY_DIRECTION[direction];
+      if (this.anims.exists(animKey)) {
+        continue;
+      }
+      const keys = MIRAI_TEXTURE_KEYS_BY_DIRECTION[direction];
+      this.anims.create({
+        key: animKey,
+        frames: [
+          { key: keys.idle },
+          { key: keys.stepRight },
+          { key: keys.idle },
+          { key: keys.stepLeft },
+        ],
+        frameRate: 6,
+        repeat: -1,
+      });
+    }
+  }
+
+  // 移動方向に応じて、プレイヤーの歩行アニメーションを再生する。第2引数trueにより、
+  // 既に同じアニメーションを再生中なら最初から再生し直さない（複数マスに渡って
+  // 歩き続けている間、1マスごとに歩行が途切れて見えるのを防ぐ）。
+  private updatePlayerWalkAnimation(direction: Direction): void {
+    this.player.play(MIRAI_WALK_ANIM_KEYS_BY_DIRECTION[direction], true);
+  }
+
+  // 歩行アニメーションを止め、向いている方向の直立テクスチャに戻す。立ち止まった時・
+  // 移動が障害物で止まった時に呼ぶ。
+  private stopPlayerWalkAnimation(): void {
+    this.player.anims.stop();
+    this.player.setTexture(MIRAI_TEXTURE_KEYS_BY_DIRECTION[this.facingDirection].idle);
   }
 
   // 同行キャラ（ユウジ・ヒカリ等）の見た目だけを、指定したマス座標に表示する。
@@ -1828,10 +1933,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     const targetGridY = this.playerGridY + dy;
 
     if (this.blockedTiles.has(this.tileKey(targetGridX, targetGridY))) {
+      this.stopPlayerWalkAnimation(); // 向きだけ変わって移動しない場合は、立ち止まった見た目に戻す
       return; // 障害物があるので移動しない（向きの変更はすでに済んでいる）
     }
 
     this.isMoving = true;
+    this.updatePlayerWalkAnimation(direction);
     this.playerGridX = targetGridX;
     this.playerGridY = targetGridY;
 
@@ -1859,6 +1966,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       duration: MOVE_DURATION_MS,
       onComplete: () => {
         this.isMoving = false;
+        // 移動キーが押されたままなら、次のupdate()ですぐにtryMove()が呼ばれ歩行が続く。
+        // 離されていれば、ここで立ち止まった見た目に戻す。
+        if (!this.getPressedDirection()) {
+          this.stopPlayerWalkAnimation();
+        }
         this.checkDoor(targetGridX, targetGridY);
       },
     });
@@ -1874,6 +1986,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.scene.start(door.targetSceneKey, {
         spawnGridX: door.spawnGridX,
         spawnGridY: door.spawnGridY,
+        facingDirection: this.facingDirection,
       });
       return;
     }

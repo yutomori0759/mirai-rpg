@@ -21,7 +21,7 @@ export class SouthCorridorScene extends BaseGameplayScene {
   }
 
   preload(): void {
-    this.load.image("mirai", "assets/placeholder/characters/mirai/mirai.png");
+    this.loadMiraiTextures();
     this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
     this.load.image("door", "assets/placeholder/backgrounds/door.png");
   }
@@ -97,6 +97,6 @@ export class SouthCorridorScene extends BaseGameplayScene {
       SPAWN_IN_SOUTH_CORRIDOR_FROM_SHARED_SPACE.gridX,
       SPAWN_IN_SOUTH_CORRIDOR_FROM_SHARED_SPACE.gridY,
     );
-    this.player = this.createPlayerSprite("mirai");
+    this.player = this.createPlayerSprite();
   }
 }
