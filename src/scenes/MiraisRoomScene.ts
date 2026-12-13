@@ -46,6 +46,7 @@ export class MiraisRoomScene extends BaseGameplayScene {
     this.load.image("door", "assets/placeholder/backgrounds/door.png");
     this.load.image("lamp_mcm", "assets/tiles/midcentury/lamp.png");
     this.load.image("frames", "assets/tiles/midcentury/frames.png");
+    this.load.image("book_stand", "assets/placeholder/items/book_stand.png");
   }
 
   protected buildRoom(): void {
@@ -136,6 +137,15 @@ export class MiraisRoomScene extends BaseGameplayScene {
       "frames",
       "飾られた写真",
       "小さい写真が2枚、並べて置かれてる",
+    );
+
+    // 本棚を配置してみる
+    this.addExaminable(
+      gx + Math.floor(widthInTiles / 2),
+      gy + 4,
+      "book_stand",
+      "本棚",
+      "本だぜ",
     );
 
     // 扉：右の壁から「南廊下」へ
