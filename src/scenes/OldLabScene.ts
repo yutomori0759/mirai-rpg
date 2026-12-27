@@ -1,14 +1,13 @@
 import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
   OLD_LAB,
-  SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB,
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
 import { getRoomPresenceIfPresent } from "../phase/characterPresence";
 
 /**
  * 博士の旧研究室：chapter1.mdの「博士の旧研究室／タダユキの作業場所」に相当する部屋。
- * 北廊下から1本道でつながる最奥の部屋。下の扉のみ。
+ * 下の扉で北廊下へつながる。
  */
 export class OldLabScene extends BaseGameplayScene {
   constructor() {
@@ -43,19 +42,7 @@ export class OldLabScene extends BaseGameplayScene {
 
     this.addFloor(OLD_LAB, 0x2a2515);
 
-    const doorToNorthCorridorGridX = gx + Math.floor(widthInTiles / 2);
-    const doorToNorthCorridorGridY = gy + heightInTiles - 1; // 下の壁
-
-    for (let i = 0; i < widthInTiles; i++) {
-      this.addWallTile(gx + i, gy);
-      if (gx + i !== doorToNorthCorridorGridX) {
-        this.addWallTile(gx + i, gy + heightInTiles - 1);
-      }
-    }
-    for (let i = 0; i < heightInTiles; i++) {
-      this.addWallTile(gx, gy + i);
-      this.addWallTile(gx + widthInTiles - 1, gy + i);
-    }
+    this.addPlaceholderWallsAndDoors("oldLab");
 
     // 右上の角を削り、矩形そのままの部屋にならないようにする（L字型）
     this.carveCorner(OLD_LAB, "topRight", 4);
@@ -132,15 +119,6 @@ export class OldLabScene extends BaseGameplayScene {
       );
     }
 
-    // 扉：下の壁から「北廊下」へ戻る
-    this.addDoor(
-      doorToNorthCorridorGridX,
-      doorToNorthCorridorGridY,
-      "door",
-      "NorthCorridorScene",
-      SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB.gridX,
-      SPAWN_IN_NORTH_CORRIDOR_FROM_OLD_LAB.gridY,
-    );
 
     this.setPlayerStart(
       gx + Math.floor(widthInTiles / 2),

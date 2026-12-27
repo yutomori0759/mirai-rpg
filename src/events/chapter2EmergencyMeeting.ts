@@ -219,7 +219,7 @@ export function runChapter2EmergencyMeeting(
         }
       });
       scene.movePlayerSpriteTo(miraiSeat.gridX, miraiSeat.gridY);
-      scene.focusCameraOnGrid(deskGridX + 0.5, deskGridY);
+      scene.focusCameraOnGrid(deskGridX, deskGridY + 0.5);
 
       scene.startEventDialogue(MEETING_LINES_PART1, () => {
         unlockMemoryIfNeeded(scene, "research-14"); // 緊急会議の始まり

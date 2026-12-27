@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import layout from "../../../public/assets/rooms/mirai/layout.json";
-import { MIRAIS_ROOM, SPAWN_IN_MIRAIS_ROOM } from "../../scenes/roomLayouts";
+import miraiLayout from "../../../public/assets/rooms/mirai/layout.json";
+import sharedLayout from "../../../public/assets/rooms/shared/layout.json";
+import { getMeetingSeats, getMiraiMeetingSeat } from "../../events/chapter1MorningMeeting";
+import { MIRAIS_ROOM, SHARED_SPACE } from "../../scenes/roomLayouts";
 import { findByInteraction, getInteractionsAroundTile } from "../interaction";
 
 describe("findByInteraction", () => {
@@ -17,11 +19,28 @@ describe("findByInteraction", () => {
 });
 
 describe("ミライの個室の配置データ", () => {
-  it("部屋の大きさと帰室位置がroomLayoutsと一致する", () => {
-    expect([layout.width, layout.height]).toEqual([MIRAIS_ROOM.widthInTiles, MIRAIS_ROOM.heightInTiles]);
-    expect(SPAWN_IN_MIRAIS_ROOM).toEqual({
-      gridX: MIRAIS_ROOM.x + layout.returnSpawn[0],
-      gridY: MIRAIS_ROOM.y + layout.returnSpawn[1],
-    });
+  it("部屋の大きさがroomLayoutsと一致する", () => {
+    expect([miraiLayout.width, miraiLayout.height]).toEqual([MIRAIS_ROOM.widthInTiles, MIRAIS_ROOM.heightInTiles]);
+  });
+});
+
+describe("共有スペースの配置データ", () => {
+  const toWorld = ([x, y]: number[]) => ({ gridX: SHARED_SPACE.x + x, gridY: SHARED_SPACE.y + y });
+
+  it("部屋の大きさがroomLayoutsと一致する", () => {
+    expect([sharedLayout.width, sharedLayout.height]).toEqual([SHARED_SPACE.widthInTiles, SHARED_SPACE.heightInTiles]);
+  });
+
+  it("ホワイトボードの位置は通れない", () => {
+    expect(sharedLayout.collision[7].slice(14, 17)).toEqual([1, 1, 1]);
+  });
+
+  it("会議の座席が配置データと一致する", () => {
+    const table = toWorld(sharedLayout.meeting.table);
+    const seats = getMeetingSeats(table.gridX, table.gridY);
+    for (const { label, seat } of sharedLayout.cast) {
+      expect(seats[label]).toEqual(toWorld(seat));
+    }
+    expect(getMiraiMeetingSeat(table.gridX, table.gridY)).toEqual(toWorld(sharedLayout.meeting.mirai));
   });
 });

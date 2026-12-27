@@ -1,0 +1,30 @@
+{
+  "image": "room.png",
+  "width": 19,
+  "height": 15,
+  "tileSize": 32,
+  "spawn": [9, 13],
+  "doors": [{"door": [9, 14], "returnSpawn": [9, 13], "facing": "up"}, {"door": [9, 3], "returnSpawn": [9, 4], "facing": "down"}, {"door": [18, 8], "returnSpawn": [17, 8], "facing": "left"}],
+  "playerDisplay": {"widthPx": 40, "heightPx": 60, "footOffsetYPx": -12},
+  "collision": [
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1],
+    [1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+    [1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  ],
+  "targets": [{"key": "coffeemaker", "label": "コーヒーメーカー", "messages": ["いい匂い〜。私も一杯もらおうかな", "やっぱり朝はこの匂いだよね"], "interactions": [{"stand": [4, 4], "facing": "up"}, {"stand": [5, 4], "facing": "up"}]}, {"key": "newspaper", "label": "古い新聞", "messages": ["『地上の天気予報』……天気を気にしてた時代があったんだなあ", "何度見ても、同じ記事が載ってる"], "interactions": [{"stand": [12, 4], "facing": "up"}, {"stand": [13, 4], "facing": "up"}]}, {"key": "sofa", "label": "休憩用のソファ", "messages": ["みんなが交代で休憩に使ってるんだって", "座るとちょっとだけ眠くなる"], "interactions": [{"stand": [2, 7], "facing": "down"}, {"stand": [3, 7], "facing": "down"}, {"stand": [1, 8], "facing": "right"}, {"stand": [1, 9], "facing": "right"}, {"stand": [2, 10], "facing": "up"}, {"stand": [3, 10], "facing": "up"}, {"stand": [5, 8], "facing": "left"}, {"stand": [5, 9], "facing": "left"}]}, {"key": "plant", "label": "観葉植物", "messages": ["地下でも元気に育ってる。誰が水をあげてるんだろう", "最近、少し伸びたような気がする"], "interactions": [{"stand": [15, 12], "facing": "down"}, {"stand": [14, 12], "facing": "right"}, {"stand": [16, 12], "facing": "left"}]}],
+  "cast": [{"key": "tadayuki", "label": "タダユキ", "pos": [2, 5], "seat": [8, 7]}, {"key": "sae", "label": "サエ", "pos": [16, 5], "seat": [10, 7]}, {"key": "yuji", "label": "ユウジ", "pos": [3, 10], "seat": [8, 10]}, {"key": "naoki", "label": "ナオキ", "pos": [14, 10], "seat": [10, 10]}, {"key": "hikari", "label": "ヒカリ", "pos": [11, 5], "seat": [12, 9]}],
+  "meeting": {"table": [9, 8], "blockedRect": [7, 8, 5, 2], "camera": [9, 8.5], "mirai": [6, 9]},
+  "foregrounds": [{"id": "lamp", "image": "lamp.png", "depthY": 262}, {"id": "table", "image": "table.png", "depthY": 301}, {"id": "sofa", "image": "sofa.png", "depthY": 316}, {"id": "shelf", "image": "shelf.png", "depthY": 255}, {"id": "side", "image": "side.png", "depthY": 296}, {"id": "stool", "image": "stool.png", "depthY": 326}, {"id": "board", "image": "board.png", "depthY": 257}, {"id": "cart", "image": "cart.png", "depthY": 341}, {"id": "west", "image": "west.png", "depthY": 436}, {"id": "east", "image": "east.png", "depthY": 436}]
+}

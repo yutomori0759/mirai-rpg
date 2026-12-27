@@ -1,7 +1,6 @@
 import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
   SPACE_LAB,
-  SPAWN_IN_NORTH_CORRIDOR_FROM_SPACE_LAB,
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
 import { getRoomPresenceIfPresent } from "../phase/characterPresence";
@@ -9,7 +8,7 @@ import { getRoomPresenceIfPresent } from "../phase/characterPresence";
 /**
  * 空間研究室：chapter1.mdの「空間研究室」に相当する部屋。ナオキの研究場所。
  * chapter1.mdでは実験中は施錠されているが、施錠ロジックは未実装（TODO）。今は普通に出入りできる。
- * 北廊下から1本道でつながる袋小路。右の扉のみ。
+ * 左の扉で北廊下、下の扉で東廊下へつながる。
  */
 export class SpaceLabScene extends BaseGameplayScene {
   constructor() {
@@ -43,26 +42,14 @@ export class SpaceLabScene extends BaseGameplayScene {
 
     this.addFloor(SPACE_LAB, 0x2a1a30);
 
-    const doorToNorthCorridorGridX = gx + widthInTiles - 1; // 右の壁
-    const doorToNorthCorridorGridY = gy + Math.floor(heightInTiles / 2);
-
-    for (let i = 0; i < widthInTiles; i++) {
-      this.addWallTile(gx + i, gy);
-      this.addWallTile(gx + i, gy + heightInTiles - 1);
-    }
-    for (let i = 0; i < heightInTiles; i++) {
-      this.addWallTile(gx, gy + i);
-      if (gy + i !== doorToNorthCorridorGridY) {
-        this.addWallTile(gx + widthInTiles - 1, gy + i);
-      }
-    }
+    this.addPlaceholderWallsAndDoors("spaceLab");
 
     // 左上の角を削り、矩形そのままの部屋にならないようにする（L字型）
     this.carveCorner(SPACE_LAB, "topLeft", 4);
 
     // 調べられる物：空間制御の実験装置（docs/world.mdの初号機・空間制御の記述から）
     this.addExaminable(
-      gx + 2,
+      gx + widthInTiles - 3,
       gy + Math.floor(heightInTiles / 2),
       "device",
       "実験装置",
@@ -118,15 +105,6 @@ export class SpaceLabScene extends BaseGameplayScene {
       );
     }
 
-    // 扉：右の壁から「北廊下」へ戻る（TODO: 実験中は施錠して入れなくする）
-    this.addDoor(
-      doorToNorthCorridorGridX,
-      doorToNorthCorridorGridY,
-      "door",
-      "NorthCorridorScene",
-      SPAWN_IN_NORTH_CORRIDOR_FROM_SPACE_LAB.gridX,
-      SPAWN_IN_NORTH_CORRIDOR_FROM_SPACE_LAB.gridY,
-    );
 
     this.setPlayerStart(
       gx + Math.floor(widthInTiles / 2),

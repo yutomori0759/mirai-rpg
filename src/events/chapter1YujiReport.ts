@@ -1,6 +1,6 @@
 import { DevRoomScene } from "../scenes/DevRoomScene";
 import { NorthCorridorScene } from "../scenes/NorthCorridorScene";
-import { SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM } from "../scenes/roomLayouts";
+import { getArrival } from "../scenes/mapLinks";
 import { setGamePhase } from "../phase/gamePhase";
 import {
   YUJI_REPORT_LINES_BACK_IN_DEV_ROOM,
@@ -16,12 +16,11 @@ export function runChapter1YujiReport(scene: DevRoomScene): void {
   scene.startEventDialogue(YUJI_REPORT_LINES_IN_DEV_ROOM, () => {
     scene.playWhiteFlash(() => {
       setGamePhase(scene, "chapter1_yuji_checking_corridor");
-      // 開発室の扉のすぐ前（SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM）に出現させる。
+      // 開発室の扉のすぐ前（開発室から入ったときの位置）に出現させる。
       // 北廊下の真ん中からではなく、ユウジと一緒に扉を出てすぐの場所から確認を始める見た目にする。
       scene.scene.start("NorthCorridorScene", {
         startWithWhiteFlash: true,
-        spawnGridX: SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridX,
-        spawnGridY: SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridY,
+        ...getArrival("north", "devRoom"),
       });
     });
   });
@@ -32,12 +31,8 @@ export function runChapter1YujiReport(scene: DevRoomScene): void {
 // 「……何もいません」から続く短い確認の会話を再生する。終わったら再び白フラッシュを挟んで
 // 開発室へ戻る。開発室側でcontinueChapter1YujiReportBackInDevRoom()が続きを引き継ぐ。
 export function continueChapter1YujiReportInCorridor(scene: NorthCorridorScene): void {
-  scene.showCompanionSprite(
-    "ユウジ",
-    "yuji",
-    SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridX,
-    SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridY - 1,
-  );
+  const { spawnGridX, spawnGridY } = getArrival("north", "devRoom");
+  scene.showCompanionSprite("ユウジ", "yuji", spawnGridX, spawnGridY - 1);
   scene.fadeOutWhiteFlash(() => {
     scene.startEventDialogue(YUJI_REPORT_LINES_IN_CORRIDOR, () => {
       scene.playWhiteFlash(() => {

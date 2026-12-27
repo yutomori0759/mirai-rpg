@@ -1,5 +1,5 @@
 import { TimeLabScene } from "../scenes/TimeLabScene";
-import { SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB } from "../scenes/roomLayouts";
+import { getArrival } from "../scenes/mapLinks";
 import { setGamePhase } from "../phase/gamePhase";
 import {
   AFTER_SECOND_SAVE_LINES,
@@ -48,10 +48,7 @@ export function continueChapter1InvestigationAfterSave(scene: TimeLabScene): voi
   scene.refreshSaveSnapshotAfterMandatoryEvent();
   scene.startEventDialogue(AFTER_SECOND_SAVE_LINES, () => {
     scene.playWhiteFlash(() => {
-      scene.scene.start("SouthCorridorScene", {
-        spawnGridX: SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB.gridX,
-        spawnGridY: SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB.gridY,
-      });
+      scene.scene.start("SouthCorridorScene", getArrival("hall", "timeLab"));
     });
   });
 }

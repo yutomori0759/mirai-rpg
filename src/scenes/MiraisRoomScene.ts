@@ -1,33 +1,10 @@
-import { BaseGameplayScene, TILE_SIZE_PX } from "./BaseGameplayScene";
-import {
-  MIRAIS_ROOM,
-  SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM,
-} from "./roomLayouts";
+import { BaseGameplayScene } from "./BaseGameplayScene";
+import { MIRAIS_ROOM } from "./roomLayouts";
+import { getRoomLayout, preloadRoomAssets } from "./roomAssets";
 import { DialogueLine } from "../systems/dialogue";
-import { Direction } from "../systems/interaction";
 import { getGamePhase, setGamePhase } from "../phase/gamePhase";
-import { getTimeOfDay } from "../phase/timeOfDay";
 
-const ROOM_ASSET_DIR = "assets/rooms/mirai";
-const LAYOUT_KEY = "miraisRoom:layout";
-const TEXTURE_KEY_PREFIX = "miraisRoom";
-const CAMERA_ZOOM = 1.5;
 const OUTSIDE_ROOM_COLOR = "#140f28";
-const HUD_BACKGROUND_COLOR = "#000000a0";
-
-type RoomLayout = {
-  image: string;
-  spawn: [number, number];
-  door: [number, number];
-  collision: number[][];
-  targets: {
-    interactions: { stand: [number, number]; facing: Direction }[];
-    messages: string[];
-  }[];
-  playerDisplay: { widthPx: number; heightPx: number; footOffsetYPx: number };
-  foregrounds: { image: string; depthY: number }[];
-};
-
 
 // chapter1.mdシーン1「起床 — 今日も頑張るぞー！」の第一声。
 // オープニングナレーションの直後、ゲームで最初に自由行動が始まる前に1回だけ再生する。
@@ -61,19 +38,7 @@ export class MiraisRoomScene extends BaseGameplayScene {
 
   preload(): void {
     this.loadMiraiTextures();
-    this.load.json(LAYOUT_KEY, `${ROOM_ASSET_DIR}/layout.json`);
-    this.load.once(`filecomplete-json-${LAYOUT_KEY}`, () => {
-      const layout = this.getLayout();
-      const fileNames = [layout.image, ...layout.foregrounds.map(({ image }) => image)];
-      for (const timeOfDay of ["morning", "evening"]) {
-        for (const fileName of fileNames) {
-          this.load.image(
-            `${TEXTURE_KEY_PREFIX}:${timeOfDay}:${fileName}`,
-            `${ROOM_ASSET_DIR}/${timeOfDay}/${fileName}`,
-          );
-        }
-      }
-    });
+    preloadRoomAssets(this, "mirai");
   }
 
   protected buildRoom(): void {
@@ -83,64 +48,21 @@ export class MiraisRoomScene extends BaseGameplayScene {
           16,
           16,
           "矢印キー/WASDで移動　Zで調べる　Enterでメニュー（ミライの個室）",
-          { fontSize: "16px", color: "#ffffff", backgroundColor: HUD_BACKGROUND_COLOR },
+          { fontSize: "16px", color: "#ffffff", backgroundColor: "#000000a0" },
         )
         .setScrollFactor(0),
     );
 
-    const layout = this.getLayout();
+    const layout = getRoomLayout(this, "mirai");
     const { x: gx, y: gy } = MIRAIS_ROOM;
-    const originXPx = gx * TILE_SIZE_PX;
-    const originYPx = gy * TILE_SIZE_PX;
-    const textureKeyPrefix = `${TEXTURE_KEY_PREFIX}:${getTimeOfDay(this)}`;
+    this.buildLayoutRoom(MIRAIS_ROOM, "mirai", layout, OUTSIDE_ROOM_COLOR);
 
-    this.addRoomImage(originXPx, originYPx, `${textureKeyPrefix}:${layout.image}`);
-    for (const { image, depthY } of layout.foregrounds) {
-      this.addRoomImage(originXPx, originYPx, `${textureKeyPrefix}:${image}`, originYPx + depthY);
-    }
-
-    layout.collision.forEach((row, y) => {
-      row.forEach((isBlocked, x) => {
-        if (isBlocked) {
-          this.blockTile(gx + x, gy + y);
-        }
-      });
-    });
-
-    for (const { interactions, messages } of layout.targets) {
-      this.addExamineTarget(
-        interactions.map(({ stand: [x, y], facing }) => ({ gridX: gx + x, gridY: gy + y, facing })),
-        messages,
-      );
-    }
-
-    const [doorX, doorY] = layout.door;
-    this.addDoor(
-      gx + doorX,
-      gy + doorY,
-      null,
-      "SouthCorridorScene",
-      SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM.gridX,
-      SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM.gridY,
-    );
+    this.addLinkedDoors("mirai");
 
     // プレイヤーの初期位置（他の部屋から来ていない場合に使う＝ゲーム開始地点）
     const [spawnX, spawnY] = layout.spawn;
     this.setPlayerStart(gx + spawnX, gy + spawnY);
-    this.playerDisplay = layout.playerDisplay;
-    this.defersExamineWhileMoving = true;
-    this.fixedCamera = {
-      zoom: CAMERA_ZOOM,
-      centerXPx: originXPx + (MIRAIS_ROOM.widthInTiles * TILE_SIZE_PX) / 2,
-      centerYPx: originYPx + (MIRAIS_ROOM.heightInTiles * TILE_SIZE_PX) / 2,
-      backgroundColor: OUTSIDE_ROOM_COLOR,
-    };
-    this.hudBackgroundColor = HUD_BACKGROUND_COLOR;
     this.player = this.createPlayerSprite();
-  }
-
-  private getLayout(): RoomLayout {
-    return this.cache.json.get(LAYOUT_KEY) as RoomLayout;
   }
 
   // ゲーム開始直後（フェーズが"opening"のまま）だけ、ミライの第一声を再生してから

@@ -36,17 +36,17 @@ export function runChapter1Veil(
 
       // 帳の発生：ヒカリ・ユウジの同行表示を退場させ、同時に複数の影を出現させる。
       // 1体目の出現で自動的にenterChasingMode()が呼ばれ、画面が暗転する。
-      // 影はミライの上・右・下に出現させ、左（空間研究室側）だけを開けておくことで、
-      // 「左へ逃げる」が自然な選択になるようにする（cornerGridX/cornerGridYは
-      // 空間研究室の扉の手前＝左方向の座標。movePlayerSpriteToの移動先と一致させている）。
-      // 出現距離は4マス分離す（近すぎるとイベント開始直後からプレイヤーに重なってしまうため。
+      // 影はミライの上・左・下に出現させ、右（空間研究室側）だけを開けておくことで、
+      // 「右へ逃げる」が自然な選択になるようにする（cornerGridX/cornerGridYは
+      // 空間研究室の扉の手前＝右方向の座標。movePlayerSpriteToの移動先と一致させている）。
+      // 出現距離は広場の外側になるよう5マス分離す（近すぎるとイベント開始直後からプレイヤーに重なってしまうため。
       // イベント中は敵の移動・接触判定を止めているのでゲームオーバーにはならないが、
       // 「最初から影にぶつかっている」ように見えてしまうのを避ける）。
-      const SPAWN_DISTANCE_TILES = 4;
+      const SPAWN_DISTANCE_TILES = 5;
       scene.hideCompanionSprite("ユウジ");
       scene.hideCompanionSprite("ヒカリ");
       scene.spawnScriptedEnemyAtGrid(centerGridX, centerGridY - SPAWN_DISTANCE_TILES); // 上
-      scene.spawnScriptedEnemyAtGrid(centerGridX + SPAWN_DISTANCE_TILES, centerGridY); // 右
+      scene.spawnScriptedEnemyAtGrid(centerGridX - SPAWN_DISTANCE_TILES, centerGridY); // 左
       scene.spawnScriptedEnemyAtGrid(centerGridX, centerGridY + SPAWN_DISTANCE_TILES); // 下
 
       scene.startEventDialogue(VEIL_AFTERMATH_LINES, () => {

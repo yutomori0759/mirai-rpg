@@ -5,6 +5,8 @@ import {
   getInteractionsAroundTile,
   Interaction,
 } from "../systems/interaction";
+import { getDoors, MapId, MAPS } from "./mapLinks";
+import { getRoomTextureKey, RoomLayout, RoomName } from "./roomAssets";
 import {
   addDistortionWave,
   getDistortionWave,
@@ -67,10 +69,12 @@ const CHARACTER_DISPLAY_WIDTH_PX = TILE_SIZE_PX;
 const CHARACTER_DISPLAY_HEIGHT_PX = TILE_SIZE_PX * 1.5;
 
 // カメラのズーム倍率。部屋を広げた分、1マスが画面に対して小さくなりすぎないよう拡大する。
-const CAMERA_ZOOM = 1.8;
+const CAMERA_ZOOM = 1.5;
 
 // UI・演出のdepth（90以上）を超えないように、ワールドのY座標を縮めてdepthにする。
 const WORLD_DEPTH_PER_PX = 1 / 10000;
+const NAME_TEXT_DEPTH = 1;
+const HUD_BACKGROUND_COLOR = "#000000a0";
 
 // 1マス移動が完了するまでの時間（ミリ秒）
 const MOVE_DURATION_MS = 150;
@@ -127,6 +131,7 @@ type Door = {
   targetSceneKey: string;
   spawnGridX: number;
   spawnGridY: number;
+  facing?: Direction;
 };
 
 // トリガーゾーン：プレイヤーが指定した矩形範囲（マス座標）に足を踏み入れた瞬間に
@@ -236,19 +241,13 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 現在マス移動中かどうか。trueの間は新しい移動入力を受け付けない。
   private isMoving = false;
 
-  protected playerDisplay = {
+  protected characterDisplay = {
     widthPx: CHARACTER_DISPLAY_WIDTH_PX,
     heightPx: CHARACTER_DISPLAY_HEIGHT_PX,
     footOffsetYPx: 0,
   };
   protected defersExamineWhileMoving = false;
-  // nullならプレイヤーをズームして追従する。
-  protected fixedCamera: {
-    zoom: number;
-    centerXPx: number;
-    centerYPx: number;
-    backgroundColor: string;
-  } | null = null;
+  protected cameraBackgroundColor: string | null = null;
   protected hudBackgroundColor: string | null = null;
   private hasPendingExamine = false;
   // 障害物（壁・テーブルなど）があるマス座標の集合。"gridX,gridY"の文字列をキーにして高速に判定する。
@@ -429,20 +428,16 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.playerGridY = data?.spawnGridY ?? this.playerGridY;
     this.player.setPosition(
       this.gridToPx(this.playerGridX),
-      this.playerFootPx(this.playerGridY),
+      this.characterFootPx(this.playerGridY),
     );
     this.updatePlayerDepth();
 
     // カメラをプレイヤーにズームインして追従させる。部屋が画面(800x600)より広くなったため、
     // ズームなしだと部屋全体は見えるが1マスが小さく見えすぎる。
-    if (this.fixedCamera) {
-      const { zoom, centerXPx, centerYPx, backgroundColor } = this.fixedCamera;
-      this.cameras.main.setZoom(zoom);
-      this.cameras.main.centerOn(centerXPx, centerYPx);
-      this.cameras.main.setBackgroundColor(backgroundColor);
-    } else {
-      this.cameras.main.setZoom(CAMERA_ZOOM);
-      this.cameras.main.startFollow(this.player, true);
+    this.cameras.main.setZoom(CAMERA_ZOOM);
+    this.cameras.main.startFollow(this.player, true);
+    if (this.cameraBackgroundColor !== null) {
+      this.cameras.main.setBackgroundColor(this.cameraBackgroundColor);
     }
 
     // UI専用カメラ：ズーム・追従をかけない、画面に固定のカメラ。
@@ -748,6 +743,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 別の部屋へのシーン遷移を挟んだ演出（scene.start()にstartWithWhiteFlash: trueを渡した場合）で、
   // 遷移後のシーンのonRoomReady()などから呼ぶ想定。
   public fadeOutWhiteFlash(onComplete?: () => void): void {
+    if (this.whiteFlashOverlay.alpha === 0) {
+      onComplete?.();
+      return;
+    }
     this.isCutsceneLocked = true;
     this.tweens.add({
       targets: this.whiteFlashOverlay,
@@ -1211,13 +1210,56 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     return this.gridToPx(gridY) + TILE_SIZE_PX / 2;
   }
 
-  private playerFootPx(gridY: number): number {
-    return this.gridToFootPx(gridY) + this.playerDisplay.footOffsetYPx;
+  private characterFootPx(gridY: number): number {
+    return this.gridToFootPx(gridY) + this.characterDisplay.footOffsetYPx;
   }
 
   // 足元が家具の基準Yと同じ場合は、プレイヤーを手前に描く。
   private updatePlayerDepth(): void {
-    this.player.setDepth((this.player.y + 0.5) * WORLD_DEPTH_PER_PX);
+    this.updateCharacterDepth(this.player);
+  }
+
+  private updateCharacterDepth(sprite: Phaser.GameObjects.Sprite): void {
+    sprite.setDepth((sprite.y + 0.5) * WORLD_DEPTH_PER_PX);
+  }
+
+  private nameTextYPx(gridY: number): number {
+    return this.characterFootPx(gridY) - this.characterDisplay.heightPx + 8;
+  }
+
+  protected buildLayoutRoom(
+    room: { x: number; y: number; widthInTiles: number; heightInTiles: number },
+    roomName: RoomName,
+    layout: RoomLayout,
+    backgroundColor: string,
+  ): void {
+    const originXPx = room.x * TILE_SIZE_PX;
+    const originYPx = room.y * TILE_SIZE_PX;
+
+    this.addRoomImage(originXPx, originYPx - (layout.padTopPx ?? 0), getRoomTextureKey(this, roomName, layout.image));
+    for (const { image, depthY } of layout.foregrounds) {
+      this.addRoomImage(originXPx, originYPx, getRoomTextureKey(this, roomName, image), originYPx + depthY);
+    }
+
+    layout.collision.forEach((row, y) => {
+      row.forEach((isBlocked, x) => {
+        if (isBlocked) {
+          this.blockTile(room.x + x, room.y + y);
+        }
+      });
+    });
+
+    for (const { interactions, messages } of layout.targets) {
+      this.addExamineTarget(
+        interactions.map(({ stand: [x, y], facing }) => ({ gridX: room.x + x, gridY: room.y + y, facing })),
+        messages,
+      );
+    }
+
+    this.characterDisplay = layout.playerDisplay;
+    this.defersExamineWhileMoving = true;
+    this.cameraBackgroundColor = backgroundColor;
+    this.hudBackgroundColor = HUD_BACKGROUND_COLOR;
   }
 
   // マス座標を障害物集合のキー文字列に変換する
@@ -1232,8 +1274,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // NPCの見た目（スプライト・名前テキスト）だけを、指定したマス座標の位置に瞬間移動する。npc.gridX/gridY（話しかけ判定に使う元の位置）は変更しない。
   public moveNpcSpriteTo(npc: Npc, gridX: number, gridY: number): void {
-    npc.sprite.setPosition(this.gridToPx(gridX), this.gridToFootPx(gridY));
-    npc.nameText.setPosition(this.gridToPx(gridX), this.gridToPx(gridY) - 24);
+    npc.sprite.setPosition(this.gridToPx(gridX), this.characterFootPx(gridY));
+    this.updateCharacterDepth(npc.sprite);
+    npc.nameText.setPosition(this.gridToPx(gridX), this.nameTextYPx(gridY));
   }
 
   // NPCの見た目を、本来のgrid座標（npc.gridX/gridY）の位置に戻す。
@@ -1243,7 +1286,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // プレイヤーの見た目だけを、指定したマス座標の位置に瞬間移動する。playerGridX/playerGridY（移動判定に使う元の位置）は変更しない。
   public movePlayerSpriteTo(gridX: number, gridY: number): void {
-    this.player.setPosition(this.gridToPx(gridX), this.playerFootPx(gridY));
+    this.player.setPosition(this.gridToPx(gridX), this.characterFootPx(gridY));
     this.updatePlayerDepth();
   }
 
@@ -1297,7 +1340,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   protected createPlayerSprite(): Phaser.GameObjects.Sprite {
     const sprite = this.add.sprite(0, 0, MIRAI_TEXTURE_KEYS_BY_DIRECTION[this.facingDirection].idle);
     sprite.setOrigin(0.5, 1);
-    sprite.setDisplaySize(this.playerDisplay.widthPx, this.playerDisplay.heightPx);
+    sprite.setDisplaySize(this.characterDisplay.widthPx, this.characterDisplay.heightPx);
     this.registerWorldGameObject(sprite);
     return sprite;
   }
@@ -1363,16 +1406,18 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   ): void {
     const existing = this.companionSprites.get(name);
     if (existing) {
-      existing.setPosition(this.gridToPx(gridX), this.gridToFootPx(gridY));
+      existing.setPosition(this.gridToPx(gridX), this.characterFootPx(gridY));
+      this.updateCharacterDepth(existing);
       return;
     }
     const sprite = this.add.sprite(
       this.gridToPx(gridX),
-      this.gridToFootPx(gridY),
+      this.characterFootPx(gridY),
       textureKey,
     );
     sprite.setOrigin(0.5, 1);
-    sprite.setDisplaySize(CHARACTER_DISPLAY_WIDTH_PX, CHARACTER_DISPLAY_HEIGHT_PX);
+    sprite.setDisplaySize(this.characterDisplay.widthPx, this.characterDisplay.heightPx);
+    this.updateCharacterDepth(sprite);
     this.registerWorldGameObject(sprite);
     // applyUiCameraSeparation()はcreate()の最後に1回しか呼ばれないため、ゲームプレイ中に
     // 動的に生成するこの同行スプライトは、registerWorldGameObject()だけではUI専用カメラにも
@@ -1388,7 +1433,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     if (!sprite) {
       return;
     }
-    sprite.setPosition(this.gridToPx(gridX), this.gridToFootPx(gridY));
+    sprite.setPosition(this.gridToPx(gridX), this.characterFootPx(gridY));
+    this.updateCharacterDepth(sprite);
   }
 
   // 同行キャラの表示を終了する（イベント終了時、部屋を移動する前などに呼ぶ）。
@@ -1446,72 +1492,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     wall.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
     this.registerWorldGameObject(wall);
     this.blockedTiles.add(this.tileKey(gridX, gridY));
-  }
-
-  /**
-   * 十字形の廊下を作る。矩形の部屋領域のうち、中央を通る縦横の帯（通路）だけを床にし、
-   * 四隅を含むそれ以外の部分はすべて壁にする。これにより、上下左右の出入り口が
-   * 中央の交差点でしか繋がらない構造になり、1方向を塞ぐと本当に行き止まりになる。
-   *
-   * armWidthInTiles：通路の幅（マス数）。奇数にすると中央マスがちょうど交差点の中心になる。
-   */
-  protected buildCrossCorridor(
-    room: { x: number; y: number; widthInTiles: number; heightInTiles: number },
-    armWidthInTiles: number,
-  ): void {
-    const { x: gx, y: gy, widthInTiles, heightInTiles } = room;
-
-    // 縦の通路（上下に伸びる帯）のx範囲
-    const verticalArmStartX = gx + Math.floor((widthInTiles - armWidthInTiles) / 2);
-    const verticalArmEndX = verticalArmStartX + armWidthInTiles - 1;
-
-    // 横の通路（左右に伸びる帯）のy範囲
-    const horizontalArmStartY = gy + Math.floor((heightInTiles - armWidthInTiles) / 2);
-    const horizontalArmEndY = horizontalArmStartY + armWidthInTiles - 1;
-
-    for (let y = gy; y < gy + heightInTiles; y++) {
-      for (let x = gx; x < gx + widthInTiles; x++) {
-        const inVerticalArm = x >= verticalArmStartX && x <= verticalArmEndX;
-        const inHorizontalArm = y >= horizontalArmStartY && y <= horizontalArmEndY;
-        // 縦の帯、横の帯、どちらにも属さないマス（四隅）だけを壁にする
-        if (!inVerticalArm && !inHorizontalArm) {
-          this.addWallTile(x, y);
-        }
-      }
-    }
-  }
-
-  /**
-   * 十字廊下の4方向の先端（部屋の最外周）を壁で閉じ、扉を置くマスだけ壁にしない「田」の字の
-   * 構造にする。buildCrossCorridor()の直後に呼ぶ。これを呼ばないと、通路の先端が壁なしで
-   * 床のまま途切れ、扉だけが床の上にただ置かれているように見えてしまう。
-   *
-   * doorGapsは、壁にしない（扉を置く）マスの配列。{gridX, gridY}を渡す。
-   */
-  protected sealCorridorEnds(
-    room: { x: number; y: number; widthInTiles: number; heightInTiles: number },
-    doorGaps: { gridX: number; gridY: number }[],
-  ): void {
-    const { x: gx, y: gy, widthInTiles, heightInTiles } = room;
-    const isDoorGap = (x: number, y: number) =>
-      doorGaps.some((gap) => gap.gridX === x && gap.gridY === y);
-
-    for (let x = gx; x < gx + widthInTiles; x++) {
-      if (!isDoorGap(x, gy)) {
-        this.addWallTile(x, gy); // 上端
-      }
-      if (!isDoorGap(x, gy + heightInTiles - 1)) {
-        this.addWallTile(x, gy + heightInTiles - 1); // 下端
-      }
-    }
-    for (let y = gy; y < gy + heightInTiles; y++) {
-      if (!isDoorGap(gx, y)) {
-        this.addWallTile(gx, y); // 左端
-      }
-      if (!isDoorGap(gx + widthInTiles - 1, y)) {
-        this.addWallTile(gx + widthInTiles - 1, y); // 右端
-      }
-    }
   }
 
   /**
@@ -1619,18 +1599,20 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   ): void {
     const sprite = this.add.sprite(
       this.gridToPx(gridX),
-      this.gridToFootPx(gridY),
+      this.characterFootPx(gridY),
       textureKey,
     );
     sprite.setOrigin(0.5, 1);
-    sprite.setDisplaySize(CHARACTER_DISPLAY_WIDTH_PX, CHARACTER_DISPLAY_HEIGHT_PX);
+    sprite.setDisplaySize(this.characterDisplay.widthPx, this.characterDisplay.heightPx);
+    this.updateCharacterDepth(sprite);
     this.registerWorldGameObject(sprite);
     const nameText = this.add
-      .text(this.gridToPx(gridX), this.gridToPx(gridY) - 24, name, {
+      .text(this.gridToPx(gridX), this.nameTextYPx(gridY), name, {
         fontSize: "12px",
         color: "#ffff99",
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setDepth(NAME_TEXT_DEPTH);
     this.registerWorldGameObject(nameText);
     const lineSets: DialogueLine[][] =
       lines.length > 0 && Array.isArray(lines[0])
@@ -1650,6 +1632,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     targetSceneKey: string,
     spawnGridX: number,
     spawnGridY: number,
+    facing?: Direction,
   ): void {
     if (textureKey !== null) {
       const sprite = this.add.sprite(
@@ -1660,7 +1643,30 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       sprite.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
       this.registerWorldGameObject(sprite);
     }
-    this.doors.push({ gridX, gridY, targetSceneKey, spawnGridX, spawnGridY });
+    this.doors.push({ gridX, gridY, targetSceneKey, spawnGridX, spawnGridY, facing });
+  }
+
+  protected addLinkedDoors(mapId: MapId): void {
+    for (const { gridX, gridY, targetSceneKey, spawnGridX, spawnGridY, facing } of getDoors(mapId)) {
+      this.addDoor(gridX, gridY, null, targetSceneKey, spawnGridX, spawnGridY, facing);
+    }
+  }
+
+  // 扉の絵がまだない部屋で、扉の位置を空けて外周の壁を置き、扉の仮画像を重ねる。
+  protected addPlaceholderWallsAndDoors(mapId: MapId): void {
+    const { x: gx, y: gy, widthInTiles, heightInTiles } = MAPS[mapId].room;
+    const doors = getDoors(mapId);
+    for (let y = gy; y < gy + heightInTiles; y++) {
+      for (let x = gx; x < gx + widthInTiles; x++) {
+        const isEdge = x === gx || x === gx + widthInTiles - 1 || y === gy || y === gy + heightInTiles - 1;
+        if (isEdge && !doors.some((door) => door.gridX === x && door.gridY === y)) {
+          this.addWallTile(x, y);
+        }
+      }
+    }
+    for (const { gridX, gridY, targetSceneKey, spawnGridX, spawnGridY, facing } of doors) {
+      this.addDoor(gridX, gridY, "door", targetSceneKey, spawnGridX, spawnGridY, facing);
+    }
   }
 
   // 今押されている方向キーのうち、最初に見つかった1つを返す（グリッド移動では同時押し＝斜め移動を許可しない）
@@ -1954,6 +1960,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // spawnScriptedEnemyAtGrid()の両方から呼ばれる共通処理。
   private spawnEnemyAtPixelPosition(x: number, y: number): void {
     const shape = this.add.rectangle(x, y, ENEMY_SIZE_PX, ENEMY_SIZE_PX, ENEMY_COLOR);
+    shape.setDepth(NAME_TEXT_DEPTH);
     this.registerWorldGameObject(shape);
     // applyUiCameraSeparation()はcreate()の最後に1回しか呼ばれないため、
     // ゲームプレイ中に動的に生成するこの敵は、UI専用カメラにも映ってしまう
@@ -2044,7 +2051,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.player,
       x: this.gridToPx(targetGridX),
-      y: this.playerFootPx(targetGridY),
+      y: this.characterFootPx(targetGridY),
       duration: MOVE_DURATION_MS,
       onUpdate: () => this.updatePlayerDepth(),
       onComplete: () => {
@@ -2076,7 +2083,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.scene.start(door.targetSceneKey, {
         spawnGridX: door.spawnGridX,
         spawnGridY: door.spawnGridY,
-        facingDirection: this.facingDirection,
+        facingDirection: door.facing ?? this.facingDirection,
       });
       return true;
     }

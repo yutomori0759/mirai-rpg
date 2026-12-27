@@ -1,6 +1,5 @@
 import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
-  SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB,
   TIME_LAB,
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
@@ -16,7 +15,7 @@ import {
 
 /**
  * 時間研究室：chapter1.mdの「時間研究室」に相当する部屋。ヒカリの研究場所。
- * 左の扉で南廊下へつながる。
+ * 下の扉で南廊下、上の扉で東廊下へつながる。
  */
 export class TimeLabScene extends BaseGameplayScene {
   // ヒカリのNPC配置座標。buildRoom()で設定し、chapter1Investigation.tsがユウジの同行表示を
@@ -79,19 +78,7 @@ export class TimeLabScene extends BaseGameplayScene {
 
     this.addFloor(TIME_LAB, 0x253a40);
 
-    const doorToSouthCorridorGridX = gx; // 左の壁
-    const doorToSouthCorridorGridY = gy + Math.floor(heightInTiles / 2);
-
-    for (let i = 0; i < widthInTiles; i++) {
-      this.addWallTile(gx + i, gy);
-      this.addWallTile(gx + i, gy + heightInTiles - 1);
-    }
-    for (let i = 0; i < heightInTiles; i++) {
-      if (gy + i !== doorToSouthCorridorGridY) {
-        this.addWallTile(gx, gy + i);
-      }
-      this.addWallTile(gx + widthInTiles - 1, gy + i);
-    }
+    this.addPlaceholderWallsAndDoors("timeLab");
 
     // 右下の角を削り、矩形そのままの部屋にならないようにする（L字型）
     this.carveCorner(TIME_LAB, "bottomRight", 4);
@@ -152,15 +139,6 @@ export class TimeLabScene extends BaseGameplayScene {
       46,
     );
 
-    // 扉：左の壁から「南廊下」へ
-    this.addDoor(
-      doorToSouthCorridorGridX,
-      doorToSouthCorridorGridY,
-      "door",
-      "SouthCorridorScene",
-      SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB.gridX,
-      SPAWN_IN_SOUTH_CORRIDOR_FROM_TIME_LAB.gridY,
-    );
 
     // NPC：ヒカリ（chapter1.mdシーン3「日課の状態キャプチャ」の相手役）。計測器の近くに立たせる。
     // 各フェーズで実際に時間研究室にいるか、いる場合の会話データは、phase/characterPresence.tsの

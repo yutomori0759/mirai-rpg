@@ -22,24 +22,24 @@ const MORNING_MEETING_LINES: DialogueLine[] = [
 ];
 
 // 5人をテーブルを囲む配置に動かすための、「NPC名 → 一時的なマス座標」の対応。
-// テーブルの上に2人、下に2人、右に1人を置く。deskGridX/deskGridYはテーブル（2x2マス）の左上座標。
+// テーブルの上に2人、下に2人、右に1人を置く。deskGridX/deskGridYはテーブル（5×2マス）の上辺中央座標。
 // chapter2EmergencyMeeting.ts（チャプター2の緊急会議）でも同じ円卓配置を再利用する。
 export function getMeetingSeats(
   deskGridX: number,
   deskGridY: number,
 ): Record<string, { gridX: number; gridY: number }> {
   return {
-    タダユキ: { gridX: deskGridX, gridY: deskGridY - 1 },
+    タダユキ: { gridX: deskGridX - 1, gridY: deskGridY - 1 },
     サエ: { gridX: deskGridX + 1, gridY: deskGridY - 1 },
-    ユウジ: { gridX: deskGridX, gridY: deskGridY + 1 },
-    ナオキ: { gridX: deskGridX + 1, gridY: deskGridY + 1 },
-    ヒカリ: { gridX: deskGridX + 2, gridY: deskGridY },
+    ユウジ: { gridX: deskGridX - 1, gridY: deskGridY + 2 },
+    ナオキ: { gridX: deskGridX + 1, gridY: deskGridY + 2 },
+    ヒカリ: { gridX: deskGridX + 3, gridY: deskGridY + 1 },
   };
 }
 
 // ミライ（プレイヤー）が会議中に座る、テーブルの左（ヒカリの対面）になるマス座標。
 export function getMiraiMeetingSeat(deskGridX: number, deskGridY: number): { gridX: number; gridY: number } {
-  return { gridX: deskGridX - 1, gridY: deskGridY };
+  return { gridX: deskGridX - 3, gridY: deskGridY + 1 };
 }
 
 // chapter1.mdシーン2「朝の締め」の会議イベント。まだ各自の立ち位置にいる状態でタダユキの第一声
@@ -67,7 +67,7 @@ export function runChapter1MorningMeeting(
         }
       });
       scene.movePlayerSpriteTo(miraiSeat.gridX, miraiSeat.gridY);
-      scene.focusCameraOnGrid(deskGridX + 0.5, deskGridY);
+      scene.focusCameraOnGrid(deskGridX, deskGridY + 0.5);
 
       scene.startEventDialogue(MORNING_MEETING_LINES, () => {
         setGamePhase(scene, "chapter1_morning_meeting_done");

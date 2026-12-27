@@ -1,7 +1,6 @@
 import { BaseGameplayScene } from "./BaseGameplayScene";
 import {
   DEV_ROOM,
-  SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM,
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
 import { getRoomPresenceIfPresent } from "../phase/characterPresence";
@@ -12,7 +11,7 @@ import {
 
 /**
  * 開発室：chapter1.mdの「開発室」に相当する部屋。ユウジの作業場所。
- * 左の扉で北廊下へつながる。
+ * 右の扉で北廊下へつながる。
  */
 export class DevRoomScene extends BaseGameplayScene {
   constructor() {
@@ -48,19 +47,7 @@ export class DevRoomScene extends BaseGameplayScene {
 
     this.addFloor(DEV_ROOM, 0x3a3330);
 
-    const doorToNorthCorridorGridX = gx; // 左の壁
-    const doorToNorthCorridorGridY = gy + Math.floor(heightInTiles / 2);
-
-    for (let i = 0; i < widthInTiles; i++) {
-      this.addWallTile(gx + i, gy);
-      this.addWallTile(gx + i, gy + heightInTiles - 1);
-    }
-    for (let i = 0; i < heightInTiles; i++) {
-      if (gy + i !== doorToNorthCorridorGridY) {
-        this.addWallTile(gx, gy + i);
-      }
-      this.addWallTile(gx + widthInTiles - 1, gy + i);
-    }
+    this.addPlaceholderWallsAndDoors("devRoom");
 
     // 右上の角を削り、矩形そのままの部屋にならないようにする（L字型）
     this.carveCorner(DEV_ROOM, "topRight", 4);
@@ -140,15 +127,6 @@ export class DevRoomScene extends BaseGameplayScene {
       this.addNpc(gx + Math.floor(widthInTiles / 2), gy + heightInTiles - 2, "yuji", "ユウジ", yujiLocation.lineSets);
     }
 
-    // 扉：左の壁から「北廊下」へ
-    this.addDoor(
-      doorToNorthCorridorGridX,
-      doorToNorthCorridorGridY,
-      "door",
-      "NorthCorridorScene",
-      SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridX,
-      SPAWN_IN_NORTH_CORRIDOR_FROM_DEV_ROOM.gridY,
-    );
 
     this.setPlayerStart(
       gx + Math.floor(widthInTiles / 2),
