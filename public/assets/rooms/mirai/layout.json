@@ -1,0 +1,475 @@
+{
+  "image": "room.png",
+  "tileSize": 32,
+  "width": 15,
+  "height": 11,
+  "spawn": [
+    7,
+    5
+  ],
+  "collision": [
+    [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  ],
+  "returnSpawn": [
+    7,
+    9
+  ],
+  "door": [
+    7,
+    10
+  ],
+  "scene": "MiraisRoomScene",
+  "targets": [
+    {
+      "key": "mirror",
+      "label": "鏡",
+      "interactions": [
+        {
+          "stand": [
+            3,
+            5
+          ],
+          "facing": "up"
+        }
+      ],
+      "messages": [
+        "よし、今日もかわいい！",
+        "……うん。何回見てもかわいい！"
+      ]
+    },
+    {
+      "key": "book_stand",
+      "label": "本棚",
+      "interactions": [
+        {
+          "stand": [
+            4,
+            5
+          ],
+          "facing": "up"
+        },
+        {
+          "stand": [
+            5,
+            5
+          ],
+          "facing": "up"
+        },
+        {
+          "stand": [
+            6,
+            5
+          ],
+          "facing": "up"
+        }
+      ],
+      "messages": [
+        "本だぜ"
+      ]
+    },
+    {
+      "key": "lamp_mcm",
+      "label": "スタンドランプ",
+      "interactions": [
+        {
+          "stand": [
+            7,
+            5
+          ],
+          "facing": "up"
+        }
+      ],
+      "messages": [
+        "この部屋、思ったより明るいかも"
+      ]
+    },
+    {
+      "key": "frames",
+      "label": "飾られた写真",
+      "interactions": [
+        {
+          "stand": [
+            8,
+            5
+          ],
+          "facing": "up"
+        },
+        {
+          "stand": [
+            9,
+            5
+          ],
+          "facing": "up"
+        }
+      ],
+      "messages": [
+        "小さい写真が2枚、並べて置かれてる"
+      ]
+    },
+    {
+      "key": "charger",
+      "label": "充電設備",
+      "interactions": [
+        {
+          "stand": [
+            10,
+            5
+          ],
+          "facing": "right"
+        },
+        {
+          "stand": [
+            10,
+            5
+          ],
+          "facing": "up"
+        },
+        {
+          "stand": [
+            10,
+            6
+          ],
+          "facing": "up"
+        },
+        {
+          "stand": [
+            10,
+            6
+          ],
+          "facing": "right"
+        },
+        {
+          "stand": [
+            11,
+            6
+          ],
+          "facing": "up"
+        },
+        {
+          "stand": [
+            12,
+            6
+          ],
+          "facing": "up"
+        },
+        {
+          "stand": [
+            13,
+            6
+          ],
+          "facing": "up"
+        }
+      ],
+      "messages": [
+        "今日も満タン！ これで一日元気に動けるね",
+        "充電中はちょっとだけ眠くなる"
+      ]
+    },
+    {
+      "key": "trinket",
+      "label": "机の上の小物",
+      "interactions": [
+        {
+          "stand": [
+            3,
+            6
+          ],
+          "facing": "left"
+        },
+        {
+          "stand": [
+            3,
+            7
+          ],
+          "facing": "left"
+        },
+        {
+          "stand": [
+            2,
+            5
+          ],
+          "facing": "down"
+        },
+        {
+          "stand": [
+            1,
+            5
+          ],
+          "facing": "down"
+        }
+      ],
+      "messages": [
+        "これ、ヒカリにもらったんだ。かわいいでしょ",
+        "大事にしてるんだ、これ"
+      ]
+    },
+    {
+      "key": "photo",
+      "label": "集合写真",
+      "interactions": [
+        {
+          "stand": [
+            12,
+            7
+          ],
+          "facing": "down"
+        },
+        {
+          "stand": [
+            13,
+            7
+          ],
+          "facing": "down"
+        },
+        {
+          "stand": [
+            11,
+            8
+          ],
+          "facing": "right"
+        },
+        {
+          "stand": [
+            12,
+            9
+          ],
+          "facing": "up"
+        },
+        {
+          "stand": [
+            13,
+            9
+          ],
+          "facing": "up"
+        }
+      ],
+      "messages": [
+        "みんなで撮った写真だ！ ヒカリ、また変な顔してる。ふふっ",
+        "……この日、すごく楽しかったな"
+      ]
+    }
+  ],
+  "playerDisplay": {
+    "widthPx": 40,
+    "heightPx": 60,
+    "footOffsetYPx": -12
+  },
+  "foregrounds": [
+    {
+      "id": "desk",
+      "depthY": 244,
+      "image": "desk.png"
+    },
+    {
+      "id": "chair",
+      "depthY": 231,
+      "image": "chair.png"
+    },
+    {
+      "id": "drawers",
+      "depthY": 291,
+      "image": "drawers.png"
+    },
+    {
+      "id": "cabinet",
+      "depthY": 288,
+      "image": "cabinet.png"
+    },
+    {
+      "id": "table",
+      "depthY": 246,
+      "image": "table.png"
+    },
+    {
+      "id": "cushion",
+      "depthY": 244,
+      "image": "cushion.png"
+    }
+  ]
+}

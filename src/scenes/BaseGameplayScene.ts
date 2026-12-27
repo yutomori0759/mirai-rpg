@@ -1,5 +1,11 @@
 import Phaser from "phaser";
 import {
+  Direction,
+  findByInteraction,
+  getInteractionsAroundTile,
+  Interaction,
+} from "../systems/interaction";
+import {
   addDistortionWave,
   getDistortionWave,
   MOVE_INCREMENT,
@@ -63,6 +69,9 @@ const CHARACTER_DISPLAY_HEIGHT_PX = TILE_SIZE_PX * 1.5;
 // カメラのズーム倍率。部屋を広げた分、1マスが画面に対して小さくなりすぎないよう拡大する。
 const CAMERA_ZOOM = 1.8;
 
+// UI・演出のdepth（90以上）を超えないように、ワールドのY座標を縮めてdepthにする。
+const WORLD_DEPTH_PER_PX = 1 / 10000;
+
 // 1マス移動が完了するまでの時間（ミリ秒）
 const MOVE_DURATION_MS = 150;
 
@@ -86,9 +95,7 @@ const LOAD_DISTORTION_WAVE_INCREMENT = 5;
 // 配列の要素数より多く調べた場合は、配列の最後のセリフを繰り返す（新しい話がもう無いことを
 // プレイヤーに伝える演出）。visitCountは、これまでに調べた回数（表示後にインクリメントする）。
 type Examinable = {
-  sprite: Phaser.GameObjects.Sprite;
-  gridX: number;
-  gridY: number;
+  interactions: Interaction[];
   messages: string[];
   visitCount: number;
 };
@@ -148,7 +155,6 @@ type Enemy = {
 };
 
 // 上下左右の4方向。向きの管理と移動先マスの計算に使う。
-export type Direction = "up" | "down" | "left" | "right";
 
 const DIRECTION_VECTORS: Record<Direction, { dx: number; dy: number }> = {
   up: { dx: 0, dy: -1 },
@@ -230,6 +236,21 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 現在マス移動中かどうか。trueの間は新しい移動入力を受け付けない。
   private isMoving = false;
 
+  protected playerDisplay = {
+    widthPx: CHARACTER_DISPLAY_WIDTH_PX,
+    heightPx: CHARACTER_DISPLAY_HEIGHT_PX,
+    footOffsetYPx: 0,
+  };
+  protected defersExamineWhileMoving = false;
+  // nullならプレイヤーをズームして追従する。
+  protected fixedCamera: {
+    zoom: number;
+    centerXPx: number;
+    centerYPx: number;
+    backgroundColor: string;
+  } | null = null;
+  protected hudBackgroundColor: string | null = null;
+  private hasPendingExamine = false;
   // 障害物（壁・テーブルなど）があるマス座標の集合。"gridX,gridY"の文字列をキーにして高速に判定する。
   private blockedTiles = new Set<string>();
 
@@ -371,6 +392,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.wasBeingChased = false;
     this.isCutsceneLocked = false;
     this.isMoving = false;
+    this.hasPendingExamine = false;
     // 扉で部屋を移動してきた場合は、移動前に向いていた方向を引き継ぐ。それ以外
     // （部屋の初回表示・デバッグ起動等）はdownを向いた状態から始める。
     this.facingDirection = data?.facingDirection ?? "down";
@@ -399,6 +421,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.registerUiGameObject(this.objectiveText);
 
     this.buildRoom();
+    const roomHudObjects = [...this.uiGameObjects];
     this.registerMiraiWalkAnimation();
 
     // 他の部屋から扉で来た場合は、その扉で指定された出現位置を使う
@@ -406,13 +429,21 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.playerGridY = data?.spawnGridY ?? this.playerGridY;
     this.player.setPosition(
       this.gridToPx(this.playerGridX),
-      this.gridToFootPx(this.playerGridY),
+      this.playerFootPx(this.playerGridY),
     );
+    this.updatePlayerDepth();
 
     // カメラをプレイヤーにズームインして追従させる。部屋が画面(800x600)より広くなったため、
     // ズームなしだと部屋全体は見えるが1マスが小さく見えすぎる。
-    this.cameras.main.setZoom(CAMERA_ZOOM);
-    this.cameras.main.startFollow(this.player, true);
+    if (this.fixedCamera) {
+      const { zoom, centerXPx, centerYPx, backgroundColor } = this.fixedCamera;
+      this.cameras.main.setZoom(zoom);
+      this.cameras.main.centerOn(centerXPx, centerYPx);
+      this.cameras.main.setBackgroundColor(backgroundColor);
+    } else {
+      this.cameras.main.setZoom(CAMERA_ZOOM);
+      this.cameras.main.startFollow(this.player, true);
+    }
 
     // UI専用カメラ：ズーム・追従をかけない、画面に固定のカメラ。
     // setScrollFactor(0)はスクロール（追従）の影響は打ち消せるが、ズームの拡大は打ち消せない。
@@ -496,6 +527,28 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
     // buildRoom()・UI構築が全て終わったあとで、UIをメインカメラから除外する
     // （各部屋のbuildRoom()内で操作説明テキストなども登録されるため、ここが最後になる）。
+    if (this.hudBackgroundColor !== null) {
+      for (const text of [
+        this.objectiveText,
+        this.distortionWaveText,
+        this.gamePhaseText,
+        this.interactionModeText,
+      ]) {
+        text.setBackgroundColor(this.hudBackgroundColor);
+      }
+    }
+
+    if (new URLSearchParams(window.location.search).get("hideHud") === "1") {
+      for (const hudObject of [
+        ...roomHudObjects,
+        this.distortionWaveText,
+        this.gamePhaseText,
+        this.interactionModeText,
+      ]) {
+        (hudObject as Phaser.GameObjects.Text).setVisible(false);
+      }
+    }
+
     this.applyUiCameraSeparation();
 
     // 部屋の構築・会話ウィンドウなどのUIが全て準備できたあとに呼ぶフック。
@@ -1158,6 +1211,15 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     return this.gridToPx(gridY) + TILE_SIZE_PX / 2;
   }
 
+  private playerFootPx(gridY: number): number {
+    return this.gridToFootPx(gridY) + this.playerDisplay.footOffsetYPx;
+  }
+
+  // 足元が家具の基準Yと同じ場合は、プレイヤーを手前に描く。
+  private updatePlayerDepth(): void {
+    this.player.setDepth((this.player.y + 0.5) * WORLD_DEPTH_PER_PX);
+  }
+
   // マス座標を障害物集合のキー文字列に変換する
   private tileKey(gridX: number, gridY: number): string {
     return `${gridX},${gridY}`;
@@ -1181,7 +1243,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // プレイヤーの見た目だけを、指定したマス座標の位置に瞬間移動する。playerGridX/playerGridY（移動判定に使う元の位置）は変更しない。
   public movePlayerSpriteTo(gridX: number, gridY: number): void {
-    this.player.setPosition(this.gridToPx(gridX), this.gridToFootPx(gridY));
+    this.player.setPosition(this.gridToPx(gridX), this.playerFootPx(gridY));
+    this.updatePlayerDepth();
   }
 
   // プレイヤーの見た目を、本来のgrid座標（playerGridX/playerGridY）の位置に戻す。
@@ -1234,7 +1297,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   protected createPlayerSprite(): Phaser.GameObjects.Sprite {
     const sprite = this.add.sprite(0, 0, MIRAI_TEXTURE_KEYS_BY_DIRECTION[this.facingDirection].idle);
     sprite.setOrigin(0.5, 1);
-    sprite.setDisplaySize(CHARACTER_DISPLAY_WIDTH_PX, CHARACTER_DISPLAY_HEIGHT_PX);
+    sprite.setDisplaySize(this.playerDisplay.widthPx, this.playerDisplay.heightPx);
     this.registerWorldGameObject(sprite);
     return sprite;
   }
@@ -1355,6 +1418,22 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       color,
     );
     this.registerWorldGameObject(floor);
+  }
+
+  protected blockTile(gridX: number, gridY: number): void {
+    this.blockedTiles.add(this.tileKey(gridX, gridY));
+  }
+
+  protected addRoomImage(x: number, y: number, textureKey: string, depthY?: number): void {
+    const image = this.add.image(x, y, textureKey).setOrigin(0, 0);
+    if (depthY !== undefined) {
+      image.setDepth(depthY * WORLD_DEPTH_PER_PX);
+    }
+    this.registerWorldGameObject(image);
+  }
+
+  protected addExamineTarget(interactions: Interaction[], messages: string[]): void {
+    this.examinables.push({ interactions, messages, visitCount: 0 });
   }
 
   // 壁を1マス分置き、見た目の表示とblockedTilesへの登録を行う
@@ -1516,13 +1595,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
     this.registerWorldGameObject(labelText);
-    this.examinables.push({
-      sprite,
-      gridX,
-      gridY,
-      messages: Array.isArray(messages) ? messages : [messages],
-      visitCount: 0,
-    });
+    this.addExamineTarget(
+      getInteractionsAroundTile(gridX, gridY),
+      Array.isArray(messages) ? messages : [messages],
+    );
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
@@ -1570,18 +1646,20 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   protected addDoor(
     gridX: number,
     gridY: number,
-    textureKey: string,
+    textureKey: string | null,
     targetSceneKey: string,
     spawnGridX: number,
     spawnGridY: number,
   ): void {
-    const sprite = this.add.sprite(
-      this.gridToPx(gridX),
-      this.gridToPx(gridY),
-      textureKey,
-    );
-    sprite.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
-    this.registerWorldGameObject(sprite);
+    if (textureKey !== null) {
+      const sprite = this.add.sprite(
+        this.gridToPx(gridX),
+        this.gridToPx(gridY),
+        textureKey,
+      );
+      sprite.setDisplaySize(TILE_SIZE_PX, TILE_SIZE_PX);
+      this.registerWorldGameObject(sprite);
+    }
     this.doors.push({ gridX, gridY, targetSceneKey, spawnGridX, spawnGridY });
   }
 
@@ -1667,7 +1745,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-      this.examine();
+      if (this.isMoving && this.defersExamineWhileMoving) {
+        this.hasPendingExamine = true;
+      } else {
+        this.examine();
+      }
     }
   }
 
@@ -1962,8 +2044,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.tweens.add({
       targets: this.player,
       x: this.gridToPx(targetGridX),
-      y: this.gridToFootPx(targetGridY),
+      y: this.playerFootPx(targetGridY),
       duration: MOVE_DURATION_MS,
+      onUpdate: () => this.updatePlayerDepth(),
       onComplete: () => {
         this.isMoving = false;
         // 移動キーが押されたままなら、次のupdate()ですぐにtryMove()が呼ばれ歩行が続く。
@@ -1971,14 +2054,21 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         if (!this.getPressedDirection()) {
           this.stopPlayerWalkAnimation();
         }
-        this.checkDoor(targetGridX, targetGridY);
+        this.updatePlayerDepth();
+        const hasEnteredDoor = this.checkDoor(targetGridX, targetGridY);
+        const shouldExamine = this.hasPendingExamine;
+        this.hasPendingExamine = false;
+        if (shouldExamine && !hasEnteredDoor && !this.activeDialogue && !this.isGameOver) {
+          this.stopPlayerWalkAnimation();
+          this.examine();
+        }
       },
     });
   }
 
   // 移動先が扉のマスなら、Phaser.Scene.start()で別の部屋のシーンへ遷移する。
   // 第2引数のオブジェクトは遷移先シーンのcreate()に渡され、出現位置として使われる。
-  private checkDoor(gridX: number, gridY: number): void {
+  private checkDoor(gridX: number, gridY: number): boolean {
     const door = this.doors.find(
       (d) => d.gridX === gridX && d.gridY === gridY,
     );
@@ -1988,9 +2078,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         spawnGridY: door.spawnGridY,
         facingDirection: this.facingDirection,
       });
-      return;
+      return true;
     }
     this.checkTriggerZone(gridX, gridY);
+    return false;
   }
 
   // 移動先がトリガーゾーンの範囲内で、まだ発火していなければonEnterを呼ぶ（addTriggerZone参照）。
@@ -2053,10 +2144,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
-    const target = this.examinables.find(
-      (examinable) =>
-        examinable.gridX === targetGridX && examinable.gridY === targetGridY,
-    );
+    const target = findByInteraction(this.examinables, {
+      gridX: this.playerGridX,
+      gridY: this.playerGridY,
+      facing: this.facingDirection,
+    });
     if (target) {
       // 配列の末尾まで来たら、以降はずっと最後の文を繰り返す
       const messageIndex = resolveLineSetIndex(target.visitCount, target.messages.length);

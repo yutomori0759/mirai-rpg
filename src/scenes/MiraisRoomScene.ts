@@ -1,10 +1,33 @@
-import { BaseGameplayScene } from "./BaseGameplayScene";
+import { BaseGameplayScene, TILE_SIZE_PX } from "./BaseGameplayScene";
 import {
   MIRAIS_ROOM,
   SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM,
 } from "./roomLayouts";
 import { DialogueLine } from "../systems/dialogue";
+import { Direction } from "../systems/interaction";
 import { getGamePhase, setGamePhase } from "../phase/gamePhase";
+import { getTimeOfDay } from "../phase/timeOfDay";
+
+const ROOM_ASSET_DIR = "assets/rooms/mirai";
+const LAYOUT_KEY = "miraisRoom:layout";
+const TEXTURE_KEY_PREFIX = "miraisRoom";
+const CAMERA_ZOOM = 1.5;
+const OUTSIDE_ROOM_COLOR = "#140f28";
+const HUD_BACKGROUND_COLOR = "#000000a0";
+
+type RoomLayout = {
+  image: string;
+  spawn: [number, number];
+  door: [number, number];
+  collision: number[][];
+  targets: {
+    interactions: { stand: [number, number]; facing: Direction }[];
+    messages: string[];
+  }[];
+  playerDisplay: { widthPx: number; heightPx: number; footOffsetYPx: number };
+  foregrounds: { image: string; depthY: number }[];
+};
+
 
 // chapter1.mdシーン1「起床 — 今日も頑張るぞー！」の第一声。
 // オープニングナレーションの直後、ゲームで最初に自由行動が始まる前に1回だけ再生する。
@@ -29,7 +52,7 @@ const DAY02_MORNING_LINES_PLAYED_KEY = "miraisRoom:chapter2MorningLinesPlayed";
 
 /**
  * ミライの個室：chapter1.mdの「ミライの個室」に相当する部屋。
- * 鏡、集合写真を置く。起床地点。右の扉で南廊下へつながる。
+ * 背景は1枚絵で、当たり判定・調べる位置・家具の前後関係はlayout.jsonで指定する。下の扉で南廊下へつながる。
  */
 export class MiraisRoomScene extends BaseGameplayScene {
   constructor() {
@@ -38,15 +61,19 @@ export class MiraisRoomScene extends BaseGameplayScene {
 
   preload(): void {
     this.loadMiraiTextures();
-    this.load.image("wall", "assets/placeholder/backgrounds/wall.png");
-    this.load.image("mirror", "assets/placeholder/items/mirror.png");
-    this.load.image("photo", "assets/placeholder/items/photo.png");
-    this.load.image("charger", "assets/placeholder/items/charger.png");
-    this.load.image("trinket", "assets/placeholder/items/trinket.png");
-    this.load.image("door", "assets/placeholder/backgrounds/door.png");
-    this.load.image("lamp_mcm", "assets/tiles/midcentury/lamp.png");
-    this.load.image("frames", "assets/tiles/midcentury/frames.png");
-    this.load.image("book_stand", "assets/placeholder/items/book_stand.png");
+    this.load.json(LAYOUT_KEY, `${ROOM_ASSET_DIR}/layout.json`);
+    this.load.once(`filecomplete-json-${LAYOUT_KEY}`, () => {
+      const layout = this.getLayout();
+      const fileNames = [layout.image, ...layout.foregrounds.map(({ image }) => image)];
+      for (const timeOfDay of ["morning", "evening"]) {
+        for (const fileName of fileNames) {
+          this.load.image(
+            `${TEXTURE_KEY_PREFIX}:${timeOfDay}:${fileName}`,
+            `${ROOM_ASSET_DIR}/${timeOfDay}/${fileName}`,
+          );
+        }
+      }
+    });
   }
 
   protected buildRoom(): void {
@@ -56,111 +83,64 @@ export class MiraisRoomScene extends BaseGameplayScene {
           16,
           16,
           "矢印キー/WASDで移動　Zで調べる　Enterでメニュー（ミライの個室）",
-          { fontSize: "16px", color: "#ffffff" },
+          { fontSize: "16px", color: "#ffffff", backgroundColor: HUD_BACKGROUND_COLOR },
         )
         .setScrollFactor(0),
     );
 
-    const { x: gx, y: gy, widthInTiles, heightInTiles } = MIRAIS_ROOM;
+    const layout = this.getLayout();
+    const { x: gx, y: gy } = MIRAIS_ROOM;
+    const originXPx = gx * TILE_SIZE_PX;
+    const originYPx = gy * TILE_SIZE_PX;
+    const textureKeyPrefix = `${TEXTURE_KEY_PREFIX}:${getTimeOfDay(this)}`;
 
-    // 床：見た目だけの矩形（当たり判定なし）
-    this.addFloor(MIRAIS_ROOM, 0x2a2a40);
-
-    const doorToSouthCorridorGridX = gx + widthInTiles - 1; // 右の壁
-    const doorToSouthCorridorGridY = gy + Math.floor(heightInTiles / 2);
-
-    // 壁：床の外周のマスに置く（扉のマスは壁にしない）
-    for (let i = 0; i < widthInTiles; i++) {
-      this.addWallTile(gx + i, gy);
-      this.addWallTile(gx + i, gy + heightInTiles - 1);
-    }
-    for (let i = 0; i < heightInTiles; i++) {
-      this.addWallTile(gx, gy + i);
-      if (gy + i !== doorToSouthCorridorGridY) {
-        this.addWallTile(gx + widthInTiles - 1, gy + i);
-      }
+    this.addRoomImage(originXPx, originYPx, `${textureKeyPrefix}:${layout.image}`);
+    for (const { image, depthY } of layout.foregrounds) {
+      this.addRoomImage(originXPx, originYPx, `${textureKeyPrefix}:${image}`, originYPx + depthY);
     }
 
-    // 左上の角を削り、矩形そのままの部屋にならないようにする（L字型）
-    this.carveCorner(MIRAIS_ROOM, "topLeft", 4);
+    layout.collision.forEach((row, y) => {
+      row.forEach((isBlocked, x) => {
+        if (isBlocked) {
+          this.blockTile(gx + x, gy + y);
+        }
+      });
+    });
 
-    // 調べられる物：鏡・集合写真・充電設備・机の上の小物（chapter1.mdのミライの個室から引用）
-    // 左上を削ったため、鏡は少し中央寄りに置く
-    // chapter1.mdの「もう一度調べる」セリフをそのまま2回目に割り当てている
-    this.addExaminable(gx + 4, gy + 3, "mirror", "鏡", [
-      "よし、今日もかわいい！",
-      "……うん。何回見てもかわいい！",
-    ]);
-    this.addExaminable(
-      gx + 2,
-      gy + heightInTiles - 3,
-      "photo",
-      "集合写真",
-      [
-        "みんなで撮った写真だ！ ヒカリ、また変な顔してる。ふふっ",
-        "……この日、すごく楽しかったな",
-      ],
-    );
-    this.addExaminable(
-      gx + widthInTiles - 3,
-      gy + 2,
-      "charger",
-      "充電設備",
-      [
-        "今日も満タン！ これで一日元気に動けるね",
-        "充電中はちょっとだけ眠くなる",
-      ],
-    );
-    this.addExaminable(
-      gx + widthInTiles - 3,
-      gy + heightInTiles - 3,
-      "trinket",
-      "机の上の小物",
-      [
-        "これ、ヒカリにもらったんだ。かわいいでしょ",
-        "大事にしてるんだ、これ",
-      ],
-    );
+    for (const { interactions, messages } of layout.targets) {
+      this.addExamineTarget(
+        interactions.map(({ stand: [x, y], facing }) => ({ gridX: gx + x, gridY: gy + y, facing })),
+        messages,
+      );
+    }
 
-    // 追加の調べられる物：スタンドランプ・飾られた写真（家具充実）
-    this.addExaminable(
-      gx + Math.floor(widthInTiles / 2),
-      gy + 2,
-      "lamp_mcm",
-      "スタンドランプ",
-      "この部屋、思ったより明るいかも",
-      44,
-    );
-    this.addExaminable(
-      gx + Math.floor(widthInTiles / 2),
-      gy + heightInTiles - 3,
-      "frames",
-      "飾られた写真",
-      "小さい写真が2枚、並べて置かれてる",
-    );
-
-    // 本棚を配置してみる
-    this.addExaminable(
-      gx + Math.floor(widthInTiles / 2),
-      gy + 4,
-      "book_stand",
-      "本棚",
-      "本だぜ",
-    );
-
-    // 扉：右の壁から「南廊下」へ
+    const [doorX, doorY] = layout.door;
     this.addDoor(
-      doorToSouthCorridorGridX,
-      doorToSouthCorridorGridY,
-      "door",
+      gx + doorX,
+      gy + doorY,
+      null,
       "SouthCorridorScene",
       SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM.gridX,
       SPAWN_IN_SOUTH_CORRIDOR_FROM_MIRAIS_ROOM.gridY,
     );
 
     // プレイヤーの初期位置（他の部屋から来ていない場合に使う＝ゲーム開始地点）
-    this.setPlayerStart(gx + Math.floor(widthInTiles / 2), gy + Math.floor(heightInTiles / 2));
+    const [spawnX, spawnY] = layout.spawn;
+    this.setPlayerStart(gx + spawnX, gy + spawnY);
+    this.playerDisplay = layout.playerDisplay;
+    this.defersExamineWhileMoving = true;
+    this.fixedCamera = {
+      zoom: CAMERA_ZOOM,
+      centerXPx: originXPx + (MIRAIS_ROOM.widthInTiles * TILE_SIZE_PX) / 2,
+      centerYPx: originYPx + (MIRAIS_ROOM.heightInTiles * TILE_SIZE_PX) / 2,
+      backgroundColor: OUTSIDE_ROOM_COLOR,
+    };
+    this.hudBackgroundColor = HUD_BACKGROUND_COLOR;
     this.player = this.createPlayerSprite();
+  }
+
+  private getLayout(): RoomLayout {
+    return this.cache.json.get(LAYOUT_KEY) as RoomLayout;
   }
 
   // ゲーム開始直後（フェーズが"opening"のまま）だけ、ミライの第一声を再生してから

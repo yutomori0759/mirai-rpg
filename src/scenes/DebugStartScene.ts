@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { GamePhase, setGamePhase } from "../phase/gamePhase";
+import { setTimeOfDay } from "../phase/timeOfDay";
 
 // ブラウザのURLに ?debugPhase=xxx を付けて起動すると、そのフェーズの状態から
 // 直接始められるようにするための開発用シーン。例：
@@ -47,6 +48,10 @@ export class DebugStartScene extends Phaser.Scene {
   }
 
   create(): void {
+    if (new URLSearchParams(window.location.search).get("timeOfDay") === "evening") {
+      setTimeOfDay(this, "evening");
+    }
+
     const debugPhase = new URLSearchParams(window.location.search).get("debugPhase");
 
     if (debugPhase && isValidGamePhase(debugPhase)) {

@@ -30,10 +30,10 @@ export const SPACE_LAB = { x: 3, y: 3, widthInTiles: 15, heightInTiles: 11 };
 
 // --- ミライの個室 ⇔ 南廊下 ---
 
-// 南廊下から戻ってきたときの、ミライの個室での出現位置（右の扉のすぐ左のマス）
+// 南廊下から戻ってきたときの、ミライの個室での出現位置（下の扉のすぐ上のマス）
 export const SPAWN_IN_MIRAIS_ROOM = {
-  gridX: MIRAIS_ROOM.x + MIRAIS_ROOM.widthInTiles - 2,
-  gridY: MIRAIS_ROOM.y + Math.floor(MIRAIS_ROOM.heightInTiles / 2),
+  gridX: MIRAIS_ROOM.x + Math.floor(MIRAIS_ROOM.widthInTiles / 2),
+  gridY: MIRAIS_ROOM.y + MIRAIS_ROOM.heightInTiles - 2,
 };
 
 // ミライの個室から来たときの、南廊下での出現位置（左の扉のすぐ右のマス）
