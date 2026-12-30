@@ -122,6 +122,15 @@ const OBJECTIVE_BY_PHASE: Record<GamePhase, string> = {
   chapter3_loop_return: "",
 };
 
+// 場面の中で済む指示（会話でミライが自分で言っている、自動の演出の最中など）のフェーズ。
+// 目的欄は書き換えず、直前の目的のまま表示する。
+const SCENE_ONLY_OBJECTIVE_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
+  "chapter1_corridor_encounter_done",
+  "chapter1_hikari_change_noticed",
+]);
+export function keepsPreviousObjective(phase: GamePhase): boolean {
+  return SCENE_ONLY_OBJECTIVE_PHASES.has(phase);
+}
 export function getObjectiveForPhase(phase: GamePhase): string {
   return OBJECTIVE_BY_PHASE[phase];
 }

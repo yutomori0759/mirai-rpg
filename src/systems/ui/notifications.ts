@@ -25,10 +25,10 @@ export class Notifications {
     this.pending.push({ kind, message });
   }
 
-  updateObjective(next: string) {
+  updateObjective(next: string, isMilestone = false) {
     if (next === this.objective) return;
     this.pending = this.pending.filter((item, i) => item.kind !== "objective" || (i === 0 && this.startedAtMs !== undefined));
-    if (this.objective !== undefined && next) this.enqueue("objective", next);
+    if (this.objective !== undefined && next && isMilestone) this.enqueue("objective", next);
     this.objective = next;
   }
 
@@ -54,7 +54,7 @@ export function notifications(scene: Phaser.Scene, reset = false) {
   let queue = queues.get(registry);
   if (!queue || reset) {
     queue = new Notifications();
-    queue.updateObjective(getCurrentObjective(scene));
+    queue.updateObjective(getCurrentObjective(scene).text);
     queues.set(registry, queue);
   }
   return queue;

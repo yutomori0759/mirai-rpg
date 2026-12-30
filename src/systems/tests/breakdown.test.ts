@@ -30,12 +30,20 @@ it("queues notices and only announces the latest pending objective", () => {
   expect(q.current(0)).toBeNull();
   q.enqueue("memory", "A");
   q.enqueue("save", "B");
-  q.updateObjective("old");
-  q.updateObjective("new");
-  q.updateObjective("new");
+  q.updateObjective("old", true);
+  q.updateObjective("new", true);
+  q.updateObjective("new", true);
   expect(q.current(0)?.message).toBe("A");
   expect(q.current(durationMs - 1)?.message).toBe("A");
   expect(q.current(durationMs)?.message).toBe("B");
   expect(q.current(durationMs * 2)?.message).toBe("new");
   expect(q.current(durationMs * 3)).toBeNull();
+});
+it("目的のトーストは節目だけに出し、次の一手は目的欄だけを書き換える", () => {
+  const q = new Notifications();
+  q.updateObjective("initial");
+  q.updateObjective("step");
+  expect(q.current(0)).toBeNull();
+  q.updateObjective("milestone", true);
+  expect(q.current(0)?.message).toBe("milestone");
 });

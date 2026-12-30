@@ -1,9 +1,18 @@
 import Phaser from "phaser";
-import { getGamePhase, getObjectiveForPhase } from "../phase/gamePhase";
-import { getChapter3Hint } from "./chapter3Progress";
-
-// 画面下に表示する「今の目的」。チャプター3は固定の目的がないため、記憶の解放状況からヒントを作る。
-export function getCurrentObjective(scene: Phaser.Scene): string {
+import { getGamePhase, getObjectiveForPhase, keepsPreviousObjective } from "../phase/gamePhase";
+import { getChapter3Hint, isChapter3HintMilestone } from "./chapter3Progress";
+// 目的の出し方は3段階（docs/guidance.md 1章）。節目だけトーストで知らせ、次の一手は目的欄だけを書き換え、
+// 場面の中で済む指示は出さずに直前の目的を残す。
+export type Objective = { text: string; isMilestone: boolean };
+const LAST_OBJECTIVE_KEY = "objective:last";
+export function getCurrentObjective(scene: Phaser.Scene): Objective {
   const phase = getGamePhase(scene);
-  return phase === "chapter3_morning" ? getChapter3Hint(scene) : getObjectiveForPhase(phase);
+  if (keepsPreviousObjective(phase)) {
+    return scene.registry.get(LAST_OBJECTIVE_KEY) ?? { text: "", isMilestone: false };
+  }
+  const objective = phase === "chapter3_morning"
+    ? { text: getChapter3Hint(scene), isMilestone: isChapter3HintMilestone(scene) }
+    : { text: getObjectiveForPhase(phase), isMilestone: false };
+  scene.registry.set(LAST_OBJECTIVE_KEY, objective);
+  return objective;
 }

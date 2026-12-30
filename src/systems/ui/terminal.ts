@@ -569,7 +569,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     }
     const waitsForSaeMemory = isWaitingForSaeMemoryCheck(scene);
     const guide = isMovementLocked(phase) ? getMovementLockedGuideText(phase)
-      : waitsForSaeMemory ? SAE_MEMORY_CHECK_GUIDE_TEXT : getCurrentObjective(scene);
+      : waitsForSaeMemory ? SAE_MEMORY_CHECK_GUIDE_TEXT : getCurrentObjective(scene).text;
     if (guide) {
       const lines = splitText(guide, prompt ? 310 : 540, 15);
       cut(18, 561 - 21 * lines.length, prompt ? 340 : 560, 21 * lines.length + 20, '#0b1c32ee', line);
@@ -749,7 +749,8 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   function draw(now: number) {
     const next = breakdownStage(savesThisLoop(scene));
     const phase = getGamePhase(scene);
-    queue.updateObjective(getCurrentObjective(scene));
+    const objective = getCurrentObjective(scene);
+    queue.updateObjective(objective.text, objective.isMilestone);
     const notice = queue.current(now);
     const interval = notice ? 50 : next >= 2 || isDistortionWaveGaugeVisible(scene, isDistortionWaveCounterVisible(phase)) ? 110 : 500;
     if (!dirty && stage === next && lastNotice === notice?.item && (!settings[1] || now - time < interval))

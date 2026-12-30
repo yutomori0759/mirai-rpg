@@ -165,3 +165,40 @@ describe("世界崩壊の回数に数えないセーブ", () => {
     expect(savesThisLoop(scene)).toBe(1);
   });
 });
+describe("目的の出し方", () => {
+  it("影から逃げている間と戻る途中は、目的を書き換えない", async () => {
+    const { getCurrentObjective } = await import("../objective");
+    const scene = createChapter3Scene();
+    markSaeMemoryChecked(scene);
+    unlockMemory(scene, "staff", "sae-8");
+    markSaeRequested(scene);
+    const before = getCurrentObjective(scene).text;
+    for (const stage of ["chasing", "returning"] as const) {
+      setFirstShadowStage(scene, stage);
+      expect(getCurrentObjective(scene).text).toBe(before);
+    }
+  });
+  it("チャプター3の始まり・世界崩壊・必須の記憶が揃ったときだけを節目にする", async () => {
+    const { getCurrentObjective } = await import("../objective");
+    const scene = createChapter3Scene();
+    expect(getCurrentObjective(scene).isMilestone).toBe(true);
+    markSaeMemoryChecked(scene);
+    expect(getCurrentObjective(scene).isMilestone).toBe(false);
+    unlockMemory(scene, "staff", "sae-8");
+    expect(getCurrentObjective(scene).isMilestone).toBe(false);
+    scene.registry.set("savesThisLoop", 10);
+    expect(getCurrentObjective(scene).isMilestone).toBe(true);
+    scene.registry.set("savesThisLoop", 0);
+    unlockMemory(scene, "staff", "naoki-7");
+    unlockMemory(scene, "staff", "mirai-7");
+    expect(getCurrentObjective(scene).isMilestone).toBe(true);
+  });
+  it("チャプター1の自動の演出の最中は、直前の目的を残す", async () => {
+    const { getCurrentObjective } = await import("../objective");
+    const scene = createTestScene();
+    setGamePhase(scene, "chapter1_timelab_done");
+    const before = getCurrentObjective(scene).text;
+    setGamePhase(scene, "chapter1_corridor_encounter_done");
+    expect(getCurrentObjective(scene).text).toBe(before);
+  });
+});

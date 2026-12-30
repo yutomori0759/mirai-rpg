@@ -213,6 +213,13 @@ export function hasReachedChapter4(scene: Phaser.Scene): boolean {
   return getFlag(scene, KEYS.reachedChapter4);
 }
 
+// 目的のうち、会話だけでは気づけない節目（チャプター3の始まり、世界崩壊、必須の記憶が揃った、など）。
+// このときだけトーストで知らせる。それ以外の「次の一手」は、目的欄を静かに書き換えるだけにする。
+export function isChapter3HintMilestone(scene: Phaser.Scene): boolean {
+  if (hasReachedChapter4(scene) || isWorldCollapsedThisLoop(scene)) return true;
+  if (!isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) return !getFlag(scene, KEYS.checkedSaeMemory);
+  return CHAPTER3_REQUIRED_MEMORIES.every(({ id }) => isRequiredMemoryUnlocked(scene, id));
+}
 // チャプター3の画面下に表示するヒント。最初はサエの記憶を確認するよう案内し、
 // その後は、まだ解放していない必須の記憶のうち最初の1つの解放条件を「おすすめ」として出す。
 export function getChapter3Hint(scene: Phaser.Scene): string {
@@ -220,12 +227,6 @@ export function getChapter3Hint(scene: Phaser.Scene): string {
     return "ここから先はチャプター4（準備中）";
   }
   const firstShadow = getFirstShadowStage(scene);
-  if (firstShadow === "chasing") {
-    return "目標：部屋の外へ逃げよう";
-  }
-  if (firstShadow === "returning") {
-    return "目標：空間研究室に戻って、ナオキの無事を確かめよう";
-  }
   if (isWorldCollapsedThisLoop(scene)) {
     return getDistortionWave(scene) >= TIME_MACHINE_WAVE_THRESHOLD
       ? "目標：何かがおかしい……。タイムマシンで、朝に戻らないと"
