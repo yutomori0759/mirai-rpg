@@ -24,6 +24,17 @@
     </style>
   </head>
   <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <filter id="collapse-red" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+          <feColorMatrix values="
+            .59333 .89 .29667 0 -.09075
+            1.08333 1.625 .54167 0 -2.26863
+            1.08333 1.625 .54167 0 -2.25686
+            0 0 0 1 0"/>
+        </filter>
+      </defs>
+    </svg>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

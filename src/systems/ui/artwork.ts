@@ -1,6 +1,6 @@
 import { MEMORY_CATEGORY_LABELS } from "../memory";
 type Paint = string | CanvasGradient;
-export function createArtwork(g: CanvasRenderingContext2D, pics: Record<string, HTMLImageElement>, getTime: () => number, isDialogue: () => boolean) {
+export function createArtwork(g: CanvasRenderingContext2D, pics: Record<string, HTMLImageElement>, getTime: () => number, isDialogue: () => boolean, damageFrame: (x: number, y: number, w: number, h: number) => void) {
   const font = '"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif', mono = 'Consolas,"Courier New",monospace';
   const latinAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:/-'.split(''), latinColumns = '7e1111117e 7f49494936 3e41414122 7f4141221c 7f49494941 7f09090901 3e4149497a 7f0808087f 00417f4100 2040413f01 7f08142241 7f40404040 7f020c027f 7f0408107f 3e4141413e 7f09090906 3e4151215e 7f09192946 4649494931 01017f0101 3f4040403f 1f2040201f 7f2018207f 6314081463 0304780403 6151494543 3e5149453e 00427f4000 6251494946 2241494936 1814127f10 2745454539 3e49494932 0171090503 3649494936 264949493e 0060600000 0036360000 6010080403 0808080808'.split(' ');
   const glyphCache = new Map<string, HTMLCanvasElement>();
@@ -183,6 +183,7 @@ export function createArtwork(g: CanvasRenderingContext2D, pics: Record<string, 
       }
     }
     g.restore();
+    damageFrame(x, y, w, h);
   }
 
   function trim() {

@@ -24,6 +24,7 @@ type SaveSnapshot = {
   distortionWave: number;
   gamePhase: GamePhase;
   loopNo?: number;
+  savesThisLoop?: number;
   npcVisitCounts: Record<string, number>;
   memoryUnlocked: Record<string, boolean>;
   memoryViewed: Record<string, boolean>;
@@ -31,6 +32,15 @@ type SaveSnapshot = {
 };
 
 const REGISTRY_KEY = "saveSnapshot";
+const SAVE_COUNT = "savesThisLoop";
+
+export function savesThisLoop(scene: Phaser.Scene): number {
+  return scene.registry.get(SAVE_COUNT) ?? 0;
+}
+
+export function resetLoopSaves(scene: Phaser.Scene): void {
+  scene.registry.set(SAVE_COUNT, 0);
+}
 
 /**
  * 今の状態をスナップショットとして保存する。Xキーのセーブ操作から呼ぶ。
@@ -42,9 +52,11 @@ export function saveSnapshot(
   scene: Phaser.Scene,
   playerGridX: number,
   playerGridY: number,
+  reason: "player" | "eventRefresh" = "player",
 ): void {
   const snapshot: SaveSnapshot = {
     sceneKey: scene.scene.key,
+    savesThisLoop: savesThisLoop(scene) + (reason === "player" ? 1 : 0),
     playerGridX,
     playerGridY,
     distortionWave: getDistortionWave(scene),
@@ -56,6 +68,7 @@ export function saveSnapshot(
     memoryCorrupted: getAllMemoryCorrupted(scene),
   };
   scene.registry.set(REGISTRY_KEY, snapshot);
+  scene.registry.set(SAVE_COUNT, snapshot.savesThisLoop);
 }
 
 // セーブが存在するかどうか（ゲームオーバー画面でロードを選べるかの判定に使う）
@@ -80,6 +93,7 @@ export function loadSnapshot(
     return null;
   }
 
+  scene.registry.set(SAVE_COUNT, snapshot.savesThisLoop ?? 0);
   scene.registry.set("loopNo", snapshot.loopNo ?? (snapshot.gamePhase?.startsWith("chapter2") ? 2 : 1));
   restoreNpcVisitCounts(scene, snapshot.npcVisitCounts);
   restoreMemoryUnlocked(scene, snapshot.memoryUnlocked);

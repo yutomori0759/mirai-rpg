@@ -3,7 +3,9 @@ import { readArchive } from "./archive";
 import { type DialogueLine } from "../dialogue";
 import { getDistortionWave, CRITICAL_THRESHOLD } from "../distortionWave";
 import { getGamePhase, isDistortionWaveCounterVisible, isTimeTravelMenuItemVisible, getMovementLockedGuideText, getObjectiveForPhase, isMovementLocked } from "../../phase/gamePhase";
-import { hasSaveSnapshot } from "../saveData";
+import { breakdownStage, createBreakdown } from "./breakdown";
+import { notifications, noticeTypes, durationMs, type NoticeKind } from "./notifications";
+import { hasSaveSnapshot, savesThisLoop } from "../saveData";
 import { createArtwork } from "./artwork";
 type Button = {
   x: number;
@@ -39,9 +41,13 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   }
   const hideHud = new URLSearchParams(location.search).get('hideHud') === '1';
   const roomName = rooms[scene.scene.key] ?? '研究所';
-  const settings: number[] = scene.registry.get('terminalOptions') ?? [0, 1, 1];
+  const settings: number[] = scene.registry.get('terminalOptions') ?? [0, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, 1];
   scene.registry.set('terminalOptions', settings);
   const loopNo: number = scene.registry.get('loopNo') ?? (getGamePhase(scene).startsWith('chapter2') ? 2 : 1);
+  const effects = createBreakdown(g, scene.game.canvas);
+  const queue = notifications(scene);
+  let stage = breakdownStage(savesThisLoop(scene));
+  let lastNotice: object | undefined;
   let prompt = '';
   let mode = 'field', pos = 0, cat = 0, inside = false, slot = 0, time = 0, canTravel = false, dirty = true;
   let db = readArchive(scene), fresh = db.fresh, late = db.shadowVisible;
@@ -60,6 +66,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     render();
   };
   const closeMenu = () => {
+    if (mode === 'main' && stage >= 2 && settings[1]) effects.menuClosed(scene.time.now);
     mode = 'field';
     render();
   };
@@ -123,7 +130,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     pos = (pos + delta + rows().length) % rows().length;
     render();
   }
-  const { ice, white, gray, line, navy, amber, font, text, label, sprite, icon, frame, cut, grad, circle, path, rect, trim, portrait, signal } = createArtwork(g, pics, () => time, () => mode === 'talk');
+  const { ice, white, gray, line, navy, amber, font, text, label, sprite, icon, frame, cut, grad, circle, path, rect, trim, portrait, signal } = createArtwork(g, pics, () => settings[1] && stage < 3 ? time : 0, () => mode === 'talk', effects.scar);
 
   function hit(x: number, y: number, w: number, h: number, action: () => void, _i = -1) { targets.push({ x, y, w, h, action }); }
 
@@ -138,10 +145,11 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   function dial(cx: number, cy: number, r: number) {
     {
       for (let i = 0; i < 96; i++) {
+        if (stage >= 2 && ((i > 18 && i < 27) || (i > 62 && i < 73))) continue;
         let a = i * Math.PI / 48;
         for (let d = 0; d < (i % 8 === 0 ? 5 : i % 4 === 0 ? 2 : 1); d++) {
           let u = r - d * 2;
-          rect(cx + 2 * Math.round(Math.cos(a) * u / 2), cy + 2 * Math.round(Math.sin(a) * u / 2), 2, 2, i % 4 ? '#76b2ca88' : '#93dfef');
+          rect(cx + 2 * Math.round(Math.cos(a) * u / 2), cy + 2 * Math.round(Math.sin(a) * u / 2), 2, 2, stage && [58, 59, 76, 79, 84].includes(i) ? '#ff3547' : i % 4 ? '#76b2ca88' : '#93dfef');
         }
         if (i % 12 === 0)
           sprite('gem', cx + 88 * Math.cos(a), cy + 88 * Math.sin(a), 6, ice);
@@ -164,6 +172,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       rect(L, yy, 3, 36, ice);
     rect(M, 0, 69, 3, ice);
     label('M E N U', M + 1, 32, 14, ice);
+    effects.clock(715, 31, 14);
     icon('close', 762, 31, 20, gray);
     hit(736, 5, 60, 51, closeMenu);
     circle(562, 105, 42, '#284a65', '#76d7d8', 1.2);
@@ -489,7 +498,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       return;
     const phase = getGamePhase(scene), show = isDistortionWaveCounterVisible(phase), wave = getDistortionWave(scene);
     cut(18, 18, show ? 334 : 158, 65, '#0e1a30ef', line);
-    sprite('hour', 42, 50, 30, ice);
+    effects.clock(41, 49, 16);
     label('2445.03.02', 61, 40, 16, white);
     label('LOOP  ' + String(loopNo).padStart(2, '0'), 64, 63, 14, ice);
     if (show) {
@@ -497,6 +506,14 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       text('歪曲波', 193, 38, 14, ice);
       label(String(wave), 336, 39, 20, ice, 'right');
       signal(193, 54, 141, 8, ice, Math.min(wave, CRITICAL_THRESHOLD));
+      if (stage) rect(266, 29, 30, 2, '#ff3547');
+      if (stage >= 2) {
+        for (let i = 0; i < 10; i++) {
+          rect(232 + i * 3, 51 - (i % 4) * 2, 3, 2, '#ff3547');
+          rect(277 + i * 4, 56 + i % 4, 4, 2, '#ff3547');
+        }
+        rect(248, 49, 6, 12, '#170316');
+      }
       for (let i = 0; i < 24; i++)
         rect(194 + i * 6, 67, 4, 5, i < Math.round(wave * 24 / CRITICAL_THRESHOLD) ? ice : '#415168');
     }
@@ -646,9 +663,46 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     });
   }
 
+  function notify(kind: NoticeKind, message: string) {
+    queue.enqueue(kind, message);
+    render();
+  }
+
+  function toast(kind: NoticeKind, message: string, ageMs: number) {
+    const [key, heading] = noticeTypes[kind];
+    const compact = mode === 'memory';
+    const width = compact ? 280 : 314;
+    const size = compact ? 14 : 16;
+    const lines = splitText(message, width - 76, size);
+    const height = (compact ? 58 : 68) + (lines.length - 1) * 20;
+    const x = mode === 'main' ? 20 : compact ? 327 : mode === 'save' ? (800 - width) / 2 : 782 - width;
+    const y = compact ? 10 : 18;
+    const tint = kind === 'memory' ? amber : ice;
+    const alpha = settings[1] ? Math.min(1, ageMs / 165, (durationMs - ageMs) / 280) : 1;
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(Math.round(14 * (1 - alpha)), 0);
+    cut(x, y, width, height, '#081929fa', '#5794a9');
+    rect(x + 1, y + 10, 3, height - 20, tint);
+    rect(x + 14, y + height / 2 - 18, 36, 36, '#1b384c');
+    icon(key, x + 32, y + height / 2, 23, tint);
+    text(heading, x + 64, y + 18, 14, tint, 700);
+    lines.forEach((row, i) => text(row, x + 64, y + (compact ? 37 : 47) + i * 20, size, white, 500));
+    if (settings[1]) rect(x + 8, y + height - 4, Math.round((width - 19) * (1 - ageMs / durationMs)), 2, tint);
+    g.restore();
+  }
+
   function draw(now: number) {
-    if (!dirty && (!isDistortionWaveCounterVisible(getGamePhase(scene)) || !['field', 'talk'].includes(mode) || !settings[1] || now - time < 110))
+    const next = breakdownStage(savesThisLoop(scene));
+    const phase = getGamePhase(scene);
+    queue.updateObjective(getObjectiveForPhase(phase));
+    const notice = queue.current(now);
+    const interval = notice ? 50 : next >= 2 || isDistortionWaveCounterVisible(phase) ? 110 : 500;
+    if (!dirty && stage === next && lastNotice === notice?.item && (!settings[1] || now - time < interval))
       return;
+    stage = next;
+    lastNotice = notice?.item;
+    effects.update(stage, now, !!settings[1]);
     time = now;
     dirty = false;
     targets.length = 0;
@@ -676,6 +730,8 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       rect(0, 0, 800, 600, '#07142b66');
       confirm();
     }
+    if (notice) toast(notice.kind, notice.message, notice.ageMs);
+    effects.finish(mode);
     texture.refresh();
   }
 
@@ -684,7 +740,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       return;
     targets.find(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)?.action();
   }
-  return { image, open, setPrompt(message: string) { if (prompt !== message) {
+  return { image, notify, open, setPrompt(message: string) { if (prompt !== message) {
       prompt = message;
       render();
     } }, closeMenu, show, advance, changeChoice, click, input, draw, refresh: render,
@@ -693,6 +749,6 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       closeMenu();
     },
     get menuOpen() { return mode !== 'talk' && mode !== 'field'; },
-    destroy() { scene.textures.remove(key); }
+    destroy() { effects.destroy(); scene.textures.remove(key); }
   };
 }

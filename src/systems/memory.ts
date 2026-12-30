@@ -278,20 +278,15 @@ function findStaffMemberByEntryId(entryId: string): StaffMember | null {
   return null;
 }
 
-/**
- * 記憶が新しく解放されたときにトーストへ表示する見出し（例："ヒカリに関する記憶『一番の仲良し』が
- * 追加されました"）を返す。同じカテゴリ・人物の記憶が何度も解放される場面（研究内容カテゴリ等）で、
- * 毎回同じ文言になって何が追加されたか分からなくなるのを避けるため、記憶のタイトルまで表示する。
- */
 export function getMemoryUnlockToastText(category: MemoryCategory, entryId: string): string {
   const entry = findMemoryEntryDefinition(category, entryId);
   const title = entry ? entry.title : "???";
   if (category === "staff") {
     const member = findStaffMemberByEntryId(entryId);
     const label = member ? STAFF_MEMBER_LABELS[member] : "研究所メンバー";
-    return `${label}に関する記憶『${title}』が追加されました`;
+    return `${label}　／　${title}`;
   }
-  return `${MEMORY_CATEGORY_LABELS[category]}に関する記憶『${title}』が追加されました`;
+  return `${MEMORY_CATEGORY_LABELS[category]}　／　${title}`;
 }
 
 /**

@@ -36,7 +36,8 @@ import {
 } from "../systems/enemies";
 import { createTerminal, preloadTerminal } from "../systems/ui/terminal";
 
-import { hasSaveSnapshot, loadSnapshot, saveSnapshot } from "../systems/saveData";
+import { notifications } from "../systems/ui/notifications";
+import { hasSaveSnapshot, loadSnapshot, resetLoopSaves, saveSnapshot } from "../systems/saveData";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
 export const TILE_SIZE_PX = 32;
@@ -269,11 +270,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   private gameOverOptionTexts: Phaser.GameObjects.Text[] = [];
   private selectedGameOverIndex = 0;
 
-  // 記憶が新しく解放されたときに画面上部に短く表示する通知（トースト）
-  private memoryToastContainer!: Phaser.GameObjects.Container;
-  private memoryToastText!: Phaser.GameObjects.Text;
-  private memoryToastHideTimer?: Phaser.Time.TimerEvent;
-
   // 影に追われている間（帳の中）、画面を薄暗くする半透明オーバーレイ。
   // 影が秩序維持者として「対象以外の生命体を干渉外に置く」演出の一部（docs/enemies.md参照）。
   private chaseOverlay!: Phaser.GameObjects.Rectangle;
@@ -352,8 +348,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
     this.isGameOver = false;
     this.selectedGameOverIndex = 0;
-    this.memoryToastHideTimer?.remove();
-    this.memoryToastHideTimer = undefined;
     // buildRoom()内（各部屋の操作説明テキストなど）からもUI登録を呼べるよう、先にリセットする
     this.uiGameObjects = [];
     this.worldGameObjects = [];
@@ -433,7 +427,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.whiteFlashOverlay.setAlpha(1);
       this.isCutsceneLocked = true;
     }
-    this.buildMemoryToast();
+
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = {
@@ -586,45 +580,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     });
   }
 
-  /**
-   * 記憶が新しく解放されたときに画面上部へ短く表示する通知（トースト）を作る。
-   * 最初は非表示にしておき、showMemoryUnlockToast()で表示する。
-   */
-  private buildMemoryToast(): void {
-    this.memoryToastContainer = this.registerUiGameObject(this.add.container(400, 70));
-    this.memoryToastContainer.setDepth(150); // メニューより手前、ゲームオーバーより奥
-    this.memoryToastContainer.setScrollFactor(0);
-
-    const background = this.add
-      .rectangle(0, 0, 360, 60, 0x000000, 0.85)
-      .setOrigin(0.5)
-      .setStrokeStyle(2, 0xffcc66);
-    this.memoryToastContainer.add(background);
-    this.cameras.main.ignore(background);
-
-    this.memoryToastText = this.add
-      .text(0, 0, "", {
-        fontSize: "14px",
-        color: "#ffffff",
-        align: "center",
-        wordWrap: { width: 330, useAdvancedWrap: true },
-      })
-      .setOrigin(0.5);
-    this.memoryToastContainer.add(this.memoryToastText);
-    this.cameras.main.ignore(this.memoryToastText);
-
-    this.memoryToastContainer.setVisible(false);
-  }
-
-  // 記憶が新しく解放されたときに呼ぶ。トーストを一定時間だけ表示する。
-  // 短時間に複数解放された場合は、最後の1件の文言で表示し直す（単純な実装）。
   public showMemoryUnlockToast(text: string): void {
-    this.memoryToastText.setText(text);
-    this.memoryToastContainer.setVisible(true);
-    this.memoryToastHideTimer?.remove();
-    this.memoryToastHideTimer = this.time.delayedCall(2500, () => {
-      this.memoryToastContainer.setVisible(false);
-    });
+    this.terminal.notify("memory", text);
   }
 
   /**
@@ -704,6 +661,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // 特別なペナルティはない」という設計意図を踏まえつつ、ロードという干渉自体のコストは残す）。
     // TODO: バランス調整が済んだら適切な値に変更する。
     const loaded = loadSnapshot(this, LOAD_DISTORTION_WAVE_INCREMENT);
+    notifications(this, true);
 
     this.isGameOver = false;
     this.gameOverContainer.setVisible(false);
@@ -717,6 +675,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       // セーブが一度も無い場合は、ゲーム開始時点の部屋へ戻す
       // （this.updateDistortionWaveText()を呼べないほど状態が無いため、歪曲波はリセットする）
       resetDistortionWave(this);
+      resetLoopSaves(this);
       this.scene.start("MiraisRoomScene");
     }
   }
@@ -758,6 +717,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.playWhiteFlash(() => {
       this.registry.set("loopNo", (this.registry.get("loopNo") ?? 1) + 1);
       resetDistortionWave(this);
+      resetLoopSaves(this);
       resetAllNpcVisits(this);
       corruptEligibleMemoriesOnRewind(this);
       const phaseBeforeRewind = getGamePhase(this);
@@ -766,6 +726,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       } else if (phaseBeforeRewind !== "opening") {
         setGamePhase(this, "chapter1_morning");
       }
+      notifications(this, true).enqueue("rewind", "記憶を残して、朝に戻りました");
       this.scene.start("MiraisRoomScene", { startWithWhiteFlash: true });
     });
   }
@@ -1399,11 +1360,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     addDistortionWave(this, SAVE_INCREMENT);
     this.terminal.refresh();
     saveSnapshot(this, this.playerGridX, this.playerGridY);
-    // 「（セーブした）」のメッセージを閉じた後にonSaveCompleted()を呼ぶ。セーブ待ちイベントの
-    // 続きの会話が、このメッセージに割り込んで上書きしてしまわないようにするため。
-    this.showSingleMessage("ミライ", "mirai", "（セーブした）", () => {
-      this.onSaveCompleted();
-    });
+    this.terminal.notify("save", "現在の状態を記録しました");
+    this.onSaveCompleted();
   }
 
   // セーブが完了するたびに呼ばれるフック。各部屋（BaseGameplaySceneのサブクラス）で
@@ -1425,7 +1383,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     if (!hasSaveSnapshot(this)) {
       return; // そもそもセーブが無ければ何もしない
     }
-    saveSnapshot(this, this.playerGridX, this.playerGridY);
+    saveSnapshot(this, this.playerGridX, this.playerGridY, "eventRefresh");
   }
 
   // 会話ウィンドウを使って、1行だけのメッセージを表示する（調べる物・セーブなど、会話にならない反応に使う）。
