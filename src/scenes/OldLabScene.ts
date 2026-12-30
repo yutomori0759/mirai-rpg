@@ -4,6 +4,7 @@ import {
   OLD_LAB,
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
+import { continueChapter2Daytime } from "../events/chapter2Daytime";
 import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPresence";
 
 const OUTSIDE_ROOM_COLOR = "#100f1e";
@@ -19,6 +20,7 @@ export class OldLabScene extends BaseGameplayScene {
 
   // シーン開始前に1回呼ばれる。このシーンで使う画像と配置データを読み込む。
   preload(): void {
+    this.load.image("hikari", "assets/placeholder/characters/hikari/hikari.png");
     this.loadMiraiTextures();
     preloadRoomAssets(this, "oldLab");
     this.load.image("tadayuki", "assets/placeholder/characters/tadayuki/tadayuki.png");
@@ -54,5 +56,12 @@ export class OldLabScene extends BaseGameplayScene {
     const [spawnX, spawnY] = layout.spawn;
     this.setPlayerStart(gx + spawnX, gy + spawnY);
     this.player = this.createPlayerSprite();
+  }
+
+  // chapter2.mdシーン10の自動進行中に、ヒカリと一緒にこの部屋を訪れた場面を再生する。
+  protected onRoomReady(): void {
+    if (getGamePhase(this) === "chapter2_morning_meeting_done") {
+      continueChapter2Daytime(this, "oldLab");
+    }
   }
 }

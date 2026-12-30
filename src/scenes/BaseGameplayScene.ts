@@ -26,9 +26,11 @@ import {
 import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
 import {
   getGamePhase,
+  isAutoplayPhase,
   isMovementLocked,
   setGamePhase,
 } from "../phase/gamePhase";
+import { setTimeOfDay } from "../phase/timeOfDay";
 import {
   calculateEnemySpawnPosition,
   getTargetEnemyCount,
@@ -331,6 +333,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     spawnGridX?: number;
     spawnGridY?: number;
     startWithWhiteFlash?: boolean;
+    startWithBlackout?: boolean;
     facingDirection?: Direction;
   }): void {
     this.blockedTiles = new Set<string>();
@@ -422,13 +425,15 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.terminal.destroy);
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (this.isGameOver || this.isCutsceneLocked) return;
+      if (!this.activeDialogue && isAutoplayPhase(getGamePhase(this))) return;
       this.terminal.click(pointer.x, pointer.y);
     });
 
     this.buildGameOverOverlay();
     this.buildChaseOverlay();
     this.buildWhiteFlashOverlay();
-    if (data?.startWithWhiteFlash) {
+    if (data?.startWithWhiteFlash || data?.startWithBlackout) {
+      this.whiteFlashOverlay.setFillStyle(data.startWithBlackout ? 0x000000 : 0xffffff);
       this.whiteFlashOverlay.setAlpha(1);
       this.isCutsceneLocked = true;
     }
@@ -551,6 +556,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 画面を一瞬真っ白にするフラッシュ演出。完全に白い状態の間にonPeakを呼ぶ（ここでイベント用のシーン切り替えを行う想定）。
   public playWhiteFlash(onPeak?: () => void): void {
     this.isCutsceneLocked = true;
+    this.whiteFlashOverlay.setFillStyle(0xffffff);
     this.tweens.add({
       targets: this.whiteFlashOverlay,
       alpha: { from: 0, to: 1 },
@@ -585,8 +591,25 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     });
   }
 
+  // 画面をゆっくり暗転させる。真っ暗になった時点でonPeakを呼ぶ（就寝などの時間経過の場面転換用）。
+  // 遷移先はstartWithBlackout: trueで開始し、fadeOutWhiteFlash()で明転させる。
+  public playBlackout(onPeak: () => void): void {
+    this.isCutsceneLocked = true;
+    this.whiteFlashOverlay.setFillStyle(0x000000);
+    this.tweens.add({
+      targets: this.whiteFlashOverlay,
+      alpha: { from: 0, to: 1 },
+      duration: 700,
+      onComplete: () => this.time.delayedCall(500, onPeak),
+    });
+  }
+
   public showMemoryUnlockToast(text: string): void {
     this.terminal.notify("memory", text);
+  }
+
+  public showSystemNotice(text: string): void {
+    this.terminal.notify("system", text);
   }
 
   /**
@@ -731,6 +754,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       } else if (phaseBeforeRewind !== "opening") {
         setGamePhase(this, "chapter1_morning");
       }
+      setTimeOfDay(this, "morning");
       notifications(this, true).enqueue("rewind", "記憶を残して、朝に戻りました");
       this.scene.start("MiraisRoomScene", { startWithWhiteFlash: true });
     });
@@ -1351,7 +1375,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.menuKey)) {
+    if (Phaser.Input.Keyboard.JustDown(this.menuKey) && !isAutoplayPhase(getGamePhase(this))) {
       for (const key of [this.menuUpKey, this.menuDownKey, this.cursors.left, this.cursors.right]) {
         Phaser.Input.Keyboard.JustDown(key);
       }

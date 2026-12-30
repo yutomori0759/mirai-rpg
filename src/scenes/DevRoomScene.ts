@@ -7,6 +7,7 @@ import {
   continueChapter1YujiReportBackInDevRoom,
   runChapter1YujiReport,
 } from "../events/chapter1YujiReport";
+import { continueChapter2Daytime } from "../events/chapter2Daytime";
 
 /**
  * 開発室：chapter1.mdの「開発室」に相当する部屋。ユウジの作業場所。
@@ -18,6 +19,7 @@ export class DevRoomScene extends BaseGameplayScene {
   }
 
   preload(): void {
+    this.load.image("hikari", "assets/placeholder/characters/hikari/hikari.png");
     this.loadMiraiTextures();
     preloadRoomAssets(this, "devRoom");
     this.load.image("yuji", "assets/placeholder/characters/yuji/yuji.png");
@@ -69,6 +71,10 @@ export class DevRoomScene extends BaseGameplayScene {
     }
     if (phase === "chapter1_yuji_checking_corridor_done") {
       continueChapter1YujiReportBackInDevRoom(this);
+      return;
+    }
+    if (phase === "chapter2_morning_meeting_done") {
+      continueChapter2Daytime(this, "devRoom");
     }
   }
 }

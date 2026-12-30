@@ -1,9 +1,9 @@
 import { SharedSpaceScene } from "../scenes/SharedSpaceScene";
 import { DialogueLine } from "../systems/dialogue";
-import { setGamePhase } from "../phase/gamePhase";
 import { setDistortionWave } from "../systems/distortionWave";
 import { getMemoryUnlockToastText, isMemoryUnlocked, unlockMemory } from "../systems/memory";
 import { walkToMeeting } from "./chapter1MorningMeeting";
+import { startChapter2Daytime } from "./chapter2Daytime";
 
 // chapter2.mdシーン2「緊急会議の始まり」の冒頭。共有スペースに入ってきた直後、まだ各自の
 // 立ち位置にいる状態で再生する。この直後に歩いて円卓へ移動する
@@ -37,7 +37,7 @@ const MEETING_LINES_PART2: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "……え" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "どうした？" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "歪曲波、すごい量……溜まってる" },
-  { speakerName: "ヒカリ", portraitKey: "hikari", text: "初号機が動いたときから数えて、ミライが生まれてからは一度も観測されなかったのに……" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "ミライが生まれてから、こんな量は一度も観測されたことがないのに……" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "それが、ここに来て急に、こんなに……" },
   { speakerName: "サエ", portraitKey: "sae", text: "……本当だ。ミライの話、裏付けが取れたわね" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……これは、ただの思い違いや夢の話じゃない。本当に何かが起きている" },
@@ -84,12 +84,13 @@ const MEETING_LINES_PART5A: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "それに、研究所内であれば、何かあったときはすぐに声をかけ合える距離にいる" },
 ];
 
-// シーン5後半（計測パーツの取り付け）。終了後に歪曲波を50に設定し、ゲージを表示開始する。
+// シーン5後半。ミライ自身が歪曲波を見られるパーツは、調整に時間がかかるためシーン13で取り付ける。
 const MEETING_LINES_PART5B: DialogueLine[] = [
-  { speakerName: "ヒカリ", portraitKey: "hikari", text: "それと……さっきは私の端末で計測しただけだから、ミライ自身が歪曲波の量を把握できるようにしたいな" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "それと……さっきは私の端末で計測しただけだから、ミライ自身が歪曲波の量を見られるようにしたいな" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "計測器のパーツを転用できないか？" },
-  { speakerName: "ヒカリ", portraitKey: "hikari", text: "やってみる。ミライ、ちょっと触らせてね" },
-  { speakerName: "ヒカリ", portraitKey: "hikari", text: "これで、ミライ自身にも歪曲波の蓄積が見えるようになるはず" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "できると思う。でも、ミライの身体に付けるものだから、ちゃんと調整したいの。少し時間をちょうだい" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "それまでは、私がそばにいて、ときどき測るね" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "うん、お願い" },
 ];
 
 // シーン6「タイムリープの定義を固める」。
@@ -112,9 +113,9 @@ const MEETING_LINES_PART6: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "うん。君という存在は、今もここに一つしかいない" },
   { speakerName: "サエ", portraitKey: "sae", text: "もう一つ、大事なことがあるわ" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ああ。この会議自体だ" },
-  { speakerName: "サエ", portraitKey: "sae", text: "ミライ、前の周回でこの会議をした記憶はある？" },
+  { speakerName: "サエ", portraitKey: "sae", text: "ミライ、戻る前の『今日』に、この会議をした記憶はある？" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……ない。今日が初めて" },
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "つまり、前の周回ではこの会議は起きなかった。僕たちはさっき、初めて違う行動を取った" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "つまり、戻る前の今日には、この会議は起きなかった。僕たちはさっき、初めて違う行動を取った" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "……それって" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "過去に戻って、前と違う未来を作れた、ということだ。やり直しがきくということ" },
   { speakerName: "サエ", portraitKey: "sae", text: "……本当に？" },
@@ -123,7 +124,7 @@ const MEETING_LINES_PART6: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "可能性はあると思う。今はまだ希望に近いけどね" },
   { speakerName: "ユウジ", portraitKey: "yuji", text: "もう一点、確認しておきたいことがあります" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ああ" },
-  { speakerName: "ユウジ", portraitKey: "yuji", text: "もう一つ気になるのは、戻った先の時点です。ミライが戻ったのは今日の朝、ここに全員がいた時点ですよね" },
+  { speakerName: "ユウジ", portraitKey: "yuji", text: "戻った先の時点についてです。ミライが戻ったのは今日の朝、ここに全員がいた時点ですよね" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "うん。私の部屋で目が覚めて……それからみんなに会いに来た" },
   { speakerName: "ユウジ", portraitKey: "yuji", text: "その朝の時点で、私やヒカリさんは、前の記憶を持っていません" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "……そうだね。私、何も覚えてない" },
@@ -200,8 +201,7 @@ function unlockMemoryIfNeeded(scene: SharedSpaceScene, entryId: string): void {
 // （SharedSpaceScene.onRoomReady参照）。シーン2冒頭の「ドアを激しく開けて切り出す」を
 // 現在の立ち位置で再生し、歩いて円卓に集まる構成はrunChapter1MorningMeetingと
 // 同じパターンを踏襲する。会議は非常に長いため、記憶解放のタイミングごとに会話を分割し、
-// 入れ子のコールバックで繋いでいく。シーン9末尾でchapter2_morning_meeting_doneへ進め、
-// 本来は自動操作ムービー（chapter2.mdシーン10〜12）に続くが、今回はそのまま自由行動に戻す。
+// 入れ子のコールバックで繋いでいく。シーン9の後は、シーン10の自動進行（chapter2Daytime.ts）に続く。
 export function runChapter2EmergencyMeeting(
   scene: SharedSpaceScene,
   deskGridX: number,
@@ -215,6 +215,9 @@ export function runChapter2EmergencyMeeting(
 
         scene.startEventDialogue(MEETING_LINES_PART2, () => {
           unlockMemoryIfNeeded(scene, "research-15"); // 歪曲波の異常な蓄積
+          // ヒカリが端末で測った値。ゲームとストーリーの都合上、この時点の蓄積量として50を使う。
+          // 画面への表示は、シーン13で計測パーツを取り付けた後から始まる。
+          setDistortionWave(scene, 50);
 
           scene.startEventDialogue(MEETING_LINES_PART3, () => {
             unlockMemoryIfNeeded(scene, "research-16"); // 目的の一本化
@@ -224,11 +227,6 @@ export function runChapter2EmergencyMeeting(
 
               scene.startEventDialogue(MEETING_LINES_PART5A, () => {
                 scene.startEventDialogue(MEETING_LINES_PART5B, () => {
-                  // 計測パーツを取り付けた瞬間、歪曲波を50に設定しゲージ表示を開始する
-                  // （ゲームとストーリーの都合上、観測パーツ取り付け時点の値として50を使う）。
-                  setDistortionWave(scene, 50);
-                  scene.updateGamePhaseText();
-
                   scene.startEventDialogue(MEETING_LINES_PART6, () => {
                     unlockMemoryIfNeeded(scene, "research-10"); // タイムリープの定義
 
@@ -240,12 +238,8 @@ export function runChapter2EmergencyMeeting(
                           unlockMemoryIfNeeded(scene, "research-19"); // ループ知識共有会議
 
                           scene.startEventDialogue(MEETING_LINES_PART9B, () => {
-                            setGamePhase(scene, "chapter2_morning_meeting_done");
-                            // シーンを再始動してbuildRoom()から作り直すことで、円卓に集めていた
-                            // NPC・プレイヤーの見た目・カメラ追従を通常の立ち位置へ戻す
-                            // （chapter2_morning_meeting_doneでは5人とも通常の持ち場に散る想定。
-                            // phase/characterPresence.ts参照）。
-                            scene.scene.start("SharedSpaceScene");
+                            // シーン10の自動進行へ。白フラッシュの間に最初の部屋（博士の旧研究室）へ移る。
+                            scene.playWhiteFlash(() => startChapter2Daytime(scene));
                           });
                         });
                       });

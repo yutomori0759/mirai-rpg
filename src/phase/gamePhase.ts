@@ -49,11 +49,14 @@ import Phaser from "phaser";
 // "chapter2_morning"：chapter2.mdシーン1「起床」〜シーン9「会議の締め」が進行中の状態。
 //   chapter1_corneredからの初回巻き戻し直後、ミライの個室で目覚めた瞬間にこのフェーズになり、
 //   起床セリフ（MiraisRoomScene.onRoomReady）→共有スペースでの緊急会議（chapter2EmergencyMeeting.ts）
-//   が自動で進む。歪曲波カウンターはこのフェーズ以降、画面に表示されるようになる
-//   （isDistortionWaveCounterVisible参照）。
-// "chapter2_morning_meeting_done"：chapter2.mdシーン9「会議の締め」を見終えた状態。
-//   本来はここから日中の自動操作ムービー（chapter2.mdシーン10〜12）に続くが、今回は未実装のため
-//   通常の自由行動（free）に戻す。TODO: 自動操作ムービーを実装したら、このフェーズの扱いを見直す。
+//   が自動で進む。
+// "chapter2_morning_meeting_done"：chapter2.mdシーン9「会議の締め」を見終え、シーン10「日中の自動進行」が
+//   進行中の状態。ヒカリと一緒に旧研究室・開発室・空間研究室を順に回る（chapter2Daytime.ts参照）。
+// "chapter2_evening_meeting"：chapter2.mdシーン11「夜の会議」が共有スペースで進行中の状態。
+// "chapter2_bedtime"：chapter2.mdシーン12「就寝」がミライの個室で進行中の状態。
+// "chapter2_next_morning"：chapter2.mdシーン13「朝の報告と方針確認」が進行中の状態。ここから3月3日。
+//   ヒカリが計測パーツをミライに取り付け、会議の終わりに歪曲波の表示が始まる。
+// "chapter3_morning"：chapter2.mdシーン13を見終え、3月3日の自由行動（チャプター3）が始まった状態。
 export type GamePhase =
   | "opening"
   | "chapter1_morning"
@@ -70,7 +73,11 @@ export type GamePhase =
   | "chapter1_hikari_change_noticed"
   | "chapter1_cornered"
   | "chapter2_morning"
-  | "chapter2_morning_meeting_done";
+  | "chapter2_morning_meeting_done"
+  | "chapter2_evening_meeting"
+  | "chapter2_bedtime"
+  | "chapter2_next_morning"
+  | "chapter3_morning";
 
 const REGISTRY_KEY = "gamePhase";
 
@@ -104,6 +111,10 @@ const OBJECTIVE_BY_PHASE: Record<GamePhase, string> = {
   chapter1_cornered: "",
   chapter2_morning: "共有スペースに行こう",
   chapter2_morning_meeting_done: "",
+  chapter2_evening_meeting: "",
+  chapter2_bedtime: "",
+  chapter2_next_morning: "",
+  chapter3_morning: "歪曲波と影に気をつけながら、研究所で過ごそう",
 };
 
 export function getObjectiveForPhase(phase: GamePhase): string {
@@ -122,7 +133,33 @@ const MOVEMENT_LOCKED_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
 ]);
 
 export function isMovementLocked(phase: GamePhase): boolean {
-  return MOVEMENT_LOCKED_PHASES.has(phase);
+  return MOVEMENT_LOCKED_PHASES.has(phase) || AUTOPLAY_PHASES.has(phase);
+}
+
+// 自動進行（プレイヤー操作なしで会話と場面転換が続く）区間のフェーズ。移動・調べる操作に加えて、
+// メニューも開けない（途中でセーブすると、再開したときに演出の途中から始められないため）。
+const AUTOPLAY_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
+  "chapter2_morning_meeting_done",
+  "chapter2_evening_meeting",
+  "chapter2_bedtime",
+  "chapter2_next_morning",
+]);
+export function isAutoplayPhase(phase: GamePhase): boolean {
+  return AUTOPLAY_PHASES.has(phase);
+}
+
+// 画面左上に表示する日付。チャプター1・2は同じ3月2日で、チャプター2の就寝後から3月3日になる。
+const PHASES_ON_MARCH_3: ReadonlySet<GamePhase> = new Set<GamePhase>([
+  "chapter2_next_morning",
+  "chapter3_morning",
+]);
+export function getCalendarDateLabel(phase: GamePhase): string {
+  return PHASES_ON_MARCH_3.has(phase) ? "2445.03.03" : "2445.03.02";
+}
+
+// 周回番号の初期値（registryに記録がない場合に使う）。チャプター1が1周目、チャプター2以降が2周目。
+export function getDefaultLoopNo(phase: GamePhase): number {
+  return phase === "opening" || phase.startsWith("chapter1") ? 1 : 2;
 }
 
 // isMovementLocked()がtrueを返すフェーズでも、セーブ必須待ちかどうかで案内文言を変える。
@@ -138,13 +175,12 @@ export function getMovementLockedGuideText(phase: GamePhase): string {
 }
 
 // 歪曲波カウンター（画面左上の数値表示）を表示してよいフェーズの集合。
-// チャプター1は全フェーズを通して非表示（ミライ自身はまだ歪曲波を計測する手段を持っていないため）。
-// chapter2_morning（chapter2.mdシーン5でヒカリが計測パーツをミライに取り付ける）以降、表示が始まる。
+// ミライ自身が歪曲波を計測する手段を持つまでは非表示。chapter2.mdシーン13でヒカリが計測パーツを
+// 取り付け、その会議が終わった時点（chapter3_morning）から表示が始まる。
 // 「非表示にするフェーズ」ではなく「表示してよいフェーズ」をホワイトリストで持つことで、
 // 新しいフェーズを追加したときに、意図せず表示されてしまうのを防ぐ（デフォルトで非表示側になる）。
 const DISTORTION_WAVE_COUNTER_VISIBLE_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
-  "chapter2_morning",
-  "chapter2_morning_meeting_done",
+  "chapter3_morning",
 ]);
 
 export function isDistortionWaveCounterVisible(phase: GamePhase): boolean {
@@ -158,7 +194,8 @@ export function isDistortionWaveCounterVisible(phase: GamePhase): boolean {
 // 自然な確率湧きは一切起こしたくない。歪曲波カウンターの表示（isDistortionWaveCounterVisible）
 // はシーン3終盤から始まるが、自然出現はシーン9を終えてchapter1_corneredに達するまで無効にする。
 // chapter2_morning（チャプター2の緊急会議）も、chapter2.mdの想定では歪曲波が影の出現閾値には届かないため、
-// 自然出現はまだ有効にしない（TODO: チャプター2の自動操作ムービー・Day3実装時にこの集合を見直す）。
+// 自然出現はまだ有効にしない。
+// TODO: チャプター3（chapter3_morning）で自然出現を有効にするかは、チャプター3の実装時に決める。
 const NATURAL_ENEMY_SPAWN_ENABLED_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "chapter1_cornered",
 ]);

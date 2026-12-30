@@ -5,6 +5,9 @@ import { getGamePhase } from "../phase/gamePhase";
 import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPresence";
 import { runChapter1MorningMeeting } from "../events/chapter1MorningMeeting";
 import { runChapter2EmergencyMeeting } from "../events/chapter2EmergencyMeeting";
+import { continueChapter2Daytime } from "../events/chapter2Daytime";
+import { runChapter2EveningMeeting } from "../events/chapter2EveningMeeting";
+import { GAUGE_NOTICE_PENDING_KEY, runChapter2MorningReport } from "../events/chapter2MorningReport";
 import { getRoomLayout, preloadRoomAssets, RoomLayout } from "./roomAssets";
 
 const OUTSIDE_ROOM_COLOR = "#100f1e";
@@ -85,10 +88,31 @@ export class SharedSpaceScene extends BaseGameplayScene {
   // chapter2_morning（chapter1_corneredからの初回完全巻き戻し直後）に共有スペースへ入ってきた
   // 瞬間、chapter2.mdシーン2〜9の緊急会議を自動で始める（chapter2EmergencyMeeting.ts参照）。
   // 二重発火防止として、会議終了時にchapter2_morning_meeting_doneへ進める。
+  // chapter2.mdシーン10〜13のうち、共有スペースが舞台になる場面もここで始める。
   protected onRoomReady(): void {
-    if (getGamePhase(this) === "chapter2_morning") {
+    const phase = getGamePhase(this);
+    if (phase === "chapter2_morning") {
       runChapter2EmergencyMeeting(this, this.deskGridX, this.deskGridY);
+      return;
     }
+    if (phase === "chapter2_morning_meeting_done") {
+      continueChapter2Daytime(this, "shared");
+      return;
+    }
+    if (phase === "chapter2_evening_meeting") {
+      runChapter2EveningMeeting(this, this.deskGridX, this.deskGridY);
+      return;
+    }
+    if (phase === "chapter2_next_morning") {
+      runChapter2MorningReport(this, this.deskGridX, this.deskGridY);
+      return;
+    }
+    this.fadeOutWhiteFlash(() => {
+      if (this.registry.get(GAUGE_NOTICE_PENDING_KEY)) {
+        this.registry.remove(GAUGE_NOTICE_PENDING_KEY);
+        this.showSystemNotice("歪曲波の表示が始まりました");
+      }
+    });
   }
 
   // NPCとの会話が終わるたびに呼ばれる。5人全員と1回以上会話済みなら朝の会議イベント（chapter1MorningMeeting）を始める。

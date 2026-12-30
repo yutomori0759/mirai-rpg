@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { readArchive } from "./archive";
 import { type DialogueLine } from "../dialogue";
 import { getDistortionWave, CRITICAL_THRESHOLD } from "../distortionWave";
-import { getGamePhase, isDistortionWaveCounterVisible, isTimeTravelMenuItemVisible, getMovementLockedGuideText, getObjectiveForPhase, isMovementLocked } from "../../phase/gamePhase";
+import { getCalendarDateLabel, getDefaultLoopNo, getGamePhase, isDistortionWaveCounterVisible, isTimeTravelMenuItemVisible, getMovementLockedGuideText, getObjectiveForPhase, isMovementLocked } from "../../phase/gamePhase";
 import { breakdownStage, createBreakdown } from "./breakdown";
 import { notifications, noticeTypes, durationMs, type NoticeKind } from "./notifications";
 import { hasSaveSnapshot, savesThisLoop } from "../saveData";
@@ -52,7 +52,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   const roomName = rooms[scene.scene.key] ?? '研究所';
   const settings: number[] = scene.registry.get('terminalOptions') ?? [0, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, 1];
   scene.registry.set('terminalOptions', settings);
-  const loopNo: number = scene.registry.get('loopNo') ?? (getGamePhase(scene).startsWith('chapter2') ? 2 : 1);
+  const loopNo: number = scene.registry.get('loopNo') ?? getDefaultLoopNo(getGamePhase(scene));
   const effects = createBreakdown(g, scene.game.canvas);
   const queue = notifications(scene);
   let stage = breakdownStage(savesThisLoop(scene));
@@ -504,7 +504,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     const phase = getGamePhase(scene), show = isDistortionWaveCounterVisible(phase), wave = getDistortionWave(scene);
     cut(18, 18, show ? 334 : 158, 65, '#0e1a30ef', line);
     effects.clock(41, 49, 16);
-    label('2445.03.02', 61, 40, 16, white);
+    label(getCalendarDateLabel(phase), 61, 40, 16, white);
     label('LOOP  ' + String(loopNo).padStart(2, '0'), 64, 63, 14, ice);
     if (show) {
       rect(178, 30, 1, 40, line);
@@ -662,7 +662,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     text(save ? 'セーブ' : 'タイムマシン起動', 246, 187, 22, white);
     rect(206, 220, 388, 1, line);
     text(save ? '現在の状態を記録しますか？' : '今日の朝へ戻りますか？', 206, 262, 20, white, 550);
-    text(save && hasSaveSnapshot(scene) ? '前回の記録を上書きします。' : save ? roomName + '　／　2445.03.02' : '2445年3月2日　朝', 206, 305, 16, gray, 500);
+    text(save && hasSaveSnapshot(scene) ? '前回の記録を上書きします。' : save ? roomName + '　／　' + getCalendarDateLabel(getGamePhase(scene)) : '2445年3月2日　朝', 206, 305, 16, gray, 500);
     rows().forEach(([name], i) => {
       let x = 206 + i * 201, on = i === pos;
       cut(x, 371, 187, 53, on ? ice : '#142b43', on ? ice : line);

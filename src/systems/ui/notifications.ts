@@ -6,6 +6,7 @@ export const noticeTypes = {
   save: ["save", "セーブ完了"],
   objective: ["lab", "目的を更新"],
   rewind: ["rewind", "完全巻き戻し"],
+  system: ["gem", "端末を更新"],
 } as const;
 export type NoticeKind = keyof typeof noticeTypes;
 type Notice = { kind: NoticeKind; message: string };

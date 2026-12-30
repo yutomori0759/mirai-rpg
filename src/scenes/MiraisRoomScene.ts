@@ -2,7 +2,10 @@ import { BaseGameplayScene } from "./BaseGameplayScene";
 import { MIRAIS_ROOM } from "./roomLayouts";
 import { getRoomLayout, preloadRoomAssets } from "./roomAssets";
 import { DialogueLine } from "../systems/dialogue";
-import { getGamePhase, setGamePhase } from "../phase/gamePhase";
+import { getGamePhase, isAutoplayPhase, setGamePhase } from "../phase/gamePhase";
+import { continueChapter2Daytime } from "../events/chapter2Daytime";
+import { runChapter2Bedtime } from "../events/chapter2EveningMeeting";
+import { runChapter2WakeUp } from "../events/chapter2MorningReport";
 
 const OUTSIDE_ROOM_COLOR = "#100f1e";
 
@@ -85,6 +88,18 @@ export class MiraisRoomScene extends BaseGameplayScene {
         setGamePhase(this, "chapter1_morning");
         this.updateGamePhaseText();
       });
+      return;
+    }
+    if (phase === "chapter2_bedtime") {
+      runChapter2Bedtime(this);
+      return;
+    }
+    if (phase === "chapter2_next_morning") {
+      runChapter2WakeUp(this);
+      return;
+    }
+    if (isAutoplayPhase(phase)) {
+      continueChapter2Daytime(this, "mirai");
       return;
     }
     this.fadeOutWhiteFlash(() => {

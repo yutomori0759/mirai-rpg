@@ -250,3 +250,15 @@ export const AFTER_DAY02_MEETING_NAOKI_LINE_SETS: DialogueLine[][] = [
     { speakerName: "ナオキ", portraitKey: "naoki", text: "……俺のせいじゃないといいんだけどな" },
   ],
 ];
+
+// gamePhaseが"chapter3_morning"（3月3日の自由行動）のとき、時間研究室でヒカリに話しかけたときの会話。
+// タダユキ・サエ・ユウジ・ナオキは、前日の役割分担の続き（AFTER_DAY02_MEETING_*）を使う。
+export const CHAPTER3_MORNING_HIKARI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ミライ", portraitKey: "mirai", text: "ヒカリ、パーツの表示、ちゃんと見えてるよ" },
+    { speakerName: "ヒカリ", portraitKey: "hikari", text: "よかった！ 数字が急に増えたら、すぐに教えてね" },
+  ],
+  [
+    { speakerName: "ヒカリ", portraitKey: "hikari", text: "無理しないでね。何かあったら、ここにいるから" },
+  ],
+];

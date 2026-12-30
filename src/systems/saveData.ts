@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { getDistortionWave, setDistortionWave } from "./distortionWave";
-import { getGamePhase, GamePhase, setGamePhase } from "../phase/gamePhase";
+import { getDefaultLoopNo, getGamePhase, GamePhase, setGamePhase } from "../phase/gamePhase";
 import {
   getAllMemoryCorrupted,
   getAllMemoryUnlocked,
@@ -61,7 +61,7 @@ export function saveSnapshot(
     playerGridY,
     distortionWave: getDistortionWave(scene),
     gamePhase: getGamePhase(scene),
-    loopNo: scene.registry.get("loopNo") ?? (getGamePhase(scene).startsWith("chapter2") ? 2 : 1),
+    loopNo: scene.registry.get("loopNo") ?? getDefaultLoopNo(getGamePhase(scene)),
     npcVisitCounts: getAllNpcVisitCounts(scene),
     memoryUnlocked: getAllMemoryUnlocked(scene),
     memoryViewed: getAllMemoryViewed(scene),
@@ -94,7 +94,7 @@ export function loadSnapshot(
   }
 
   scene.registry.set(SAVE_COUNT, snapshot.savesThisLoop ?? 0);
-  scene.registry.set("loopNo", snapshot.loopNo ?? (snapshot.gamePhase?.startsWith("chapter2") ? 2 : 1));
+  scene.registry.set("loopNo", snapshot.loopNo ?? getDefaultLoopNo(snapshot.gamePhase ?? "opening"));
   restoreNpcVisitCounts(scene, snapshot.npcVisitCounts);
   restoreMemoryUnlocked(scene, snapshot.memoryUnlocked);
   restoreMemoryViewed(scene, snapshot.memoryViewed);

@@ -53,6 +53,19 @@ export function walkToMeeting(scene: SharedSpaceScene, x: number, y: number, don
   scene.walkEvent([...moves, { goal: getMiraiMeetingSeat(x, y), facing: "right" }], done);
 }
 
+// 5人とミライをテーブルの席に座らせ、カメラをテーブルの中心に合わせる（チャプター2の夜の会議・朝の報告用）。
+export function gatherAtMeetingTable(scene: SharedSpaceScene, deskGridX: number, deskGridY: number): void {
+  Object.entries(getMeetingSeats(deskGridX, deskGridY)).forEach(([name, seat]) => {
+    const npc = scene.findNpcByName(name);
+    if (npc) {
+      scene.moveNpcSpriteTo(npc, seat.gridX, seat.gridY);
+    }
+  });
+  const miraiSeat = getMiraiMeetingSeat(deskGridX, deskGridY);
+  scene.movePlayerSpriteTo(miraiSeat.gridX, miraiSeat.gridY);
+  scene.focusCameraOnGrid(deskGridX, deskGridY + 0.5);
+}
+
 // chapter1.mdシーン2「朝の締め」の会議イベント。まだ各自の立ち位置にいる状態でタダユキの第一声
 // （MORNING_MEETING_INTRO_LINES）を再生し、それが終わったらミライを
 // 含む全員をテーブルの周りに動かし、カメラをテーブル中心に切り替える。会議本編の会話
