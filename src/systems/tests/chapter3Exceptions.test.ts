@@ -7,6 +7,8 @@ import {
   getChapter3Hint,
   getFirstShadowStage,
   isWaitingForSaeMemoryCheck,
+  canSaveNow,
+  captureIfChapter3HasNoSave,
   markSaeMemoryChecked,
   hasSaeRequestedThisLoop,
   markSaeRequested,
@@ -18,7 +20,8 @@ import { setDistortionWave } from "../distortionWave";
 import { TIME_MACHINE_WAVE_THRESHOLD } from "../distortionWaveThresholds";
 import { getTargetEnemyCount, shouldSpawnEnemyOnMove } from "../enemies";
 import { unlockMemory } from "../memory";
-import { loadSnapshot, saveSnapshot, savesThisLoop } from "../saveData";
+import { hasSaveSnapshot, loadSnapshot, saveSnapshot, savesThisLoop } from "../saveData";
+import { isNarrationLine } from "../dialogue";
 import { setGamePhase } from "../../phase/gamePhase";
 function createChapter3Scene() {
   const scene = createTestScene();
@@ -76,6 +79,34 @@ describe("チャプター3の最初の記憶の確認", () => {
     const chapter2 = createTestScene();
     setGamePhase(chapter2, "chapter2_next_morning");
     expect(isWaitingForSaeMemoryCheck(chapter2)).toBe(false);
+  });
+});
+describe("サエの記憶を見る前のセーブ", () => {
+  it("動けない間はセーブできず、記憶を見た後はできる", () => {
+    const scene = createChapter3Scene();
+    expect(canSaveNow(scene)).toBe(false);
+    markSaeMemoryChecked(scene);
+    expect(canSaveNow(scene)).toBe(true);
+  });
+});
+describe("チャプター3でセーブが1つもないとき", () => {
+  it("自由行動に入った時点の状態を記録し、すでにあるセーブは上書きしない", () => {
+    const scene = createChapter3Scene();
+    captureIfChapter3HasNoSave(scene, 4, 5);
+    expect(hasSaveSnapshot(scene)).toBe(true);
+    expect(savesThisLoop(scene)).toBe(0);
+    captureIfChapter3HasNoSave(scene, 9, 9);
+    expect(loadSnapshot(scene, 0)).toMatchObject({ spawnGridX: 4, spawnGridY: 5 });
+    const chapter1 = createTestScene();
+    setGamePhase(chapter1, "chapter1_morning");
+    captureIfChapter3HasNoSave(chapter1, 0, 0);
+    expect(hasSaveSnapshot(chapter1)).toBe(false);
+  });
+});
+describe("プレイヤー向けの説明の行", () => {
+  it("話し手のいない行だけを説明として扱う", () => {
+    expect(isNarrationLine({ speakerName: "" })).toBe(true);
+    expect(isNarrationLine({ speakerName: "ミライ" })).toBe(false);
   });
 });
 describe("サエの依頼", () => {

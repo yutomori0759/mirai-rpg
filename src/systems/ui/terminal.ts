@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { readArchive } from "./archive";
-import { type DialogueLine } from "../dialogue";
+import { isNarrationLine, type DialogueLine } from "../dialogue";
 import { getDistortionWave, CRITICAL_THRESHOLD, isDistortionWaveGaugeVisible } from "../distortionWave";
 import { getCalendarDateLabel, getDefaultLoopNo, getGamePhase, isDistortionWaveCounterVisible, isTimeTravelMenuItemVisible, getMovementLockedGuideText, isMovementLocked } from "../../phase/gamePhase";
 import { breakdownStage, createBreakdown } from "./breakdown";
@@ -90,12 +90,16 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     }
     if (mode === 'main')
       return closeMenu();
-    pos = mode === 'memory' ? 1 : mode === 'settings' ? rowsMain().length - 1 : mode === 'rewind' ? 2 : 0;
+    pos = mode === 'memory' ? rowsMain().findIndex(([, key]) => key === 'memory') : mode === 'settings' ? rowsMain().length - 1 : mode === 'rewind' ? 2 : 0;
     mode = 'main';
     render();
   }
 
-  function rowsMain() { return [['セーブ', 'save', '現在の状態を記録します。'], ['記憶を確認', 'memory', '周回を越えて残った記憶を読み返します。'], ...(canTravel ? [['タイムマシン起動', 'rewind', '記憶を残し、今日の朝へ戻ります。']] : []), ['設定', 'settings', '端末の表示と操作を調整します。']]; }
+  function rowsMain() {
+    if (isWaitingForSaeMemoryCheck(scene))
+      return [['記憶を確認', 'memory', '周回を越えて残った記憶を読み返します。']];
+    return [['セーブ', 'save', '現在の状態を記録します。'], ['記憶を確認', 'memory', '周回を越えて残った記憶を読み返します。'], ...(canTravel ? [['タイムマシン起動', 'rewind', '記憶を残し、今日の朝へ戻ります。']] : []), ['設定', 'settings', '端末の表示と操作を調整します。']];
+  }
 
   function rows(): string[][] {
     if (mode === 'main')
@@ -649,13 +653,16 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     const { speakerName: name, portraitKey: id } = speech;
     const answers = choices(), choice = answers.length > 0;
     rect(0, 0, 800, 600, grad(0, 600, '#11102a66', '#16132895'));
+    const narration = isNarrationLine(speech);
     const npc = id === 'mirai' ? partner : id;
-    if (npc === 'hikari')
-      portrait(0, choice ? 118 : 151, 80, 557, id === 'hikari');
-    else if (pics['portrait-' + npc])
-      drawResearcher(npc, choice ? 124 : 155, 82, 548, id === npc);
-    if (id === 'mirai' || partner === 'mirai')
-      portrait(1, choice ? 676 : 647, 78, 544, id === 'mirai');
+    if (!narration) {
+      if (npc === 'hikari')
+        portrait(0, choice ? 118 : 151, 80, 557, id === 'hikari');
+      else if (pics['portrait-' + npc])
+        drawResearcher(npc, choice ? 124 : 155, 82, 548, id === npc);
+      if (id === 'mirai' || partner === 'mirai')
+        portrait(1, choice ? 676 : 647, 78, 544, id === 'mirai');
+    }
     cut(34, 427, 732, 145, grad(427, 145, '#102238cc', '#0a1026f2'), '#86dee6', 14);
     if (name) {
       const w = Math.max(161, name.length * 21 + 114);
@@ -667,7 +674,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     }
     rect(48, 455, 2, 57, '#9cefff5c');
     const lines = pages[page];
-    lines.forEach((v, i) => text(v, 63, (lines.length === 3 ? 460 : 476) + i * 36, settings[0] ? 25 : 22, white, 500));
+    lines.forEach((v, i) => text(v, 63, (lines.length === 3 ? 460 : 476) + i * 36, settings[0] ? 25 : 22, narration ? amber : white, 500));
     if (!choice) {
       for (let i = 0; i < 4; i++)
         rect(716 + i * 2, 540 + i * 2, 16 - i * 4, 2, ice);

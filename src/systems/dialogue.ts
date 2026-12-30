@@ -1,4 +1,8 @@
 // 会話の1行：誰が、何を話すか。speakerNameが空文字の場合は名前欄を表示しない想定（今回は未使用）。
+// 話し手のいない行は、プレイヤー向けの説明（操作の案内など）として、立ち絵を出さず別の色で表示する。
+export function isNarrationLine(line: Pick<DialogueLine, "speakerName">): boolean {
+  return line.speakerName === "";
+}
 export type DialogueLine = {
   speakerName: string;
   portraitKey: string;

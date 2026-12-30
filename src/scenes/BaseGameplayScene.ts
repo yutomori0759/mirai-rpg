@@ -36,7 +36,7 @@ import {
 import { setTimeOfDay } from "../phase/timeOfDay";
 import { getMiraiFollowers } from "../phase/characterPresence";
 import { getExamineMessages } from "../phase/examineMessages";
-import { isSpeechGarbledThisLoop, isWaitingForSaeMemoryCheck, isWorldCollapsedThisLoop, recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
+import { canSaveNow, captureIfChapter3HasNoSave, isSpeechGarbledThisLoop, isWaitingForSaeMemoryCheck, isWorldCollapsedThisLoop, recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
 import { checkChapter3AfterCapture, checkChapter3AfterGarbledTalk, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
 import { garbleText, isGarbleTargetLine } from "../systems/dialogueGarble";
 import {
@@ -492,6 +492,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // ゲーム開始直後の第一声（MiraisRoomScene）のように、会話ウィンドウを使う
     // 「部屋に入った瞬間の特別な演出」をサブクラスに実装させるために用意している。
     this.placeFollowersBehindPlayer();
+    captureIfChapter3HasNoSave(this, this.playerGridX, this.playerGridY);
     if (import.meta.env.DEV && new URLSearchParams(location.search).has("debugChoices") && !this.activeDialogue) {
       this.previewChoices();
     } else {
@@ -1580,6 +1581,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 歪曲波を増やしたあとの状態をスナップショットとして保存する（セーブという行為自体が
   // 干渉として歪曲波を増やすため、増えた後の値を保存するのが正しい＝docs/mechanics.md 1章）。
   private save(): void {
+    if (!canSaveNow(this)) return;
     addDistortionWave(this, SAVE_INCREMENT);
     this.terminal.refresh();
     saveSnapshot(this, this.playerGridX, this.playerGridY);

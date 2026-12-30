@@ -3,7 +3,7 @@ import { getDistortionWave } from "./distortionWave";
 import { CHAPTER3_KEYS } from "./progressKeys";
 import { CAPTURE_BREAKDOWN_STAGE_COUNTS, SAE_TALK_WAVE_THRESHOLD, SHADOW_COUNT_FOR_NAOKI_NOTICE, TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
 import { findStaffMemoryEntry, isMemoryUnlocked, type StaffMember } from "./memory";
-import { savesThisLoop } from "./saveData";
+import { hasSaveSnapshot, saveSnapshot, savesThisLoop } from "./saveData";
 import { getGamePhase } from "../phase/gamePhase";
 
 // チャプター3（docs/scenario/chapter3.md）の進行状況。巻き戻しをまたいで残るもの（ミライが覚えている
@@ -73,6 +73,17 @@ export const SAE_MEMORY_CHECK_GUIDE_TEXT = "Enterキーでメニューを開き�
 export function isWaitingForSaeMemoryCheck(scene: Phaser.Scene): boolean {
   return getGamePhase(scene) === "chapter3_morning" && !getFlag(scene, KEYS.checkedSaeMemory) &&
     !isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID);
+}
+// サエの記憶を見るまでの間は、メニューも「記憶を確認」しか選べない（セーブを繰り返して世界を崩壊させられないようにする）。
+export function canSaveNow(scene: Phaser.Scene): boolean {
+  return !isWaitingForSaeMemoryCheck(scene);
+}
+// チャプター3の自由行動に入った時点でセーブが1つもない場合（デバッグ起動など）に、その場の状態を
+// 記録しておく。影に捕まったときに、ゲームの最初からやり直しにならないようにする。
+export function captureIfChapter3HasNoSave(scene: Phaser.Scene, gridX: number, gridY: number): void {
+  if (getGamePhase(scene) === "chapter3_morning" && !hasSaveSnapshot(scene)) {
+    saveSnapshot(scene, gridX, gridY, "eventRefresh");
+  }
 }
 // メニューの「記憶を確認」でサエの記憶を開いたときに呼ぶ。最初のヒントをここで切り替える。
 export function markSaeMemoryChecked(scene: Phaser.Scene): void {
