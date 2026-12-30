@@ -37,3 +37,22 @@ describe("チャプター2の終盤のフェーズ", () => {
     expect(getDefaultLoopNo("chapter3_morning")).toBe(2);
   });
 });
+
+describe("空間研究室の立入禁止と、調べたときの文", () => {
+  it("チャプター1の間だけ、空間研究室の扉に鍵がかかる", async () => {
+    const { isDoorLocked } = await import("../../phase/gamePhase");
+    expect(isDoorLocked("SpaceLabScene", "chapter1_morning")).toBe(true);
+    expect(isDoorLocked("SpaceLabScene", "chapter1_cornered")).toBe(true);
+    expect(isDoorLocked("SpaceLabScene", "chapter3_morning")).toBe(false);
+    expect(isDoorLocked("TimeLabScene", "chapter1_morning")).toBe(false);
+  });
+
+  it("計測器の文が、歪曲波が出る前・チャプター1・それ以降で変わる", async () => {
+    const { getExamineMessages } = await import("../../phase/examineMessages");
+    const base = ["base"];
+    expect(getExamineMessages("timeLab", "scanner", base, "chapter1_morning")[0]).toContain("ゼロのまま");
+    expect(getExamineMessages("timeLab", "scanner", base, "chapter1_timelab_done")[0]).toContain("今日は動いてる");
+    expect(getExamineMessages("timeLab", "scanner", base, "chapter3_morning")[0]).toContain("パーツの表示");
+    expect(getExamineMessages("timeLab", "checklist", base, "chapter3_morning")).toBe(base);
+  });
+});

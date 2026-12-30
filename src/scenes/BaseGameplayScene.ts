@@ -28,10 +28,13 @@ import {
   getDefaultLoopNo,
   getGamePhase,
   isAutoplayPhase,
+  isDoorLocked,
   isMovementLocked,
+  LOCKED_DOOR_MESSAGE,
   setGamePhase,
 } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
+import { getExamineMessages } from "../phase/examineMessages";
 import { recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
 import { checkChapter3AfterCapture, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
 import {
@@ -844,10 +847,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       });
     });
 
-    for (const { interactions, messages } of layout.targets) {
+    const phase = getGamePhase(this);
+    for (const { key, interactions, messages } of layout.targets) {
       this.addExamineTarget(
         interactions.map(({ stand: [x, y], facing }) => ({ gridX: room.x + x, gridY: room.y + y, facing })),
-        messages,
+        getExamineMessages(roomName, key, messages, phase),
       );
     }
 
@@ -1663,6 +1667,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     if (this.blockedTiles.has(this.tileKey(targetGridX, targetGridY))) {
       this.stopPlayerWalkAnimation(); // 向きだけ変わって移動しない場合は、立ち止まった見た目に戻す
       return; // 障害物があるので移動しない（向きの変更はすでに済んでいる）
+    }
+    const lockedDoor = this.doors.find((d) => d.gridX === targetGridX && d.gridY === targetGridY && isDoorLocked(d.targetSceneKey, getGamePhase(this)));
+    if (lockedDoor) {
+      this.stopPlayerWalkAnimation();
+      this.showSingleMessage("ミライ", "mirai", LOCKED_DOOR_MESSAGE);
+      return;
     }
 
     this.isMoving = true;

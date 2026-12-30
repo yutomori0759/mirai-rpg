@@ -29,7 +29,7 @@ const REPORT_AFTER_ATTACH_LINES: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "……よし、付けたよ。歪曲波の表示、見えてる？" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "見えた！ ありがとう、ヒカリ！" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "じゃあ……今日からは、普段のとおり過ごしながら、歪曲波と影のことも、みんなで気にかけていくってことで" },
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "それでいこう" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ええ、そうしましょう" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "一応確認なんだけど、ミライにとって、この朝は何回目かな？" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……？ ……あ！" },
   {
@@ -55,7 +55,7 @@ const REPORT_AFTER_ATTACH_LINES: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "そうか。……昨日も言ったけど、僕たちはミライの味方だから、何かあったらすぐに相談してね" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "それな！ ミライ1人だけ記憶を持ってタイムリープしてたら寂しいだろうし、俺らも一緒に頑張るからな" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "みんな、ありがとう" },
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "うん。それじゃ、それぞれ持ち場について、今日も頑張っていこう" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "それでは、それぞれ持ち場について、今日もよろしくお願いします" },
 ];
 
 // チャプター3の自由行動が始まった直後に、チュートリアルを流すためのフラグ。

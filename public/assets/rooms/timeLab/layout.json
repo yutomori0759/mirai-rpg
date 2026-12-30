@@ -27,7 +27,7 @@
     {"key":"diagram","interactions":[{"stand":[5,4],"facing":"up"}],"messages":["私が時間を戻せるようになるための研究なんだって","いつか、みんなを地上に連れていくんだ！"]},
     {"key":"scratch","interactions":[{"stand":[6,4],"facing":"up"}],"messages":["…………"]},
     {"key":"scanner","interactions":[{"stand":[11,4],"facing":"up"},{"stand":[9,3],"facing":"right"}],"messages":["いつも数字が動かないのに、今日は動いてる……！","……うん、やっぱり動いてる。気のせいじゃなかった"]},
-    {"key":"capture","interactions":[{"stand":[13,5],"facing":"up"},{"stand":[14,5],"facing":"up"},{"stand":[15,5],"facing":"up"},{"stand":[12,4],"facing":"right"}],"messages":["じゃ、いつものやろっか"]},
+    {"key":"capture","interactions":[{"stand":[13,5],"facing":"up"},{"stand":[14,5],"facing":"up"},{"stand":[15,5],"facing":"up"},{"stand":[12,4],"facing":"right"}],"messages":["状態キャプチャの装置だ。毎日ここで、今の私を記録してるんだ"]},
     {"key":"hikaris_desk","interactions":[{"stand":[14,9],"facing":"right"},{"stand":[13,8],"facing":"right"},{"stand":[14,7],"facing":"right"},{"stand":[15,6],"facing":"down"}],"messages":["書類の隣にお菓子がある……ヒカリらしいなあ","このお菓子、ちょっともらいたくなる"]},
     {"key":"small_shelf","interactions":[{"stand":[10,4],"facing":"up"}],"messages":["小さなファイルがぎっしり並んでる","どれも似たような見た目で、ちょっと迷子になりそう"]},
     {"key":"plant","interactions":[{"stand":[12,4],"facing":"up"}],"messages":["ヒカリが置いたのかな。研究室には珍しい","葉っぱがつやつやしてる。元気そう"]},

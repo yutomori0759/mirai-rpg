@@ -23,7 +23,7 @@
   "scene": "MiraisRoomScene",
   "targets": [
     {"key":"mirror","interactions":[{"stand":[4,4],"facing":"up"},{"stand":[4,5],"facing":"up"},{"stand":[3,4],"facing":"right"},{"stand":[5,4],"facing":"left"}],"messages":["よし、今日もかわいい！","……うん。何回見てもかわいい！"]},
-    {"key":"book_stand","interactions":[{"stand":[5,4],"facing":"up"},{"stand":[6,4],"facing":"up"},{"stand":[7,4],"facing":"up"}],"messages":["本だぜ"]},
+    {"key":"book_stand","interactions":[{"stand":[5,4],"facing":"up"},{"stand":[6,4],"facing":"up"},{"stand":[7,4],"facing":"up"}],"messages":["本がぎっしり。ヒカリに借りたままの本もある"]},
     {"key":"lamp_mcm","interactions":[{"stand":[1,5],"facing":"down"},{"stand":[2,6],"facing":"left"}],"messages":["この部屋、思ったより明るいかも"]},
     {"key":"frames","interactions":[{"stand":[8,4],"facing":"up"},{"stand":[9,4],"facing":"up"},{"stand":[10,4],"facing":"up"}],"messages":["小さい写真が2枚、並べて置かれてる"]},
     {"key":"charger","interactions":[{"stand":[10,4],"facing":"right"},{"stand":[11,5],"facing":"up"},{"stand":[12,5],"facing":"up"},{"stand":[13,4],"facing":"left"},{"stand":[13,3],"facing":"left"}],"messages":["今日も満タン！ これで一日元気に動けるね","充電中はちょっとだけ眠くなる"]},

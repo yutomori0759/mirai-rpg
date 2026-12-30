@@ -18,7 +18,7 @@ export const MORNING_TADAYUKI_LINE_SETS: DialogueLine[][] = [
   ],
   [
     { speakerName: "ミライ", portraitKey: "mirai", text: "博士の研究室、今日も入るの？" },
-    { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ええ。まだ読み解けていない記録が山ほどあるからね" },
+    { speakerName: "タダユキ", portraitKey: "tadayuki", text: "うん。まだ読み解けていない記録が山ほどあるからね" },
     { speakerName: "ミライ", portraitKey: "mirai", text: "博士、難しいことばっかり書くんだね" },
     { speakerName: "タダユキ", portraitKey: "tadayuki", text: "書いていれば、まだいい方かな" },
   ],
@@ -81,7 +81,7 @@ export const MORNING_NAOKI_LINE_SETS: DialogueLine[][] = [
     { speakerName: "ミライ", portraitKey: "mirai", text: "なになに？" },
     { speakerName: "ナオキ", portraitKey: "naoki", text: "昨日アップグレードした身体拡張、マジですごいんだって！" },
     { speakerName: "ミライ", portraitKey: "mirai", text: "またその話？" },
-    { speakerName: "ヒカリ", portraitKey: "hikari", text: "ミライ、昨日もずっと聞かされたんだよ" },
+    { speakerName: "ヒカリ", portraitKey: "hikari", text: "私なんて、昨日ずっと聞かされたんだよ" },
     { speakerName: "ナオキ", portraitKey: "naoki", text: "ずっとじゃないって！ せいぜい20分！" },
     { speakerName: "ミライ", portraitKey: "mirai", text: "長いよ！" },
     { speakerName: "ナオキ", portraitKey: "naoki", text: "あ、そうだ。今日、俺の研究室は実験中だから入らないでね" },
@@ -123,7 +123,7 @@ export const MORNING_HIKARI_LINE_SETS: DialogueLine[][] = [
 export const AFTER_MEETING_TADAYUKI_LINE_SETS: DialogueLine[][] = [
   [
     { speakerName: "ミライ", portraitKey: "mirai", text: "タダユキさん、博士の資料読んでるの？" },
-    { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ええ。今日も少しずつ読み解いています" },
+    { speakerName: "タダユキ", portraitKey: "tadayuki", text: "うん。今日も少しずつ読み解いているよ" },
     { speakerName: "ミライ", portraitKey: "mirai", text: "何か分かった？" },
     { speakerName: "タダユキ", portraitKey: "tadayuki", text: "まだこれからだね" },
   ],

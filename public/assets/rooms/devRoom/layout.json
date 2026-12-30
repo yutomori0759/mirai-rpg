@@ -16,7 +16,7 @@
     {"key":"prototype","interactions":[{"stand":[10,4],"facing":"up"},{"stand":[9,4],"facing":"up"},{"stand":[11,4],"facing":"up"},{"stand":[8,3],"facing":"right"}],"messages":["これ、何に使うんだろ？","……やっぱり分からない"]},
     {"key":"powerRack","interactions":[{"stand":[13,5],"facing":"up"},{"stand":[12,5],"facing":"up"},{"stand":[11,4],"facing":"right"},{"stand":[14,4],"facing":"left"}],"messages":["端子が全部、同じ向きに揃ってる。"]},
     {"key":"memo","interactions":[{"stand":[3,8],"facing":"left"},{"stand":[4,9],"facing":"left"},{"stand":[3,10],"facing":"left"},{"stand":[2,11],"facing":"up"}],"messages":["『使いやすさも性能のうち』……サエさんの字だ","字がきれいで、読みやすいメモ"]},
-    {"key":"files","interactions":[{"stand":[7,10],"facing":"left"},{"stand":[6,9],"facing":"down"},{"stand":[6,11],"facing":"up"}],"messages":["ミライ「初号機って、どんな装置なんですか？」","ユウジ「空間に作用するための装置です。私も開発に関わりました」","ミライ「へえ！ 私は時間を戻す方だもんね」","ユウジ「厳密には、どちらも歪曲波を利用します」"]},
+    {"key":"files","interactions":[{"stand":[7,10],"facing":"left"},{"stand":[6,9],"facing":"down"},{"stand":[6,11],"facing":"up"}],"messages":["『初号機 開発記録』……ユウジさんも、開発に関わってたんだ", "時間を戻す私と、空間に作用する初号機。どっちも歪曲波を使うんだって"]},
     {"key":"toolboxes","interactions":[{"stand":[10,7],"facing":"up"},{"stand":[11,7],"facing":"up"},{"stand":[9,6],"facing":"right"},{"stand":[10,5],"facing":"down"}],"messages":["いくつも並んでる。全部中身が違うのかな","重そうだから、持ち上げるのはやめておこう"]},
     {"key":"tool","interactions":[{"stand":[13,11],"facing":"up"},{"stand":[14,11],"facing":"up"},{"stand":[12,10],"facing":"right"},{"stand":[15,10],"facing":"left"},{"stand":[13,9],"facing":"down"},{"stand":[14,9],"facing":"down"}],"messages":["工具がぴしっと並んでる。ユウジさんらしい","どれも使い込まれてる感じがする"]},
     {"key":"test_bot","interactions":[{"stand":[5,4],"facing":"down"},{"stand":[6,6],"facing":"left"}],"messages":["片腕しかないのに、ちゃんとバランスを取ってる。"]},

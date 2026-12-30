@@ -6,7 +6,7 @@ import { TIME_MACHINE_WAVE_THRESHOLD } from "../systems/distortionWaveThresholds
 
 // 必須の記憶1（sae-8）：歪曲波が100以上の状態でサエと話す。
 export const SAE_WAVE_PATTERN_LINES: DialogueLine[] = [
-  { speakerName: "ミライ", portraitKey: "mirai", text: "サエさん、なんか最近、歪曲波の動き方に法則っぽいものがある気がするんだけど……" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "サエさん、歪曲波をずっと見てて気づいたんだけど……動き方に、法則っぽいものがある気がするの" },
   { speakerName: "サエ", portraitKey: "sae", text: "あら、気づいた？ そうね……ミライが動いたり、何かしたりすると増えることが多いみたい" },
   { speakerName: "サエ", portraitKey: "sae", text: "でも不思議なのよね。全部が全部そうじゃなくて。朝の会議みたいに、みんなで話してるだけの時は、あんまり増えてないの" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "そうなんだ……じゃあ、何かしてる時だけ、って感じなのかな" },
@@ -139,15 +139,15 @@ export const KEEP_SECRET_LINES: DialogueLine[] = [
 ];
 
 export const SHARE_INCOMPLETE_LINES: DialogueLine[] = [
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ありがとう。まだよく分かっていないことがありそうだね。今日も、気をつけて過ごそう" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ありがとう、ミライ。……まだ分かっていないことがありそうですね。皆さん、今日も気をつけて過ごしましょう" },
 ];
 
 export const SHARE_COMPLETE_LINES: DialogueLine[] = [
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……三つとも、ちゃんと繋がっている気がする。少し、みんなで整理して考えてみよう" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……三つとも、ちゃんと繋がっている気がします。少し、皆で整理して考えてみましょう" },
 ];
 
 export const MEETING_CLOSING_LINES: DialogueLine[] = [
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "それじゃ、それぞれ持ち場について、今日も頑張っていこう" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "それでは、それぞれ持ち場について、今日もよろしくお願いします" },
 ];
 
 // チャプター3の自由行動が始まった直後に1回だけ流す、記憶とチャプター進行の説明。

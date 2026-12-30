@@ -3,9 +3,12 @@ import { createTestScene } from "./testScene";
 import { loadSnapshot, saveSnapshot, savesThisLoop, resetLoopSaves } from "../saveData";
 import { breakdownStage } from "../ui/breakdown";
 import { Notifications, durationMs } from "../ui/notifications";
+import { setGamePhase } from "../../phase/gamePhase";
 
 it("counts confirmed saves once, including saves followed by event refreshes", () => {
   const scene = createTestScene();
+  // 計測パーツを付けるまでは数えないため、数える時期（チャプター3）にしておく。
+  setGamePhase(scene, "chapter3_morning");
   for (const [count, stage] of [0,0,0,1,1,2,2,3,3].entries()) {
     if (count) saveSnapshot(scene, 1, 2);
     saveSnapshot(scene, 1, 2, "eventRefresh");

@@ -31,7 +31,7 @@ const DAYTIME_STOPS: DaytimeStop[] = [
     miraiFacing: "left",
     hikari: [9, 7],
     lines: [
-      { speakerName: "タダユキ", portraitKey: "tadayuki", text: "やあ、ミライ、ヒカリ。歪曲波の記録を、昔の分から順に見直しているところだよ" },
+      { speakerName: "タダユキ", portraitKey: "tadayuki", text: "やあ、ミライ。ヒカリさんも。歪曲波の記録を、昔の分から順に見直しているところだよ" },
       { speakerName: "サエ", portraitKey: "sae", text: "今のところ、変わったことはなし。何かあったら、すぐ呼んでね" },
       { speakerName: "ヒカリ", portraitKey: "hikari", text: "ミライ、ちょっと測るね。……うん。会議で測ったときから、ほとんど変わってない" },
       { speakerName: "ミライ", portraitKey: "mirai", text: "よかった……" },

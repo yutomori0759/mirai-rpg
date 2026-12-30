@@ -115,13 +115,15 @@ describe("世界崩壊の回数", () => {
     expect(savesThisLoop(scene)).toBe(1);
   });
 
-  test("チャプター1とチャプター3では、これまでどおり数える", () => {
-    for (const phase of ["chapter1_morning", "chapter3_morning"] as const) {
-      const scene = createTestScene();
-      setGamePhase(scene, phase);
-      saveSnapshot(scene, 0, 0);
-      expect(savesThisLoop(scene)).toBe(1);
-    }
+  test("チャプター1では数えず、チャプター3では数える", () => {
+    const chapter1 = createTestScene();
+    setGamePhase(chapter1, "chapter1_morning");
+    saveSnapshot(chapter1, 0, 0);
+    expect(savesThisLoop(chapter1)).toBe(0);
+    const chapter3 = createTestScene();
+    setGamePhase(chapter3, "chapter3_morning");
+    saveSnapshot(chapter3, 0, 0);
+    expect(savesThisLoop(chapter3)).toBe(1);
   });
 });
 

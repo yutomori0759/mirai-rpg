@@ -154,6 +154,14 @@ export function isAutoplayPhase(phase: GamePhase): boolean {
   return AUTOPLAY_PHASES.has(phase);
 }
 
+// 鍵がかかっていて入れない扉。チャプター1の間、空間研究室はナオキの実験のため立入禁止にしている
+// （chapter1.mdシーン2のナオキの注意、シーン9の「……開かない！」と合わせる）。
+export const LOCKED_DOOR_MESSAGE = "『本日：空間研究室・実験中につき立入禁止』……鍵がかかってる";
+
+export function isDoorLocked(targetSceneKey: string, phase: GamePhase): boolean {
+  return targetSceneKey === "SpaceLabScene" && (phase === "opening" || phase.startsWith("chapter1"));
+}
+
 // 画面左上に表示する日付。チャプター1・2は同じ3月2日で、チャプター2の就寝後から3月3日になる。
 const PHASES_ON_MARCH_3: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "chapter2_next_morning",
