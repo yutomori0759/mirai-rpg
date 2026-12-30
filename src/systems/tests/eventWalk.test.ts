@@ -38,3 +38,13 @@ test("共有スペースの全員と最後に話せる各位置、各入口か�
     expect(last[last.length - 1]).toEqual(goal);
   }
 });
+test("同じ長さの経路なら、曲がる回数が一番少ない経路を選ぶ", () => {
+  const open = () => false;
+  const path = route(tile(0, 0), tile(3, 2), open, []);
+  expect(path).toHaveLength(6);
+  const turns = path.slice(2).filter((p, i) => {
+    const [a, b] = [path[i], path[i + 1]];
+    return Math.sign(b.gridX - a.gridX) !== Math.sign(p.gridX - b.gridX) || Math.sign(b.gridY - a.gridY) !== Math.sign(p.gridY - b.gridY);
+  }).length;
+  expect(turns).toBe(1);
+});

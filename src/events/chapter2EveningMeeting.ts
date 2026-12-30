@@ -5,7 +5,7 @@ import { MIRAIS_ROOM } from "../scenes/roomLayouts";
 import { DialogueLine } from "../systems/dialogue";
 import { setGamePhase } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
-import { walkToMeeting } from "./chapter1MorningMeeting";
+import { gatherAtMeetingTable } from "./chapter1MorningMeeting";
 
 // chapter2.mdシーン11「夜の会議」。日中にヒカリが測り続けた結果を、全員で確認する。
 const EVENING_MEETING_LINES: DialogueLine[] = [
@@ -32,13 +32,14 @@ const BEDTIME_LINES: DialogueLine[] = [
 export const CHARGER_STAND: [number, number] = [11, 5];
 
 export function runChapter2EveningMeeting(scene: SharedSpaceScene, deskGridX: number, deskGridY: number): void {
+  gatherAtMeetingTable(scene, deskGridX, deskGridY);
   scene.fadeOutWhiteFlash(() => {
-    walkToMeeting(scene, deskGridX, deskGridY, () => scene.startEventDialogue(EVENING_MEETING_LINES, () => {
+    scene.startEventDialogue(EVENING_MEETING_LINES, () => {
       scene.playBlackout(() => {
         setGamePhase(scene, "chapter2_bedtime");
         scene.scene.start("MiraisRoomScene", { startWithBlackout: true, ...getArrival("mirai", "hall") });
       });
-    }));
+    });
   });
 }
 

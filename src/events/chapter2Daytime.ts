@@ -1,6 +1,6 @@
 import type { BaseGameplayScene } from "../scenes/BaseGameplayScene";
 import { getArrival, MAPS, type MapId } from "../scenes/mapLinks";
-import { face } from "../systems/eventWalk";
+import { face, type Tile } from "../systems/eventWalk";
 import type { Direction } from "../systems/interaction";
 import { DialogueLine } from "../systems/dialogue";
 import { addDistortionWave } from "../systems/distortionWave";
@@ -100,23 +100,26 @@ export function startChapter2Daytime(scene: BaseGameplayScene): void {
   goThroughCorridor(scene, "shared", 0);
 }
 
+const distance = (a: Tile, b: Tile) => Math.abs(a.gridX - b.gridX) + Math.abs(a.gridY - b.gridY);
 const STEP_BY_DIRECTION: Record<Direction, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 // 廊下を、次の部屋の扉の手前まで歩く。
 function walkThroughCorridor(scene: BaseGameplayScene, corridor: MapId, transit: Transit): void {
   const next = DAYTIME_STOPS[transit.nextStopIndex];
-  // 扉の1マス手前で、扉の方を向いて止まる。ヒカリはその1マス後ろに付く。
+  // 扉の1マス手前で、扉の方を向いて止まる。扉に近い方が先頭になり、もう1人はその1マス後ろに付く。
   const { spawnGridX, spawnGridY, facingDirection } = getArrival(corridor, next.mapId);
   const [dx, dy] = STEP_BY_DIRECTION[facingDirection];
-  const goal = { gridX: spawnGridX, gridY: spawnGridY };
+  const front = { gridX: spawnGridX, gridY: spawnGridY };
   const behind = { gridX: spawnGridX + dx, gridY: spawnGridY + dy };
-  const towardDoor = face(behind, goal);
+  const towardDoor = face(behind, front);
   const hikari = scene.enterWithCompanion("ヒカリ", "hikari");
+  const isHikariLeading = distance(hikari, front) < distance(scene.getPlayerGrid(), front);
+  const [miraiGoal, hikariGoal] = isHikariLeading ? [behind, front] : [front, behind];
+  const miraiMove = { goal: miraiGoal, facing: towardDoor };
+  const hikariMove = { npc: hikari, goal: hikariGoal, facing: towardDoor };
   scene.fadeOutWhiteFlash(() => {
-    scene.walkEvent([
-      { goal, facing: towardDoor },
-      { npc: hikari, goal: behind, facing: towardDoor },
-    ], () => scene.playWhiteFlash(() => goToStop(scene, transit.nextStopIndex)));
+    scene.walkEvent(isHikariLeading ? [hikariMove, miraiMove] : [miraiMove, hikariMove],
+      () => scene.playWhiteFlash(() => goToStop(scene, transit.nextStopIndex)));
   });
 }
 
