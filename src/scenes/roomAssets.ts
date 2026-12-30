@@ -2,10 +2,12 @@ import Phaser from "phaser";
 import { getTimeOfDay } from "../phase/timeOfDay";
 import { Direction } from "../systems/interaction";
 
-export type RoomName = "mirai" | "shared" | "north" | "hall" | "east";
+export type RoomName = "mirai" | "shared" | "north" | "hall" | "east" | "timeLab" | "spaceLab" | "oldLab";
 
 export type RoomLayout = {
   image: string;
+  afterCaptureImage?: string;
+  cast?: { key: string; label: string; pos: [number, number] }[];
   padTopPx?: number;
   timesOfDay?: string[];
   spawn: [number, number];
@@ -30,6 +32,9 @@ export function preloadRoomAssets(scene: Phaser.Scene, roomName: RoomName): void
   scene.load.once(`filecomplete-json-${layoutKey}`, () => {
     const layout = getRoomLayout(scene, roomName);
     const fileNames = [layout.image, ...layout.foregrounds.map(({ image }) => image)];
+    if (layout.afterCaptureImage) {
+      fileNames.push(layout.afterCaptureImage);
+    }
     for (const timeOfDay of layout.timesOfDay ?? ["morning", "evening"]) {
       for (const fileName of fileNames) {
         scene.load.image(`room:${roomName}:${timeOfDay}:${fileName}`, `${assetDir}/${timeOfDay}/${fileName}`);

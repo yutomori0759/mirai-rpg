@@ -1,0 +1,28 @@
+{
+  "image": "room.png",
+  "width": 17,
+  "height": 13,
+  "tileSize": 32,
+  "timesOfDay": ["morning"],
+  "spawn": [8, 6],
+  "cast": [{"key": "naoki", "label": "ナオキ", "pos": [10, 6]}],
+  "doors": [{"door": [0, 7], "returnSpawn": [1, 7], "facing": "right"}, {"door": [8, 12], "returnSpawn": [8, 11], "facing": "up"}],
+  "playerDisplay": {"widthPx": 40, "heightPx": 60, "footOffsetYPx": -12},
+  "foregrounds": [{"id": "cart", "image": "cart.png", "depthY": 214}, {"id": "gas", "image": "gas.png", "depthY": 148}, {"id": "device", "image": "device.png", "depthY": 245}, {"id": "bench", "image": "bench.png", "depthY": 342}, {"id": "parts", "image": "parts.png", "depthY": 339}],
+  "targets": [{"key": "scope", "interactions": [{"stand": [6, 4], "facing": "up"}, {"stand": [5, 4], "facing": "up"}], "messages": ["こっちの波形は、きれいに揃ってる。"]}, {"key": "cart", "interactions": [{"stand": [14, 7], "facing": "up"}, {"stand": [13, 6], "facing": "right"}, {"stand": [15, 6], "facing": "left"}], "messages": ["箱に小さなネジが入ってる。"]}, {"key": "device", "interactions": [{"stand": [7, 8], "facing": "up"}, {"stand": [8, 8], "facing": "up"}, {"stand": [9, 8], "facing": "up"}, {"stand": [6, 7], "facing": "right"}, {"stand": [10, 7], "facing": "left"}, {"stand": [8, 5], "facing": "down"}], "messages": ["空間制御の実験、今日もやってるんだ", "ナオキ、今日も頑張ってるんだなあ"]}, {"key": "cabinet_red", "interactions": [{"stand": [13, 4], "facing": "up"}, {"stand": [14, 4], "facing": "up"}, {"stand": [12, 3], "facing": "right"}, {"stand": [15, 3], "facing": "left"}], "messages": ["空間制御の実験記録がぎっしり詰まってる", "ナオキの字、意外ときれいなんだよね"]}, {"key": "panel_dark", "interactions": [{"stand": [9, 4], "facing": "up"}, {"stand": [10, 4], "facing": "up"}, {"stand": [11, 4], "facing": "up"}, {"stand": [8, 3], "facing": "right"}], "messages": ["表示が真っ暗……今は使われていないみたい", "やっぱり何も映ってない"]}, {"key": "cabinet_gray", "interactions": [{"stand": [12, 11], "facing": "up"}, {"stand": [13, 11], "facing": "up"}, {"stand": [14, 11], "facing": "up"}, {"stand": [11, 10], "facing": "right"}, {"stand": [15, 10], "facing": "left"}, {"stand": [13, 9], "facing": "down"}], "messages": ["見慣れない部品がいくつも並んでる", "触ったら壊れそうだから、見るだけにしておこう"]}, {"key": "bench", "interactions": [{"stand": [2, 11], "facing": "up"}, {"stand": [3, 11], "facing": "up"}, {"stand": [4, 11], "facing": "up"}, {"stand": [5, 10], "facing": "left"}, {"stand": [3, 9], "facing": "down"}], "messages": ["軌道の線が何本も引き直してある。"]}],
+  "collision": [
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1],
+    [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 1],
+    [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+  ]
+}

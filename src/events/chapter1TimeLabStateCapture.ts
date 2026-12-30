@@ -58,6 +58,7 @@ export function runChapter1TimeLabStateCapture(scene: TimeLabScene): void {
 export function continueChapter1TimeLabStateCaptureAfterSave(scene: TimeLabScene): void {
   setGamePhase(scene, "chapter1_timelab_done");
   scene.updateGamePhaseText();
+  scene.updateWallColor();
   // セーブが完了した直後の状態で、静かにセーブデータを更新する
   // （ゲームオーバー→ロードで同じセーブ待ちに戻ってしまうのを防ぐ。BaseGameplayScene参照）。
   scene.refreshSaveSnapshotAfterMandatoryEvent();

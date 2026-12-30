@@ -1232,11 +1232,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     roomName: RoomName,
     layout: RoomLayout,
     backgroundColor: string,
-  ): void {
+  ): Phaser.GameObjects.Image {
     const originXPx = room.x * TILE_SIZE_PX;
     const originYPx = room.y * TILE_SIZE_PX;
 
-    this.addRoomImage(originXPx, originYPx - (layout.padTopPx ?? 0), getRoomTextureKey(this, roomName, layout.image));
+    const background = this.addRoomImage(originXPx, originYPx - (layout.padTopPx ?? 0), getRoomTextureKey(this, roomName, layout.image));
     for (const { image, depthY } of layout.foregrounds) {
       this.addRoomImage(originXPx, originYPx, getRoomTextureKey(this, roomName, image), originYPx + depthY);
     }
@@ -1260,6 +1260,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.defersExamineWhileMoving = true;
     this.cameraBackgroundColor = backgroundColor;
     this.hudBackgroundColor = HUD_BACKGROUND_COLOR;
+    return background;
   }
 
   // マス座標を障害物集合のキー文字列に変換する
@@ -1470,12 +1471,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
-  protected addRoomImage(x: number, y: number, textureKey: string, depthY?: number): void {
+  protected addRoomImage(x: number, y: number, textureKey: string, depthY?: number): Phaser.GameObjects.Image {
     const image = this.add.image(x, y, textureKey).setOrigin(0, 0);
     if (depthY !== undefined) {
       image.setDepth(depthY * WORLD_DEPTH_PER_PX);
     }
-    this.registerWorldGameObject(image);
+    return this.registerWorldGameObject(image);
   }
 
   protected addExamineTarget(interactions: Interaction[], messages: string[]): void {
