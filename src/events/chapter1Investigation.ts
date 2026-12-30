@@ -20,12 +20,18 @@ import {
 export function runChapter1Investigation(scene: TimeLabScene): void {
   setGamePhase(scene, "chapter1_investigation_in_progress");
   scene.updateGamePhaseText();
-  scene.movePlayerSpriteTo(scene.getRoomCenterGridX(), scene.getRoomCenterGridY());
-  scene.showCompanionSprite("ユウジ", "yuji", scene.getHikariGridX() - 1, scene.getHikariGridY());
-  scene.startEventDialogue(INVESTIGATION_LINES, () => {
-    scene.startEventDialogue(BEFORE_SECOND_SAVE_LINES, () => {
-      setGamePhase(scene, "chapter1_investigation_waiting_for_save");
-      scene.updateGamePhaseText();
+  const goal = { gridX: scene.getRoomCenterGridX(), gridY: scene.getRoomCenterGridY() };
+  const yuji = scene.enterWithCompanion("ユウジ", "yuji");
+  const besideHikari = { gridX: scene.getHikariGridX() - 1, gridY: scene.getHikariGridY() };
+  scene.walkEvent([
+    { goal, facing: "right" },
+    { npc: yuji, goal: besideHikari, facing: "left" },
+  ], () => {
+    scene.startEventDialogue(INVESTIGATION_LINES, () => {
+      scene.startEventDialogue(BEFORE_SECOND_SAVE_LINES, () => {
+        setGamePhase(scene, "chapter1_investigation_waiting_for_save");
+        scene.updateGamePhaseText();
+      });
     });
   });
 }

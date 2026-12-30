@@ -21,10 +21,17 @@ type Actions = {
   examine: () => void;
 };
 const rooms: Record<string, string> = { MiraisRoomScene: "ミライの個室", SouthCorridorScene: "南廊下", SharedSpaceScene: "共有スペース", EastCorridorScene: "東廊下", NorthCorridorScene: "北廊下", TimeLabScene: "時間研究室", SpaceLabScene: "空間制御室", DevRoomScene: "開発室", OldLabScene: "博士の旧研究室" };
+const staffIds = ['shizuku', 'tadayuki', 'sae', 'yuji', 'naoki', 'hikari', 'mirai'];
+const individualPortraits = staffIds.filter(id => id !== 'mirai' && id !== 'hikari');
+
 export function preloadTerminal(scene: Phaser.Scene) {
   if (!scene.textures.exists('terminal-art'))
     scene.load.image('terminal-art', 'assets/ui/portraits.webp');
-  for (const id of ['hikari', 'tadayuki', 'naoki', 'sae', 'yuji']) {
+  for (const id of individualPortraits) {
+    if (!scene.textures.exists('portrait-' + id))
+      scene.load.image('portrait-' + id, 'assets/ui/' + id + '.webp');
+  }
+  for (const id of [...individualPortraits, 'hikari']) {
     if (!scene.textures.exists('terminal-' + id))
       scene.load.image('terminal-' + id, 'assets/placeholder/characters/' + id + '/' + id + '.png');
   }
@@ -35,7 +42,9 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   const g = texture.context;
   const image = scene.add.image(0, 0, key).setOrigin(0).setScrollFactor(0).setDepth(92);
   const pics: Record<string, HTMLImageElement> = {};
-  for (const name of ['hikari', 'tadayuki', 'naoki', 'sae', 'yuji', 'down-idle', 'portrait']) {
+  for (const id of individualPortraits)
+    pics['portrait-' + id] = scene.textures.get('portrait-' + id).getSourceImage() as HTMLImageElement;
+  for (const name of [...individualPortraits, 'hikari', 'down-idle', 'portrait']) {
     const id = name === 'portrait' ? 'terminal-art' : name === 'down-idle' ? 'mirai' : 'terminal-' + name;
     pics[name] = scene.textures.get(id).getSourceImage() as HTMLImageElement;
   }
@@ -236,7 +245,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     splitText(str, width, size).forEach((row, i) => text(row, x, y + i * height, size, c, 500));
   }
   const role = ['研究所の創設者', '56歳　研究者', '56歳　技術者', '37歳　エンジニア', '25歳　研究者', '23歳　研究者・技術者', '少女型アンドロイド'];
-  const codes = ['SHIZUKU', 'TADAYUKI', 'SAE', 'YUJI', 'NAOKI', 'HIKARI', 'MIRAI'];
+  const codes = staffIds.map(id => id.toUpperCase());
   const tabs = ['研究所メンバー', '研究内容', 'この世界について', '影'], glyphs = ['person', 'lab', 'world', 'shadow'];
 
   function records(i = cat) { return i === 0 ? db.staff.map(o => ({ label: o.label, items: o.entries.filter(Boolean), count: o.entries.length })) : db.categories[i].entries.map(e => ({ label: e?.title || '未解放', items: e ? [e] : [] })); }
@@ -324,7 +333,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       }
       if (overview) {
         let r = list[i];
-        let src = pics[['', 'tadayuki', 'sae', 'yuji', 'naoki', 'hikari', 'down-idle'][i]];
+        let src = pics[staffIds[i] === 'mirai' ? 'down-idle' : staffIds[i]];
         if (src) {
           g.save();
           g.beginPath();
@@ -386,14 +395,10 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     if (staff && pos >= 5) {
       portrait(pos === 6 ? 1 : 0, 682, 136, 257, true);
     }
-    else if (staff && pos !== 0) {
-      let k = ['', 'tadayuki', 'sae', 'yuji', 'naoki'][pos];
-      g.imageSmoothingEnabled = false;
-      g.drawImage(pics[k], 621, 153, 120, 180);
-      g.imageSmoothingEnabled = true;
-    }
+    else if (staff)
+      drawResearcher(staffIds[pos], 675, 141, 263, true);
     else
-      icon(staff ? 'lab' : glyphs[cat], 681, 211, 54, ice);
+      icon(glyphs[cat], 681, 211, 54, ice);
     g.restore();
     label(staff ? codes[pos] : (e?.id || 'LOCKED · ' + (idx + 1)).toUpperCase(), 314, 171, 13, ice);
     text(o.label, 313, 205, Math.min(26, Math.floor(288 / o.label.length)), white, 700);
@@ -557,6 +562,17 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     return out;
   }
 
+  function drawResearcher(id: string, center: number, top: number, height: number, lit: boolean) {
+    const art = pics['portrait-' + id];
+    const width = height * art.width / art.height;
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.globalAlpha = lit ? 1 : .86;
+    g.filter = lit ? 'none' : 'brightness(56%) saturate(68%)';
+    g.drawImage(art, center - width / 2, top, width, height);
+    g.restore();
+  }
+
   function show(line: DialogueLine, other: string) {
     speech = line;
     partner = other;
@@ -600,13 +616,8 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     const npc = id === 'mirai' ? partner : id;
     if (npc === 'hikari')
       portrait(0, choice ? 118 : 151, 80, 557, id === 'hikari');
-    else if (pics[npc]) {
-      g.save();
-      g.imageSmoothingEnabled = false;
-      g.globalAlpha = id === npc ? 1 : .55;
-      g.drawImage(pics[npc], 38, 118, 224, 336);
-      g.restore();
-    }
+    else if (pics['portrait-' + npc])
+      drawResearcher(npc, choice ? 124 : 155, 82, 548, id === npc);
     if (id === 'mirai' || partner === 'mirai')
       portrait(1, choice ? 676 : 647, 78, 544, id === 'mirai');
     cut(34, 427, 732, 145, grad(427, 145, '#102238cc', '#0a1026f2'), '#86dee6', 14);

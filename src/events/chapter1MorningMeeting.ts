@@ -1,9 +1,10 @@
+import { face } from "../systems/eventWalk";
 import { SharedSpaceScene } from "../scenes/SharedSpaceScene";
 import { DialogueLine } from "../systems/dialogue";
 import { setGamePhase } from "../phase/gamePhase";
 
 // chapter1.mdシーン2「朝の締め」の会話の冒頭部分。5人全員との初回会話が済んだ直後、まだ各自の
-// 立ち位置にいる状態で、タダユキのこの一言だけを先に再生する。この後に白い暗転を挟んで
+// 立ち位置にいる状態で、タダユキのこの一言だけを先に再生する。この後に歩いて
 // 円卓へ移動する（runChapter1MorningMeeting参照）。
 const MORNING_MEETING_INTRO_LINES: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "さて、そろそろ時間ですね" },
@@ -42,10 +43,20 @@ export function getMiraiMeetingSeat(deskGridX: number, deskGridY: number): { gri
   return { gridX: deskGridX - 3, gridY: deskGridY + 1 };
 }
 
+export function walkToMeeting(scene: SharedSpaceScene, x: number, y: number, done: () => void): void {
+  const center = { gridX: x, gridY: y + 0.5 };
+  const moves = Object.entries(getMeetingSeats(x, y)).flatMap(([name, goal]) => {
+    const npc = scene.findNpcByName(name);
+    return npc ? [{ npc, goal, facing: face(goal, center) }] : [];
+  });
+  scene.focusCameraOnGrid(x, y + 0.5);
+  scene.walkEvent([...moves, { goal: getMiraiMeetingSeat(x, y), facing: "right" }], done);
+}
+
 // chapter1.mdシーン2「朝の締め」の会議イベント。まだ各自の立ち位置にいる状態でタダユキの第一声
-// （MORNING_MEETING_INTRO_LINES）を再生し、それが終わったら白いフラッシュの間に、ミライを
+// （MORNING_MEETING_INTRO_LINES）を再生し、それが終わったらミライを
 // 含む全員をテーブルの周りに動かし、カメラをテーブル中心に切り替える。会議本編の会話
-// （MORNING_MEETING_LINES、ヒカリの誘いの一言で終わる）が終わったら、再び白いフラッシュの
+// （MORNING_MEETING_LINES、ヒカリの誘いの一言で終わる）が終わったら、白いフラッシュの
 // 最中にTimeLabScene（時間研究室）へシーン遷移する。遷移後は真っ白な状態から始まり、
 // TimeLabScene側（chapter1TimeLabStateCapture.ts）がフェードアウトと続きの会話を担当する。
 // 終了後にフェーズをchapter1_morning_meeting_doneへ進め、二重発火を防ぐ。呼び出し元
@@ -55,19 +66,8 @@ export function runChapter1MorningMeeting(
   deskGridX: number,
   deskGridY: number,
 ): void {
-  const seats = getMeetingSeats(deskGridX, deskGridY);
-  const miraiSeat = getMiraiMeetingSeat(deskGridX, deskGridY);
-
   scene.startEventDialogue(MORNING_MEETING_INTRO_LINES, () => {
-    scene.playWhiteFlash(() => {
-      Object.entries(seats).forEach(([name, seat]) => {
-        const npc = scene.findNpcByName(name);
-        if (npc) {
-          scene.moveNpcSpriteTo(npc, seat.gridX, seat.gridY);
-        }
-      });
-      scene.movePlayerSpriteTo(miraiSeat.gridX, miraiSeat.gridY);
-      scene.focusCameraOnGrid(deskGridX, deskGridY + 0.5);
+    walkToMeeting(scene, deskGridX, deskGridY, () => {
 
       scene.startEventDialogue(MORNING_MEETING_LINES, () => {
         setGamePhase(scene, "chapter1_morning_meeting_done");

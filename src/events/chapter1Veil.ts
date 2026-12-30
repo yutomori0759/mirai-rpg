@@ -51,10 +51,9 @@ export function runChapter1Veil(
 
       scene.startEventDialogue(VEIL_AFTERMATH_LINES, () => {
         // 逃げるシーンの自動演出：プレイヤーを空間研究室前まで自動で走らせる。
-        // TODO: 現在は瞬間的な移動のみ。影に追われている緊張感を出すため、将来的には
-        // Tweenで数マス分の移動アニメーションを挟んでから詰む、という演出にしたい。
-        scene.movePlayerSpriteTo(cornerGridX, cornerGridY);
-        runChapter1Cornered(scene);
+        scene.walkEvent([{
+          goal: { gridX: cornerGridX, gridY: cornerGridY }, facing: "right",
+        }], () => runChapter1Cornered(scene));
       });
     });
   });

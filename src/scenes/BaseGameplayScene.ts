@@ -1,3 +1,4 @@
+import { face, route, walkFrame, type Tile } from "../systems/eventWalk";
 /// <reference types="vite/client" />
 import Phaser from "phaser";
 import {
@@ -92,7 +93,10 @@ type Examinable = {
 // systems/npcVisits.ts（registry）で管理する。部屋を出入りしても会話の続きを覚えていてほしい
 // （研究員は同じ部屋にずっといるわけではなく、ミライが部屋を出て戻ってくることも多いため）。
 // npcKeyはそのための一意な識別子（「シーン名:NPC名」）。
+type EventActor = Pick<Npc, "sprite" | "gridX" | "gridY" | "textureKey"> & Partial<Pick<Npc, "nameText">>;
+
 export type Npc = {
+  textureKey: string;
   sprite: Phaser.GameObjects.Sprite;
   nameText: Phaser.GameObjects.Text;
   gridX: number;
@@ -230,6 +234,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   private hasPendingExamine = false;
   // 障害物（壁・テーブルなど）があるマス座標の集合。"gridX,gridY"の文字列をキーにして高速に判定する。
+  private eventRoom!: { x: number; y: number; widthInTiles: number; heightInTiles: number };
   private blockedTiles = new Set<string>();
 
   // 調べられる物。配列で持ち、「プレイヤーの正面1マス」と一致するかで判定する。
@@ -774,6 +779,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     layout: RoomLayout,
     backgroundColor: string,
   ): Phaser.GameObjects.Image {
+    this.eventRoom = room;
     const originXPx = room.x * TILE_SIZE_PX;
     const originYPx = room.y * TILE_SIZE_PX;
 
@@ -805,6 +811,60 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   }
 
   // マス座標を障害物集合のキー文字列に変換する
+  // 演出専用。探索用の座標と当たり判定は変更せず、全員の到着後に会話を再開する。
+  public walkEvent(moves: { npc?: EventActor; goal: Tile; facing: Direction }[], done: () => void): void {
+    const room = this.eventRoom;
+    const starts = moves.map(({ npc }) => ({
+      gridX: npc?.gridX ?? this.playerGridX, gridY: npc?.gridY ?? this.playerGridY,
+    }));
+    const blocked = ({ gridX: x, gridY: y }: Tile) =>
+      x < room.x || y < room.y || x >= room.x + room.widthInTiles || y >= room.y + room.heightInTiles ||
+      this.doors.some(d => d.gridX === x && d.gridY === y) ||
+      (this.blockedTiles.has(this.tileKey(x, y)) && !starts.some(s => s.gridX === x && s.gridY === y));
+    const paths: Tile[][] = [];
+    for (const [i, { goal }] of moves.entries()) {
+      const path = route(starts[i], goal, blocked, paths);
+      // 将来のマップ変更で到達不能になってもシナリオ進行は止めない。
+      if (!path.length) console.warn("イベント移動経路なし", starts[i], goal);
+      paths.push(path.length ? path : [starts[i]]);
+    }
+    const steps = Math.max(0, ...paths.map(p => p.length - 1));
+    const stepMs = 150;
+    const draw = (time: number) => {
+      const index = Math.floor(time);
+      paths.forEach((path, i) => {
+        const { npc, facing } = moves[i];
+        const a = path[Math.min(index, path.length - 1)];
+        const b = path[index + 1] ?? a;
+        const x = a.gridX + (b.gridX - a.gridX) * (time - index);
+        const y = a.gridY + (b.gridY - a.gridY) * (time - index);
+        const moving = a.gridX !== b.gridX || a.gridY !== b.gridY;
+        const dir = moving ? face(a, b) : facing;
+        if (npc) {
+          this.moveNpcSpriteTo(npc, x, y);
+          npc.sprite.setTexture("walk-" + npc.textureKey, walkFrame(dir, moving ? time * stepMs + 80 : 0));
+        } else {
+          this.movePlayerSpriteTo(x, y);
+          if (moving) this.updatePlayerWalkAnimation(dir);
+          else {
+            this.player.anims.stop();
+            this.player.setTexture(MIRAI_TEXTURE_KEYS_BY_DIRECTION[dir].idle);
+          }
+        }
+      });
+    };
+    this.isCutsceneLocked = true;
+    this.tweens.addCounter({
+      from: 0, to: steps, duration: Math.max(1, steps * stepMs),
+      onUpdate: tween => draw(tween.getValue() ?? 0),
+      onComplete: () => {
+        draw(steps);
+        this.isCutsceneLocked = false;
+        done();
+      },
+    });
+  }
+
   private tileKey(gridX: number, gridY: number): string {
     return `${gridX},${gridY}`;
   }
@@ -815,10 +875,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   }
 
   // NPCの見た目（スプライト・名前テキスト）だけを、指定したマス座標の位置に瞬間移動する。npc.gridX/gridY（話しかけ判定に使う元の位置）は変更しない。
-  public moveNpcSpriteTo(npc: Npc, gridX: number, gridY: number): void {
+  public moveNpcSpriteTo(npc: EventActor, gridX: number, gridY: number): void {
     npc.sprite.setPosition(this.gridToPx(gridX), this.characterFootPx(gridY));
     this.updateCharacterDepth(npc.sprite);
-    npc.nameText.setPosition(this.gridToPx(gridX), this.nameTextYPx(gridY));
+    npc.nameText?.setPosition(this.gridToPx(gridX), this.nameTextYPx(gridY));
   }
 
   // NPCの見た目を、本来のgrid座標（npc.gridX/gridY）の位置に戻す。
@@ -890,6 +950,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // ミライの表示に使う4方向×3枚（直立／右足前／左足前）を読み込む。各部屋のpreload()から呼ぶ。
   protected loadMiraiTextures(): void {
     preloadTerminal(this);
+    for (const id of ["hikari", "yuji", "naoki", "sae", "tadayuki", "shizuku"]) {
+      if (!this.textures.exists("walk-" + id)) {
+        this.load.spritesheet("walk-" + id, "assets/placeholder/characters/" + id + "/walk.png",
+          { frameWidth: 60, frameHeight: 90 });
+      }
+    }
     for (const direction of Object.keys(MIRAI_TEXTURE_KEYS_BY_DIRECTION) as Direction[]) {
       const keys = MIRAI_TEXTURE_KEYS_BY_DIRECTION[direction];
       const paths = MIRAI_ASSET_PATHS_BY_DIRECTION[direction];
@@ -935,6 +1001,15 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   private stopPlayerWalkAnimation(): void {
     this.player.anims.stop();
     this.player.setTexture(MIRAI_TEXTURE_KEYS_BY_DIRECTION[this.facingDirection].idle);
+  }
+
+  // 時間研究室の南北どちらから入っても、入口の横から同行者が歩き出せるようにする。
+  public enterWithCompanion(name: string, textureKey: string): EventActor {
+    const gridY = this.playerGridY;
+    const gridX = this.blockedTiles.has(this.tileKey(this.playerGridX + 1, gridY))
+      ? this.playerGridX - 1 : this.playerGridX + 1;
+    this.showCompanionSprite(name, textureKey, gridX, gridY);
+    return { sprite: this.companionSprites.get(name)!, textureKey, gridX, gridY };
   }
 
   // 同行キャラ（ユウジ・ヒカリ等）の見た目だけを、指定したマス座標に表示する。
@@ -1163,7 +1238,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         : [lines as DialogueLine[]];
     // 同じ部屋に同名のNPCが複数いることは想定していないため、「シーン名:NPC名」で一意にする
     const npcKey = `${this.scene.key}:${name}`;
-    this.npcs.push({ sprite, nameText, gridX, gridY, name, npcKey, lineSets, unlocksMemory });
+    this.npcs.push({ textureKey, sprite, nameText, gridX, gridY, name, npcKey, lineSets, unlocksMemory });
     this.blockedTiles.add(this.tileKey(gridX, gridY));
   }
 
@@ -1231,7 +1306,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // 2. メニューが開いている間。プレイヤーが記憶の確認等でメニューに集中している間も
     //    影が近づき続けるのは不公平なため、メニューを開いている間は時間が完全に止まる扱いにする。
     const isNarratedDialoguePlaying = this.activeDialogue !== null && this.activeDialogueNpc === null;
-    if (!isNarratedDialoguePlaying && !this.terminal.menuOpen) {
+    if (!isNarratedDialoguePlaying && !this.isCutsceneLocked && !this.terminal.menuOpen) {
       this.updateEnemies(delta);
     }
     // 敵が1体もいなくなったフレームで、帳（NPC非表示・画面暗転）を解除する。
@@ -1337,6 +1412,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.terminal.hide();
       onEnd?.();
       if (finishedNpc) {
+        finishedNpc.sprite.setTexture(finishedNpc.textureKey);
         this.onNpcDialogueEnd(finishedNpc);
       }
     }
@@ -1660,6 +1736,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       const setIndex = resolveLineSetIndex(visitCount, npc.lineSets.length);
       this.activeDialogue = new DialogueSession(npc.lineSets[setIndex]);
       this.activeDialogueNpc = npc;
+      const towardMirai = face(npc, { gridX: this.playerGridX, gridY: this.playerGridY });
+      npc.sprite.setTexture("walk-" + npc.textureKey, walkFrame(towardMirai));
       incrementNpcVisitCount(this, npc.npcKey);
       this.renderCurrentDialogueLine();
       return;

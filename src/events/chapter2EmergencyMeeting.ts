@@ -3,10 +3,10 @@ import { DialogueLine } from "../systems/dialogue";
 import { setGamePhase } from "../phase/gamePhase";
 import { setDistortionWave } from "../systems/distortionWave";
 import { getMemoryUnlockToastText, isMemoryUnlocked, unlockMemory } from "../systems/memory";
-import { getMeetingSeats, getMiraiMeetingSeat } from "./chapter1MorningMeeting";
+import { walkToMeeting } from "./chapter1MorningMeeting";
 
 // chapter2.mdシーン2「緊急会議の始まり」の冒頭。共有スペースに入ってきた直後、まだ各自の
-// 立ち位置にいる状態で再生する。この直後に場面転換を挟んで円卓へ移動する
+// 立ち位置にいる状態で再生する。この直後に歩いて円卓へ移動する
 // （runChapter2EmergencyMeeting参照）。
 const MEETING_INTRO_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "皆！聞いて欲しいことがある...！！！あのね、、、" },
@@ -198,7 +198,7 @@ function unlockMemoryIfNeeded(scene: SharedSpaceScene, entryId: string): void {
 
 // chapter2.mdシーン1〜9。chapter2_morningの間に共有スペースへ入ってきた直後、自動で再生する
 // （SharedSpaceScene.onRoomReady参照）。シーン2冒頭の「ドアを激しく開けて切り出す」を
-// 現在の立ち位置で再生し、白フラッシュを挟んで円卓に集まる構成はrunChapter1MorningMeetingと
+// 現在の立ち位置で再生し、歩いて円卓に集まる構成はrunChapter1MorningMeetingと
 // 同じパターンを踏襲する。会議は非常に長いため、記憶解放のタイミングごとに会話を分割し、
 // 入れ子のコールバックで繋いでいく。シーン9末尾でchapter2_morning_meeting_doneへ進め、
 // 本来は自動操作ムービー（chapter2.mdシーン10〜12）に続くが、今回はそのまま自由行動に戻す。
@@ -207,19 +207,8 @@ export function runChapter2EmergencyMeeting(
   deskGridX: number,
   deskGridY: number,
 ): void {
-  const seats = getMeetingSeats(deskGridX, deskGridY);
-  const miraiSeat = getMiraiMeetingSeat(deskGridX, deskGridY);
-
   scene.startEventDialogue(MEETING_INTRO_LINES, () => {
-    scene.playWhiteFlash(() => {
-      Object.entries(seats).forEach(([name, seat]) => {
-        const npc = scene.findNpcByName(name);
-        if (npc) {
-          scene.moveNpcSpriteTo(npc, seat.gridX, seat.gridY);
-        }
-      });
-      scene.movePlayerSpriteTo(miraiSeat.gridX, miraiSeat.gridY);
-      scene.focusCameraOnGrid(deskGridX, deskGridY + 0.5);
+    walkToMeeting(scene, deskGridX, deskGridY, () => {
 
       scene.startEventDialogue(MEETING_LINES_PART1, () => {
         unlockMemoryIfNeeded(scene, "research-14"); // 緊急会議の始まり
