@@ -1,54 +1,34 @@
-import { MEMORY_CATEGORY_LABELS } from "../memory";
 type Paint = string | CanvasGradient;
 export function createArtwork(g: CanvasRenderingContext2D, pics: Record<string, HTMLImageElement>, getTime: () => number, isDialogue: () => boolean, damageFrame: (x: number, y: number, w: number, h: number) => void) {
   const font = '"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif', mono = 'Consolas,"Courier New",monospace';
   const latinAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:/-'.split(''), latinColumns = '7e1111117e 7f49494936 3e41414122 7f4141221c 7f49494941 7f09090901 3e4149497a 7f0808087f 00417f4100 2040413f01 7f08142241 7f40404040 7f020c027f 7f0408107f 3e4141413e 7f09090906 3e4151215e 7f09192946 4649494931 01017f0101 3f4040403f 1f2040201f 7f2018207f 6314081463 0304780403 6151494543 3e5149453e 00427f4000 6251494946 2241494936 1814127f10 2745454539 3e49494932 0171090503 3649494936 264949493e 0060600000 0036360000 6010080403 0808080808'.split(' ');
   const glyphCache = new Map<string, HTMLCanvasElement>();
 
-  function dotType(a: string | number, x: number, y: number, z: number, c: string, align: CanvasTextAlign, f: string, b: number) {
-    let str = String(a), isLatin = f === mono && /^[A-Z0-9 .:/-]+$/.test(str);
-    if (!isLatin && ((b === 500 && !Object.values(MEMORY_CATEGORY_LABELS).includes(str)) || str.length > 16 || /[。！？]/.test(str)))
+  function dotType(a: string | number, x: number, y: number, z: number, c: string, align: CanvasTextAlign, f: string) {
+    let str = String(a);
+    if (f !== mono || !/^[A-Z0-9 .:/-]+$/.test(str))
       return false;
-    let key = [str, z, c, b, isLatin].join('|'), tile = glyphCache.get(key);
+    let key = [str, z, c].join('|'), tile = glyphCache.get(key);
     if (!tile) {
       if (glyphCache.size > 400)
         glyphCache.clear();
-      let d = document.createElement('canvas'), ctx = d.getContext('2d', { willReadFrequently: true })!;
-      if (isLatin) {
-        d.width = 6 * str.length - 1;
-        d.height = 7;
-        ctx.fillStyle = c;
-        Array.from(str).forEach((ch, i) => {
-          let cols = latinColumns[latinAlphabet.indexOf(ch)];
-          if (!cols)
-            return;
-          for (let j = 0; j < 5; j++)
-            for (let k = 0; k < 7; k++)
-              if (parseInt(cols.slice(j * 2, j * 2 + 2), 16) & (1 << k))
-                ctx.fillRect(i * 6 + j, k, 1, 1);
-        });
-      }
-      else {
-        let size = z > 20 ? 18 : 16;
-        let spec = '700 ' + size + 'px "Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif';
-        ctx.font = spec;
-        d.width = Math.ceil(ctx.measureText(str).width) + 2;
-        d.height = size + 4;
-        ctx.font = spec;
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = c;
-        ctx.fillText(str, 1, d.height / 2);
-        let pixels = ctx.getImageData(0, 0, d.width, d.height);
-        for (let i = 3; i < pixels.data.length; i += 4) {
-          let v = pixels.data[i];
-          pixels.data[i] = v < 49 ? 0 : v < 105 ? 110 : 255;
-        }
-        ctx.putImageData(pixels, 0, 0);
-      }
+      let d = document.createElement('canvas'), ctx = d.getContext('2d')!;
+      d.width = 6 * str.length - 1;
+      d.height = 7;
+      ctx.fillStyle = c;
+      Array.from(str).forEach((ch, i) => {
+        let cols = latinColumns[latinAlphabet.indexOf(ch)];
+        if (!cols)
+          return;
+        for (let j = 0; j < 5; j++)
+          for (let k = 0; k < 7; k++)
+            if (parseInt(cols.slice(j * 2, j * 2 + 2), 16) & (1 << k))
+              ctx.fillRect(i * 6 + j, k, 1, 1);
+      });
       tile = d;
       glyphCache.set(key, d);
     }
-    let scale = isLatin ? Math.max(1, Math.round(z * .21) / 2) : z / (tile.height - 4);
+    let scale = Math.max(1, Math.round(z * .21) / 2);
     let W = Math.round(tile.width * scale * 2) / 2, H = Math.round(tile.height * scale * 2) / 2;
     g.save();
     g.imageSmoothingEnabled = false;
@@ -58,7 +38,7 @@ export function createArtwork(g: CanvasRenderingContext2D, pics: Record<string, 
   }
 
   function text(a: string | number, x: number, y: number, z: number, c = '#fff', b = 600, align: CanvasTextAlign = 'left', f = font) {
-    if (dotType(a, x, y, z, c, align, f, b))
+    if (dotType(a, x, y, z, c, align, f))
       return;
     g.fillStyle = c;
     g.font = b + ' ' + z + 'px ' + f;
