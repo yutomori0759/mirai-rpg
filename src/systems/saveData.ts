@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { getDistortionWave, setDistortionWave } from "./distortionWave";
+import { DISTORTION_WAVE_GAUGE_ATTACHED_KEY, getDistortionWave, isDistortionWaveGaugeAttached, setDistortionWave } from "./distortionWave";
+import { SAVED_CHAPTER3_KEYS } from "./progressKeys";
 import { getDefaultLoopNo, getGamePhase, GamePhase, setGamePhase } from "../phase/gamePhase";
 import {
   getAllMemoryCorrupted,
@@ -29,6 +30,8 @@ type SaveSnapshot = {
   memoryUnlocked: Record<string, boolean>;
   memoryViewed: Record<string, boolean>;
   memoryCorrupted: Record<string, boolean>;
+  // 目的欄やイベントの進み具合。ロードすると、セーブした時点の目的に戻る。
+  progress?: Record<string, unknown>;
 };
 
 const REGISTRY_KEY = "saveSnapshot";
@@ -48,6 +51,13 @@ export function resetLoopSaves(scene: Phaser.Scene): void {
  * （docs/mechanics.md 1章）のため、増やした後の値を保存するのが正しい。
  * 呼び出し側（BaseGameplayScene.save()）で、歪曲波を増やした直後にこの関数を呼ぶ想定。
  */
+const SAVED_PROGRESS_KEYS: readonly string[] = [...SAVED_CHAPTER3_KEYS, DISTORTION_WAVE_GAUGE_ATTACHED_KEY];
+
+// チャプター2で歪曲波の計測パーツを付けるまでは、セーブしても世界崩壊の回数（1周のセーブ回数）に数えない。
+function countsTowardWorldCollapse(scene: Phaser.Scene): boolean {
+  return !getGamePhase(scene).startsWith("chapter2") || isDistortionWaveGaugeAttached(scene);
+}
+
 export function saveSnapshot(
   scene: Phaser.Scene,
   playerGridX: number,
@@ -56,7 +66,7 @@ export function saveSnapshot(
 ): void {
   const snapshot: SaveSnapshot = {
     sceneKey: scene.scene.key,
-    savesThisLoop: savesThisLoop(scene) + (reason === "player" ? 1 : 0),
+    savesThisLoop: savesThisLoop(scene) + (reason === "player" && countsTowardWorldCollapse(scene) ? 1 : 0),
     playerGridX,
     playerGridY,
     distortionWave: getDistortionWave(scene),
@@ -66,6 +76,7 @@ export function saveSnapshot(
     memoryUnlocked: getAllMemoryUnlocked(scene),
     memoryViewed: getAllMemoryViewed(scene),
     memoryCorrupted: getAllMemoryCorrupted(scene),
+    progress: Object.fromEntries(SAVED_PROGRESS_KEYS.map((key) => [key, scene.registry.get(key)])),
   };
   scene.registry.set(REGISTRY_KEY, snapshot);
   scene.registry.set(SAVE_COUNT, snapshot.savesThisLoop);
@@ -99,6 +110,11 @@ export function loadSnapshot(
   restoreMemoryUnlocked(scene, snapshot.memoryUnlocked);
   restoreMemoryViewed(scene, snapshot.memoryViewed);
   restoreMemoryCorrupted(scene, snapshot.memoryCorrupted);
+  if (snapshot.progress) {
+    for (const key of SAVED_PROGRESS_KEYS) {
+      scene.registry.set(key, snapshot.progress[key]);
+    }
+  }
   setDistortionWave(scene, snapshot.distortionWave + loadDistortionWaveIncrement);
   // gamePhaseが古いスナップショット（このフィールドが無い時代のセーブ）だった場合に
   // undefinedで上書きしてしまわないよう、値がある場合だけ復元する。

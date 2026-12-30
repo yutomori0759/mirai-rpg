@@ -247,7 +247,7 @@ export const AFTER_DAY02_MEETING_NAOKI_LINE_SETS: DialogueLine[][] = [
     { speakerName: "ミライ", portraitKey: "mirai", text: "ナオキ、影のこと調べてる？" },
     { speakerName: "ナオキ", portraitKey: "naoki", text: "おう。空間制御との関連、ちょっとずつ洗い出してる" },
     { speakerName: "ミライ", portraitKey: "mirai", text: "無理しないでね" },
-    { speakerName: "ナオキ", portraitKey: "naoki", text: "……俺のせいじゃないといいんだけどな" },
+    { speakerName: "ナオキ", portraitKey: "naoki", text: "ミライが怖い思いをしなくて済むように、俺がちゃんと突き止めるからな" },
   ],
 ];
 
@@ -276,7 +276,7 @@ export const CHAPTER3_SHARED_ONE_YUJI_LINE_SETS: DialogueLine[][] = [
   [{ speakerName: "ユウジ", portraitKey: "yuji", text: "共有してもらった内容は記録しました。日付指定の研究にも関係があるかもしれません" }],
 ];
 export const CHAPTER3_SHARED_ONE_NAOKI_LINE_SETS: DialogueLine[][] = [
-  [{ speakerName: "ナオキ", portraitKey: "naoki", text: "ミライ、何回もこの朝をやってるんだって？ ……すげえな。俺も負けてらんねえ" }],
+  [{ speakerName: "ナオキ", portraitKey: "naoki", text: "ミライ、何回もこの朝をやってたんだな……。一人で抱えさせて悪かった。俺も本気で調べる" }],
 ];
 export const CHAPTER3_SHARED_ONE_HIKARI_LINE_SETS: DialogueLine[][] = [
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "サエさんが手伝ってくれてるの。ミライの話、ちゃんと数字で裏付けたいからね" }],
@@ -291,7 +291,7 @@ export const CHAPTER3_SHARED_TWO_YUJI_LINE_SETS: DialogueLine[][] = [
   [{ speakerName: "ユウジ", portraitKey: "yuji", text: "聞いた内容を、時系列に並べ直しています。抜けている部分が見えてきました" }],
 ];
 export const CHAPTER3_SHARED_TWO_NAOKI_LINE_SETS: DialogueLine[][] = [
-  [{ speakerName: "ナオキ", portraitKey: "naoki", text: "影が出たら、すぐ呼べよ。ここなら、どの部屋にもすぐ行けるからな" }],
+  [{ speakerName: "ナオキ", portraitKey: "naoki", text: "影が出たら、逃げ切った後すぐ教えてくれ。ここなら、どの部屋からもすぐ来られるだろ" }],
 ];
 export const CHAPTER3_SHARED_TWO_HIKARI_LINE_SETS: DialogueLine[][] = [
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "いろいろ分かってきたね。……でも、無理はしないでね" }],

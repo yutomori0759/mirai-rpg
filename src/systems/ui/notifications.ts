@@ -16,7 +16,11 @@ export class Notifications {
   private pending: Notice[] = [];
   private startedAtMs: number | undefined;
   private objective?: string;
-
+  private held = false;
+  // trueの間は通知を出さずに溜めておく（チュートリアルなど、読んでほしい会話と重ならないようにする）。
+  hold(held: boolean) {
+    this.held = held;
+  }
   enqueue(kind: NoticeKind, message: string) {
     this.pending.push({ kind, message });
   }
@@ -29,6 +33,10 @@ export class Notifications {
   }
 
   current(nowMs: number) {
+    if (this.held) {
+      this.startedAtMs = undefined;
+      return null;
+    }
     if (this.startedAtMs !== undefined && nowMs - this.startedAtMs >= durationMs) {
       this.pending.shift();
       this.startedAtMs = undefined;

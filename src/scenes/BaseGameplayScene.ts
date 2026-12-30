@@ -25,13 +25,14 @@ import {
 } from "../systems/memory";
 import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
 import {
+  getDefaultLoopNo,
   getGamePhase,
   isAutoplayPhase,
   isMovementLocked,
   setGamePhase,
 } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
-import { recordChaseStart, startNextChapter3Loop } from "../systems/chapter3Progress";
+import { recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
 import { checkChapter3AfterCapture, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
 import {
   calculateEnemySpawnPosition,
@@ -62,6 +63,21 @@ const NAME_TEXT_DEPTH = 1;
 
 // 1マス移動が完了するまでの時間（ミリ秒）
 const MOVE_DURATION_MS = 150;
+// Xキーを押しながら移動したとき（ダッシュ）の、1マス移動にかかる時間（ミリ秒）。歪曲波の増え方は歩きと同じ。
+const DASH_MOVE_DURATION_MS = 90;
+
+// ダッシュのXキーが押されているか。部屋を移るとシーンのキー入力は作り直され、押しっぱなしのキーが
+// 押されていない扱いになるため、シーンをまたいで残るようにウィンドウ全体で押下状態を覚えておく。
+let isDashKeyHeld = false;
+window.addEventListener("keydown", (event) => {
+  if (event.code === "KeyX") isDashKeyHeld = true;
+});
+window.addEventListener("keyup", (event) => {
+  if (event.code === "KeyX") isDashKeyHeld = false;
+});
+window.addEventListener("blur", () => {
+  isDashKeyHeld = false;
+});
 
 // 敵（黒い影）の見た目の大きさ（1マスよりやや小さくして、プレイヤーと重なっても分かりやすくする）
 const ENEMY_SIZE_PX = TILE_SIZE_PX * 0.8;
@@ -693,6 +709,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // 特別なペナルティはない」という設計意図を踏まえつつ、ロードという干渉自体のコストは残す）。
     // TODO: バランス調整が済んだら適切な値に変更する。
     const loaded = loadSnapshot(this, LOAD_DISTORTION_WAVE_INCREMENT);
+    resetChaseAfterLoad(this);
     notifications(this, true);
 
     this.isGameOver = false;
@@ -747,7 +764,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
    */
   private rewindTime(): void {
     this.playWhiteFlash(() => {
-      this.registry.set("loopNo", (this.registry.get("loopNo") ?? 1) + 1);
+      this.registry.set("loopNo", (this.registry.get("loopNo") ?? getDefaultLoopNo(getGamePhase(this))) + 1);
       resetDistortionWave(this);
       resetLoopSaves(this);
       resetAllNpcVisits(this);
@@ -1475,6 +1492,17 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // セーブが完了するたびに呼ばれるフック。各部屋（BaseGameplaySceneのサブクラス）で
   // オーバーライドして、「セーブを実行するまで会話が進まない」イベントの続きを始める
   // などに使う。例：TimeLabSceneでchapter1.mdシーン3のセーブ待ちイベントを進める。
+  // イベントの中で状態キャプチャを取る。セーブの位置は指定したマスにし、1周のセーブ回数（世界崩壊の判定）にも
+  // 歪曲波にも影響させない。
+  public captureStateForEvent(gridX: number, gridY: number): void {
+    saveSnapshot(this, gridX, gridY, "eventRefresh");
+    this.terminal.notify("save", "現在の状態を記録しました");
+  }
+
+  public getPlayerGrid(): { gridX: number; gridY: number } {
+    return { gridX: this.playerGridX, gridY: this.playerGridY };
+  }
+
   protected onSaveCompleted(): void {
     // デフォルトでは何もしない
   }
@@ -1638,7 +1666,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     }
 
     this.isMoving = true;
+    const isDashing = isDashKeyHeld;
     this.updatePlayerWalkAnimation(direction);
+    this.player.anims.timeScale = isDashing ? MOVE_DURATION_MS / DASH_MOVE_DURATION_MS : 1;
     this.playerGridX = targetGridX;
     this.playerGridY = targetGridY;
 
@@ -1664,7 +1694,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       targets: this.player,
       x: this.gridToPx(targetGridX),
       y: this.characterFootPx(targetGridY),
-      duration: MOVE_DURATION_MS,
+      duration: isDashing ? DASH_MOVE_DURATION_MS : MOVE_DURATION_MS,
       onUpdate: () => this.updatePlayerDepth(),
       onComplete: () => {
         this.isMoving = false;

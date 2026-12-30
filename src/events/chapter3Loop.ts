@@ -10,7 +10,9 @@ import {
   SAE_REQUIRED_MEMORY_ID,
   TIME_MACHINE_REQUIRED_MEMORY_ID,
   getWorldCollapseCount,
+  getFirstShadowStage,
   hasNoticedShadowIncrease,
+  setFirstShadowStage,
   noticeShadowIncreaseIfPending,
   hasNoticedCaptureRaisesWave,
   isWorldCollapsedThisLoop,
@@ -22,11 +24,21 @@ import {
 } from "../systems/chapter3Progress";
 import { DialogueLine } from "../systems/dialogue";
 import { getDistortionWave } from "../systems/distortionWave";
+import { FIRST_SHADOW_WAVE_THRESHOLD } from "../systems/distortionWaveThresholds";
+import { SPACE_LAB } from "../scenes/roomLayouts";
+import { getArrival, LINKS, MAPS, type MapId } from "../scenes/mapLinks";
+import type { Direction } from "../systems/interaction";
 import { getMemoryUnlockToastText, isMemoryUnlocked, unlockMemory, type MemoryCategory } from "../systems/memory";
 import { getGamePhase, setGamePhase } from "../phase/gamePhase";
 import { getMiraiMeetingSeat, gatherAtMeetingTable } from "./chapter1MorningMeeting";
 import {
   COLLAPSED_STAFF_LINES,
+  FIRST_COLLAPSED_TALK_LINES,
+  FIRST_SHADOW_COLLAPSED_REPORT_LINES,
+  FIRST_SHADOW_APPEAR_LINES,
+  FIRST_SHADOW_ESCAPED_LINES,
+  FIRST_SHADOW_REPORT_LINES,
+  MORNING_CAPTURE_LINES,
   FIRST_RETURN_LINES,
   HIKARI_CAPTURE_DANGER_LINES,
   HIKARI_CAPTURE_RAISES_WAVE_LINES,
@@ -36,6 +48,7 @@ import {
   MIRAI_NOTICES_CAPTURE_LINES,
   MIRAI_NOTICES_SHADOW_INCREASE_LINES,
   MIRAI_NOTICES_TIME_MACHINE_LINES,
+  MIRAI_FIRST_WORLD_COLLAPSE_LINES,
   MIRAI_WORLD_COLLAPSE_LINES,
   NAOKI_SHADOW_LINES,
   NOTHING_TO_SHARE_LINES,
@@ -73,7 +86,7 @@ export function getChapter3TalkEvent(
   npcName: string,
 ): { lines: DialogueLine[]; onEnd?: () => void } | null {
   if (getGamePhase(scene) !== "chapter3_morning") return null;
-  if (isWorldCollapsedThisLoop(scene)) return { lines: COLLAPSED_STAFF_LINES };
+  if (isWorldCollapsedThisLoop(scene)) return getCollapsedTalk(scene);
   const wave = getDistortionWave(scene);
   if (npcName === "サエ" && wave >= SAE_TALK_WAVE_THRESHOLD && !isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) {
     return { lines: SAE_WAVE_PATTERN_LINES, onEnd: () => unlockRequiredMemory(scene, SAE_REQUIRED_MEMORY_ID) };
@@ -91,17 +104,33 @@ export function getChapter3TalkEvent(
   return null;
 }
 
+// 世界が崩壊した世界で、言葉が届かないと初めて気づいたときに解放する記憶。
+const UNREACHABLE_WORLD_MEMORY_ID = "world-7";
+
+// 世界崩壊の最中に話しかけたときの会話。初めてのときだけ長くし、記憶を解放する。
+function getCollapsedTalk(scene: BaseGameplayScene, firstLines: DialogueLine[] = []): { lines: DialogueLine[]; onEnd?: () => void } {
+  if (isMemoryUnlocked(scene, "world", UNREACHABLE_WORLD_MEMORY_ID)) {
+    return { lines: firstLines.length ? firstLines : COLLAPSED_STAFF_LINES };
+  }
+  return {
+    lines: [...firstLines, ...FIRST_COLLAPSED_TALK_LINES],
+    onEnd: () => unlockMemoryWithToast(scene, "world", UNREACHABLE_WORLD_MEMORY_ID),
+  };
+}
+
 // 状態キャプチャの直後に呼ぶ。3回目の気づき・世界崩壊の独り言を再生する。
 export function checkChapter3AfterCapture(scene: BaseGameplayScene): void {
   if (getGamePhase(scene) !== "chapter3_morning") return;
   const { miraiNoticed, worldCollapsed } = recordChapter3Capture(scene);
-  const lines = [...(miraiNoticed ? MIRAI_NOTICES_CAPTURE_LINES : []), ...(worldCollapsed ? MIRAI_WORLD_COLLAPSE_LINES : [])];
+  const collapseLines = getWorldCollapseCount(scene) === 1 ? MIRAI_FIRST_WORLD_COLLAPSE_LINES : MIRAI_WORLD_COLLAPSE_LINES;
+  const lines = [...(miraiNoticed ? MIRAI_NOTICES_CAPTURE_LINES : []), ...(worldCollapsed ? collapseLines : [])];
   if (lines.length) scene.startEventDialogue(lines);
 }
 
 // 1マス移動するたびに呼ぶ。影から逃げ切った後の気づきと、タイムマシンを起動できる量に達したときの気づきを流す。
 export function checkChapter3AfterMove(scene: BaseGameplayScene, isBeingChased: boolean): void {
   if (getGamePhase(scene) !== "chapter3_morning" || isBeingChased) return;
+  if (checkFirstShadowAfterMove(scene)) return;
   if (noticeShadowIncreaseIfPending(scene)) {
     scene.startEventDialogue(MIRAI_NOTICES_SHADOW_INCREASE_LINES);
     return;
@@ -161,9 +190,9 @@ export function runChapter3LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
   gatherAtMeetingTable(scene, deskGridX, deskGridY);
   scene.fadeOutWhiteFlash(() => {
     scene.startEventDialogue(lines, () => {
+      const seat = getMiraiMeetingSeat(deskGridX, deskGridY);
+      setGamePhase(scene, "chapter3_morning");
       scene.playWhiteFlash(() => {
-        setGamePhase(scene, "chapter3_morning");
-        const seat = getMiraiMeetingSeat(deskGridX, deskGridY);
         scene.scene.start("SharedSpaceScene", {
           startWithWhiteFlash: true,
           spawnGridX: seat.gridX,
@@ -174,3 +203,80 @@ export function runChapter3LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
     });
   });
 }
+// チャプター3の最初の影。歪曲波が200以上で空間研究室に入り、数歩歩くと現れる。
+// 影は、ミライから部屋の中央（装置）の方へ4マス離れた位置に出す。画面内に見えて、入ってきた扉の側が空く。
+const FIRST_SHADOW_STEPS_AFTER_ENTERING = 3;
+const FIRST_SHADOW_DISTANCE_TILES = 4;
+let stepsInSpaceLab = 0;
+function checkFirstShadowAfterMove(scene: BaseGameplayScene): boolean {
+  const stage = getFirstShadowStage(scene);
+  if (stage === "chasing" && scene.scene.key !== "SpaceLabScene") {
+    setFirstShadowStage(scene, "returning");
+    scene.startEventDialogue(FIRST_SHADOW_ESCAPED_LINES, () => walkBackToSpaceLab(scene));
+    return true;
+  }
+  if (stage !== "none" || scene.scene.key !== "SpaceLabScene" || getDistortionWave(scene) < FIRST_SHADOW_WAVE_THRESHOLD) {
+    return false;
+  }
+  stepsInSpaceLab += 1;
+  if (stepsInSpaceLab < FIRST_SHADOW_STEPS_AFTER_ENTERING) {
+    return false;
+  }
+  setFirstShadowStage(scene, "chasing");
+  const player = scene.getPlayerGrid();
+  const centerX = SPACE_LAB.x + SPACE_LAB.widthInTiles / 2;
+  const centerY = SPACE_LAB.y + SPACE_LAB.heightInTiles / 2;
+  const length = Math.hypot(centerX - player.gridX, centerY - player.gridY) || 1;
+  scene.spawnScriptedEnemyAtGrid(
+    Math.round(player.gridX + ((centerX - player.gridX) / length) * FIRST_SHADOW_DISTANCE_TILES),
+    Math.round(player.gridY + ((centerY - player.gridY) / length) * FIRST_SHADOW_DISTANCE_TILES),
+  );
+  scene.startEventDialogue(FIRST_SHADOW_APPEAR_LINES);
+  return true;
+}
+
+const OPPOSITE: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };
+
+// 逃げ切った後、空間研究室の扉の前まで自動で歩き、白フラッシュで部屋に戻る。
+// 空間研究室とつながっていない場所にいる場合は、自分で戻ってもらう（目的欄で案内する）。
+function walkBackToSpaceLab(scene: BaseGameplayScene): void {
+  const here = (Object.keys(MAPS) as MapId[]).find((id) => MAPS[id].sceneKey === scene.scene.key);
+  const link = here && LINKS.some(([a, b]) => (a.map === here && b.map === "spaceLab") || (b.map === here && a.map === "spaceLab"));
+  if (!here || !link) return;
+  const { spawnGridX, spawnGridY, facingDirection } = getArrival(here, "spaceLab");
+  scene.walkEvent([{ goal: { gridX: spawnGridX, gridY: spawnGridY }, facing: OPPOSITE[facingDirection] }], () => {
+    scene.playWhiteFlash(() => {
+      scene.scene.start("SpaceLabScene", { startWithWhiteFlash: true, ...getArrival("spaceLab", here) });
+    });
+  });
+}
+
+// 空間研究室に入るたび（SpaceLabScene.onRoomReady）に呼ぶ。歩数を数え直し、逃げ切った後ならナオキへの報告を始める。
+export function continueFirstShadowInSpaceLab(scene: BaseGameplayScene): void {
+  stepsInSpaceLab = 0;
+  if (getGamePhase(scene) !== "chapter3_morning" || getFirstShadowStage(scene) !== "returning") return;
+  if (isWorldCollapsedThisLoop(scene)) {
+    // 世界崩壊中はナオキに伝わらない。この周では報告できなかったことにして、次の周でやり直す。
+    const talk = getCollapsedTalk(scene, FIRST_SHADOW_COLLAPSED_REPORT_LINES);
+    scene.fadeOutWhiteFlash(() => {
+      scene.startEventDialogue(talk.lines, () => {
+        setFirstShadowStage(scene, "unreported");
+        talk.onEnd?.();
+      });
+    });
+    return;
+  }
+  scene.fadeOutWhiteFlash(() => {
+    scene.startEventDialogue(FIRST_SHADOW_REPORT_LINES, () => setFirstShadowStage(scene, "done"));
+  });
+}
+
+// チャプター3の最初の自由行動が始まる直前（チャプター2シーン13の会議の最後）に呼ぶ。
+// 会議の席で状態キャプチャを取り、そこをセーブの位置にする。ループ後の朝の会議では行わない。
+// 世界崩壊の回数やチャプター3のキャプチャ回数には数えず、歪曲波も増やさない。
+export function captureAtChapter3Start(scene: BaseGameplayScene, seat: { gridX: number; gridY: number }): void {
+  setGamePhase(scene, "chapter3_morning");
+  scene.captureStateForEvent(seat.gridX, seat.gridY);
+}
+
+export { MORNING_CAPTURE_LINES };

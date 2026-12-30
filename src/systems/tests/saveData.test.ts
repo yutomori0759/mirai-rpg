@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { createTestScene } from "./testScene";
-import { hasSaveSnapshot, loadSnapshot, saveSnapshot } from "../saveData";
-import { addDistortionWave, getDistortionWave } from "../distortionWave";
+import { hasSaveSnapshot, loadSnapshot, saveSnapshot, savesThisLoop } from "../saveData";
+import { addDistortionWave, attachDistortionWaveGauge, getDistortionWave } from "../distortionWave";
 import { incrementNpcVisitCount, getNpcVisitCount } from "../npcVisits";
 import { isMemoryUnlocked, unlockMemory } from "../memory";
 import { getGamePhase, setGamePhase } from "../../phase/gamePhase";
@@ -100,5 +100,41 @@ describe("saveData", () => {
 
     expect(result).toBeNull();
     expect(getDistortionWave(scene)).toBe(10);
+  });
+});
+
+describe("世界崩壊の回数", () => {
+  test("チャプター2で計測パーツを付けるまでは、セーブしても数えない", () => {
+    const scene = createTestScene();
+    setGamePhase(scene, "chapter2_morning");
+    saveSnapshot(scene, 0, 0);
+    saveSnapshot(scene, 0, 0);
+    expect(savesThisLoop(scene)).toBe(0);
+    attachDistortionWaveGauge(scene);
+    saveSnapshot(scene, 0, 0);
+    expect(savesThisLoop(scene)).toBe(1);
+  });
+
+  test("チャプター1とチャプター3では、これまでどおり数える", () => {
+    for (const phase of ["chapter1_morning", "chapter3_morning"] as const) {
+      const scene = createTestScene();
+      setGamePhase(scene, phase);
+      saveSnapshot(scene, 0, 0);
+      expect(savesThisLoop(scene)).toBe(1);
+    }
+  });
+});
+
+describe("セーブに含める進行状況", () => {
+  test("ロードすると、セーブした時点のイベントの進み具合と目的に戻る", () => {
+    const scene = createTestScene();
+    setGamePhase(scene, "chapter3_morning");
+    scene.registry.set("chapter3:firstShadowStage", "none");
+    saveSnapshot(scene, 0, 0);
+    scene.registry.set("chapter3:firstShadowStage", "returning");
+    scene.registry.set("chapter3:worldCollapseCount", 2);
+    loadSnapshot(scene, 0);
+    expect(scene.registry.get("chapter3:firstShadowStage")).toBe("none");
+    expect(scene.registry.get("chapter3:worldCollapseCount")).toBe(2);
   });
 });

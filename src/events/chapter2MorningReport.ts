@@ -1,8 +1,10 @@
 import type { MiraisRoomScene } from "../scenes/MiraisRoomScene";
 import type { SharedSpaceScene } from "../scenes/SharedSpaceScene";
 import { DialogueLine } from "../systems/dialogue";
-import { setGamePhase } from "../phase/gamePhase";
-import { getMiraiMeetingSeat, gatherAtMeetingTable } from "./chapter1MorningMeeting";
+import { attachDistortionWaveGauge } from "../systems/distortionWave";
+import { captureAtChapter3Start, MORNING_CAPTURE_LINES } from "./chapter3Loop";
+import { getMiraiMeetingSeat, walkToMeeting } from "./chapter1MorningMeeting";
+import { getArrival } from "../scenes/mapLinks";
 
 // chapter2.mdシーン13「朝の報告と方針確認」前半。3月3日の朝、ミライの個室で目覚める。
 const WAKE_UP_LINES: DialogueLine[] = [
@@ -20,9 +22,12 @@ const REPORT_LINES: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "今日から普段どおり過ごすなら、私がずっと隣にいるわけにもいかないでしょ？ だから、ミライが自分で歪曲波を見られるようにしたくて" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "私にも、見えるようになるの？" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "うん。ちょっと触らせてね" },
-  { speakerName: "", portraitKey: "", text: "ヒカリがミライに小さな計測パーツを取り付ける" },
-  { speakerName: "ヒカリ", portraitKey: "hikari", text: "起動するまで少しかかるから、話が終わるころには表示が出ると思う" },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "ありがとう、ヒカリ！" },
+];
+
+// シーン13後半。計測パーツを取り付けた直後から、画面に歪曲波を表示する。
+const REPORT_AFTER_ATTACH_LINES: DialogueLine[] = [
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "……よし、付けたよ。歪曲波の表示、見えてる？" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "見えた！ ありがとう、ヒカリ！" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "じゃあ……今日からは、普段のとおり過ごしながら、歪曲波と影のことも、みんなで気にかけていくってことで" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "それでいこう" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "一応確認なんだけど、ミライにとって、この朝は何回目かな？" },
@@ -53,34 +58,41 @@ const REPORT_LINES: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "うん。それじゃ、それぞれ持ち場について、今日も頑張っていこう" },
 ];
 
-// チャプター3の共有スペースに切り替わった直後に、歪曲波の表示が始まったことを知らせるためのフラグ。
-export const GAUGE_NOTICE_PENDING_KEY = "chapter2:gaugeNoticePending";
+// チャプター3の自由行動が始まった直後に、チュートリアルを流すためのフラグ。
+export const CHAPTER3_TUTORIAL_PENDING_KEY = "chapter2:chapter3TutorialPending";
 
+// 充電設備の前で目を覚まし、話し終えたら部屋の扉まで歩いてから共有スペースへ移る。
 export function runChapter2WakeUp(scene: MiraisRoomScene): void {
+  const { spawnGridX, spawnGridY } = getArrival("mirai", "hall");
   scene.fadeOutWhiteFlash(() => {
     scene.startEventDialogue(WAKE_UP_LINES, () => {
-      scene.playWhiteFlash(() => {
-        scene.scene.start("SharedSpaceScene", { startWithWhiteFlash: true });
+      scene.walkEvent([{ goal: { gridX: spawnGridX, gridY: spawnGridY }, facing: "down" }], () => {
+        scene.playWhiteFlash(() => {
+          scene.scene.start("SharedSpaceScene", { startWithWhiteFlash: true });
+        });
       });
     });
   });
 }
 
 export function runChapter2MorningReport(scene: SharedSpaceScene, deskGridX: number, deskGridY: number): void {
-  gatherAtMeetingTable(scene, deskGridX, deskGridY);
   scene.fadeOutWhiteFlash(() => {
-    scene.startEventDialogue(REPORT_LINES, () => {
-      scene.playWhiteFlash(() => {
-        setGamePhase(scene, "chapter3_morning");
-        scene.registry.set(GAUGE_NOTICE_PENDING_KEY, true);
+    walkToMeeting(scene, deskGridX, deskGridY, () => scene.startEventDialogue(REPORT_LINES, () => {
+      attachDistortionWaveGauge(scene);
+      scene.showSystemNotice("歪曲波の表示が始まりました");
+      scene.startEventDialogue([...REPORT_AFTER_ATTACH_LINES, ...MORNING_CAPTURE_LINES], () => {
         const seat = getMiraiMeetingSeat(deskGridX, deskGridY);
+        captureAtChapter3Start(scene, seat);
+        scene.registry.set(CHAPTER3_TUTORIAL_PENDING_KEY, true);
+        scene.playWhiteFlash(() => {
         scene.scene.start("SharedSpaceScene", {
           startWithWhiteFlash: true,
           spawnGridX: seat.gridX,
           spawnGridY: seat.gridY,
           facingDirection: "right",
         });
+        });
       });
-    });
+    }));
   });
 }

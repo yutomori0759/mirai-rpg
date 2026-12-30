@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { readArchive } from "./archive";
 import { type DialogueLine } from "../dialogue";
-import { getDistortionWave, CRITICAL_THRESHOLD } from "../distortionWave";
+import { getDistortionWave, CRITICAL_THRESHOLD, isDistortionWaveGaugeVisible } from "../distortionWave";
 import { getCalendarDateLabel, getDefaultLoopNo, getGamePhase, isDistortionWaveCounterVisible, isTimeTravelMenuItemVisible, getMovementLockedGuideText, isMovementLocked } from "../../phase/gamePhase";
 import { breakdownStage, createBreakdown } from "./breakdown";
 import { notifications, noticeTypes, durationMs, type NoticeKind } from "./notifications";
@@ -526,7 +526,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   function hud() {
     if (hideHud)
       return;
-    const phase = getGamePhase(scene), show = isDistortionWaveCounterVisible(phase), wave = getDistortionWave(scene);
+    const phase = getGamePhase(scene), show = isDistortionWaveGaugeVisible(scene, isDistortionWaveCounterVisible(phase)), wave = getDistortionWave(scene);
     cut(18, 18, show ? 334 : 158, 65, '#0e1a30ef', line);
     effects.clock(41, 49, 16);
     label(getCalendarDateLabel(phase), 61, 40, 16, white);
@@ -564,6 +564,11 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       const lines = splitText(guide, prompt ? 310 : 540, 15);
       cut(18, 561 - 21 * lines.length, prompt ? 340 : 560, 21 * lines.length + 20, '#0b1c32ee', line);
       lines.forEach((v, i) => text(v, 30, 581 - (lines.length - i) * 21, 15, white, 500));
+    }
+    if (!isMovementLocked(phase)) {
+      cut(595, 494, 186, 40, '#0b1c32ee', line);
+      label('X', 608, 514, 15, ice);
+      text('長押しでダッシュ', 634, 514, 15);
     }
     cut(595, 540, 186, 40, '#0b1c32ee', line);
     label('ENTER', 608, 560, 15, ice);
@@ -733,7 +738,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     const phase = getGamePhase(scene);
     queue.updateObjective(getCurrentObjective(scene));
     const notice = queue.current(now);
-    const interval = notice ? 50 : next >= 2 || isDistortionWaveCounterVisible(phase) ? 110 : 500;
+    const interval = notice ? 50 : next >= 2 || isDistortionWaveGaugeVisible(scene, isDistortionWaveCounterVisible(phase)) ? 110 : 500;
     if (!dirty && stage === next && lastNotice === notice?.item && (!settings[1] || now - time < interval))
       return;
     stage = next;

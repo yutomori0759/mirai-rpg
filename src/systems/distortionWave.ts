@@ -42,3 +42,19 @@ export function setDistortionWave(scene: Phaser.Scene, value: number): void {
 export function resetDistortionWave(scene: Phaser.Scene): void {
   scene.registry.set(REGISTRY_KEY, 0);
 }
+
+// 歪曲波を画面に表示するかどうか。フェーズで決まるほか、チャプター2シーン13で計測パーツを付けた瞬間から表示する。
+export const DISTORTION_WAVE_GAUGE_ATTACHED_KEY = "distortionWaveGaugeAttached";
+const GAUGE_ATTACHED_KEY = DISTORTION_WAVE_GAUGE_ATTACHED_KEY;
+
+export function attachDistortionWaveGauge(scene: Phaser.Scene): void {
+  scene.registry.set(GAUGE_ATTACHED_KEY, true);
+}
+
+export function isDistortionWaveGaugeAttached(scene: Phaser.Scene): boolean {
+  return scene.registry.get(GAUGE_ATTACHED_KEY) === true;
+}
+
+export function isDistortionWaveGaugeVisible(scene: Phaser.Scene, phaseAllowsGauge: boolean): boolean {
+  return phaseAllowsGauge || scene.registry.get(GAUGE_ATTACHED_KEY) === true;
+}

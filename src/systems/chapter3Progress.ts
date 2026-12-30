@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { getDistortionWave } from "./distortionWave";
-import { NAOKI_CHASE_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
+import { CHAPTER3_KEYS } from "./progressKeys";
+import { FIRST_SHADOW_WAVE_THRESHOLD, NAOKI_CHASE_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
 import { findStaffMemoryEntry, isMemoryUnlocked, type StaffMember } from "./memory";
 import { savesThisLoop } from "./saveData";
 
@@ -21,19 +22,7 @@ export { SAE_TALK_WAVE_THRESHOLD } from "./distortionWaveThresholds";
 export const CAPTURES_UNTIL_MIRAI_NOTICES = 3;
 export const WORLD_COLLAPSE_CAPTURES_PER_LOOP = 7;
 
-const KEYS = {
-  capturesInChapter3: "chapter3:capturesInChapter3",
-  noticedCaptureRaisesWave: "chapter3:noticedCaptureRaisesWave",
-  worldCollapseCount: "chapter3:worldCollapseCount",
-  pendingShadowIncreaseNotice: "chapter3:pendingShadowIncreaseNotice",
-  noticedShadowIncrease: "chapter3:noticedShadowIncrease",
-  hasReturnedToMorning: "chapter3:hasReturnedToMorning",
-  collapsedThisLoop: "chapter3:collapsedThisLoop",
-  noticedTimeMachineThisLoop: "chapter3:noticedTimeMachineThisLoop",
-  sharedRequiredCountThisLoop: "chapter3:sharedRequiredCountThisLoop",
-  reachedChapter4: "chapter3:reachedChapter4",
-  checkedSaeMemory: "chapter3:checkedSaeMemory",
-};
+const KEYS = CHAPTER3_KEYS;
 
 function getNumber(scene: Phaser.Scene, key: string): number {
   return scene.registry.get(key) ?? 0;
@@ -51,6 +40,33 @@ export function getUnlockedRequiredCount(scene: Phaser.Scene): number {
   return CHAPTER3_REQUIRED_MEMORIES.filter(({ id }) => isRequiredMemoryUnlocked(scene, id)).length;
 }
 
+// チャプター3の最初の影（空間研究室の固定イベント）の進み具合。
+// none：まだ起きていない／chasing：影から逃げている／returning：逃げ切って空間研究室へ戻る途中／done：ナオキに報告済み。
+// unreported：世界崩壊中に戻ったため、ナオキに伝わらなかった。この周ではもう起きず、次の周でやり直す。
+export type FirstShadowStage = "none" | "chasing" | "returning" | "unreported" | "done";
+
+export function getFirstShadowStage(scene: Phaser.Scene): FirstShadowStage {
+  return scene.registry.get(KEYS.firstShadowStage) ?? "none";
+}
+
+export function setFirstShadowStage(scene: Phaser.Scene, stage: FirstShadowStage): void {
+  scene.registry.set(KEYS.firstShadowStage, stage);
+}
+
+// 朝に戻ったときに呼ぶ。報告まで終わっていなければ、次の周でもう一度最初から起きるようにする。
+export function resetUnfinishedFirstShadow(scene: Phaser.Scene): void {
+  if (getFirstShadowStage(scene) !== "done") {
+    setFirstShadowStage(scene, "none");
+  }
+}
+
+// ロードした直後に呼ぶ。影から逃げている途中でセーブしていた場合は、影がいないので最初からにする。
+export function resetChaseAfterLoad(scene: Phaser.Scene): void {
+  if (getFirstShadowStage(scene) === "chasing") {
+    setFirstShadowStage(scene, "none");
+  }
+}
+
 // メニューの「記憶を確認」でサエの記憶を開いたときに呼ぶ。最初のヒントをここで切り替える。
 export function markSaeMemoryChecked(scene: Phaser.Scene): void {
   scene.registry.set(KEYS.checkedSaeMemory, true);
@@ -65,9 +81,8 @@ export function recordChapter3Capture(scene: Phaser.Scene): { miraiNoticed: bool
   if (miraiNoticed) {
     scene.registry.set(KEYS.noticedCaptureRaisesWave, true);
   }
-  const worldCollapsed = savesThisLoop(scene) >= WORLD_COLLAPSE_CAPTURES_PER_LOOP && !getFlag(scene, KEYS.collapsedThisLoop);
+  const worldCollapsed = savesThisLoop(scene) === WORLD_COLLAPSE_CAPTURES_PER_LOOP;
   if (worldCollapsed) {
-    scene.registry.set(KEYS.collapsedThisLoop, true);
     scene.registry.set(KEYS.worldCollapseCount, getNumber(scene, KEYS.worldCollapseCount) + 1);
   }
   return { miraiNoticed, worldCollapsed };
@@ -82,9 +97,10 @@ export function getWorldCollapseCount(scene: Phaser.Scene): number {
   return getNumber(scene, KEYS.worldCollapseCount);
 }
 
-// 今の周回が世界崩壊の最中かどうか。この間は研究員と意思疎通がほとんど取れない。
+// 今が世界崩壊の最中かどうか。この間は研究員と意思疎通がほとんど取れない。
+// 1周のセーブ回数（セーブデータに含まれる）だけで決めるので、崩壊後のセーブをロードすると崩壊した状態に戻る。
 export function isWorldCollapsedThisLoop(scene: Phaser.Scene): boolean {
-  return getFlag(scene, KEYS.collapsedThisLoop);
+  return savesThisLoop(scene) >= WORLD_COLLAPSE_CAPTURES_PER_LOOP;
 }
 
 // 影の追跡が始まったときに呼ぶ。歪曲波が多い状態で追われたら、逃げ切った後にミライが影の増え方に気づく。
@@ -121,9 +137,9 @@ export function noticeTimeMachineIfReady(scene: Phaser.Scene): boolean {
 export function startNextChapter3Loop(scene: Phaser.Scene): { isFirstReturn: boolean } {
   const isFirstReturn = !getFlag(scene, KEYS.hasReturnedToMorning);
   scene.registry.set(KEYS.hasReturnedToMorning, true);
-  scene.registry.set(KEYS.collapsedThisLoop, false);
   scene.registry.set(KEYS.noticedTimeMachineThisLoop, false);
   scene.registry.set(KEYS.sharedRequiredCountThisLoop, 0);
+  resetUnfinishedFirstShadow(scene);
   return { isFirstReturn };
 }
 
@@ -155,10 +171,25 @@ export function getChapter3Hint(scene: Phaser.Scene): string {
   if (hasReachedChapter4(scene)) {
     return "ここから先はチャプター4（準備中）";
   }
+  const firstShadow = getFirstShadowStage(scene);
+  if (firstShadow === "chasing") {
+    return "目標：部屋の外へ逃げよう";
+  }
+  if (firstShadow === "returning") {
+    return "目標：空間研究室に戻って、ナオキの無事を確かめよう";
+  }
+  if (isWorldCollapsedThisLoop(scene)) {
+    return getDistortionWave(scene) >= TIME_MACHINE_WAVE_THRESHOLD
+      ? "目標：何かがおかしい……。タイムマシンで、朝に戻らないと"
+      : `目標：何かがおかしい……。歪曲波を${TIME_MACHINE_WAVE_THRESHOLD}まで溜めて、朝に戻らないと`;
+  }
   if (!isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) {
     return getFlag(scene, KEYS.checkedSaeMemory)
       ? "目標：サエの鍵マークの記憶を解放しよう"
       : "目標：サエの鍵マークの記憶を解放しよう。まずはメニューの「記憶を確認」でサエを見てみよう";
+  }
+  if (firstShadow !== "done" && getDistortionWave(scene) >= FIRST_SHADOW_WAVE_THRESHOLD) {
+    return "おすすめ：空間研究室にいるナオキの様子を見に行こう";
   }
   const next = CHAPTER3_REQUIRED_MEMORIES.find(({ id }) => !isRequiredMemoryUnlocked(scene, id));
   if (next) {

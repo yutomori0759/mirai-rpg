@@ -5,6 +5,7 @@ import { getGamePhase } from "../phase/gamePhase";
 import { runChapter1CorridorFirstEncounter } from "../events/chapter1CorridorFirstEncounter";
 import { continueChapter1YujiReportInCorridor } from "../events/chapter1YujiReport";
 import { runChapter1Veil } from "../events/chapter1Veil";
+import { continueChapter2Daytime } from "../events/chapter2Daytime";
 
 /**
  * 北廊下：共有スペースの北側にある十字形の廊下。中央は7×7の広場。
@@ -78,6 +79,10 @@ export class NorthCorridorScene extends CorridorScene {
       // シーン5の途中：ユウジと一緒に「確認しましょう」と北廊下へ戻ってきた直後。
       // もう影がいないことをその場で見せ、終わったら開発室へ戻る。
       continueChapter1YujiReportInCorridor(this);
+      return;
+    }
+    if (phase === "chapter2_morning_meeting_done") {
+      continueChapter2Daytime(this, "north");
     }
   }
 }

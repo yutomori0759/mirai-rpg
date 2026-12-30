@@ -40,9 +40,17 @@ describe("チャプター3の状態キャプチャ", () => {
     expect(results.indexOf(true)).toBe(6);
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(isWorldCollapsedThisLoop(scene)).toBe(true);
+    // 朝に戻ると1周のセーブ回数が0になり、崩壊も解ける（BaseGameplayScene.rewindTime）。
     startNextChapter3Loop(scene);
+    scene.registry.set("savesThisLoop", 0);
     expect(isWorldCollapsedThisLoop(scene)).toBe(false);
     expect(getWorldCollapseCount(scene)).toBe(1);
+  });
+
+  it("崩壊した後のセーブをロードすると、崩壊した状態に戻る", () => {
+    const scene = createTestScene();
+    scene.registry.set("savesThisLoop", 7);
+    expect(isWorldCollapsedThisLoop(scene)).toBe(true);
   });
 });
 

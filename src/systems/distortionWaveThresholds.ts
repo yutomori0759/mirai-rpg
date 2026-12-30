@@ -6,6 +6,9 @@
 export const SAE_TALK_WAVE_THRESHOLD = 200;
 export const NAOKI_CHASE_WAVE_THRESHOLD = 400;
 
+// チャプター3で、空間研究室に入ると最初の影が現れる歪曲波の値。それまで影は自然には出ない。
+export const FIRST_SHADOW_WAVE_THRESHOLD = 200;
+
 // タイムマシンを起動できる歪曲波の値。画面の歪曲波ゲージは、この値で満タンになる。
 export const TIME_MACHINE_WAVE_THRESHOLD = 600;
 

@@ -5,6 +5,7 @@ import {
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
 import { continueChapter2Daytime } from "../events/chapter2Daytime";
+import { continueFirstShadowInSpaceLab } from "../events/chapter3Loop";
 import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPresence";
 import { getSharedRequiredCount } from "../systems/chapter3Progress";
 
@@ -64,6 +65,8 @@ export class SpaceLabScene extends BaseGameplayScene {
   protected onRoomReady(): void {
     if (getGamePhase(this) === "chapter2_morning_meeting_done") {
       continueChapter2Daytime(this, "spaceLab");
+      return;
     }
+    continueFirstShadowInSpaceLab(this);
   }
 }

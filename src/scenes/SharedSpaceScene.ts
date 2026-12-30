@@ -7,7 +7,8 @@ import { runChapter1MorningMeeting } from "../events/chapter1MorningMeeting";
 import { runChapter2EmergencyMeeting } from "../events/chapter2EmergencyMeeting";
 import { continueChapter2Daytime } from "../events/chapter2Daytime";
 import { runChapter2EveningMeeting } from "../events/chapter2EveningMeeting";
-import { GAUGE_NOTICE_PENDING_KEY, runChapter2MorningReport } from "../events/chapter2MorningReport";
+import { CHAPTER3_TUTORIAL_PENDING_KEY, runChapter2MorningReport } from "../events/chapter2MorningReport";
+import { notifications } from "../systems/ui/notifications";
 import { runChapter3LoopMeeting } from "../events/chapter3Loop";
 import { CHAPTER3_TUTORIAL_LINES } from "../events/chapter3Dialogues";
 import { getSharedRequiredCount } from "../systems/chapter3Progress";
@@ -114,11 +115,15 @@ export class SharedSpaceScene extends BaseGameplayScene {
       runChapter3LoopMeeting(this, this.deskGridX, this.deskGridY);
       return;
     }
+    const showsTutorial = this.registry.get(CHAPTER3_TUTORIAL_PENDING_KEY) === true;
+    const queue = notifications(this);
+    if (showsTutorial) {
+      this.registry.remove(CHAPTER3_TUTORIAL_PENDING_KEY);
+      queue.hold(true);
+    }
     this.fadeOutWhiteFlash(() => {
-      if (this.registry.get(GAUGE_NOTICE_PENDING_KEY)) {
-        this.registry.remove(GAUGE_NOTICE_PENDING_KEY);
-        this.showSystemNotice("歪曲波の表示が始まりました");
-        this.startEventDialogue(CHAPTER3_TUTORIAL_LINES);
+      if (showsTutorial) {
+        this.startEventDialogue(CHAPTER3_TUTORIAL_LINES, () => queue.hold(false));
       }
     });
   }

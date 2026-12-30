@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { getDistortionWave } from "./distortionWave";
 import { ENEMY_COUNT_WAVE_THRESHOLDS, ENEMY_SPAWN_CHANCE_PER_MOVE } from "./distortionWaveThresholds";
 import { getGamePhase, isEnemySpawningEnabled } from "../phase/gamePhase";
+import { getFirstShadowStage } from "./chapter3Progress";
 
 // 歪曲波がこの値を超えると、移動のたびに敵が出現する可能性が生まれる（docs/enemies.md想定の仮実装）。
 // TODO: 動作確認しやすいよう仮に100にしている。バランス調整が済んだら適切な値に変更する。
@@ -13,7 +14,7 @@ export const ENEMY_SPAWN_DISTORTION_THRESHOLD = ENEMY_COUNT_WAVE_THRESHOLDS[0];
  * ENEMY_COUNT_WAVE_THRESHOLDS（distortionWaveThresholds.ts）の値を超えるごとに1体ずつ増える。
  */
 export function getTargetEnemyCount(scene: Phaser.Scene): number {
-  if (!isEnemySpawningEnabled(getGamePhase(scene))) {
+  if (!isEnemySpawningEnabled(getGamePhase(scene)) || isWaitingForFirstShadow(scene)) {
     return 0; // チャプター1序盤・歪曲波カウンター非表示の間は、自然出現の敵を一切出さない
   }
   const distortionWave = getDistortionWave(scene);
@@ -28,13 +29,18 @@ export function getTargetEnemyCount(scene: Phaser.Scene): number {
  * まとめて一括出現させることで、複数体になるタイミングを揃える。
  */
 export function shouldSpawnEnemyOnMove(scene: Phaser.Scene): boolean {
-  if (!isEnemySpawningEnabled(getGamePhase(scene))) {
+  if (!isEnemySpawningEnabled(getGamePhase(scene)) || isWaitingForFirstShadow(scene)) {
     return false; // チャプター1序盤・歪曲波カウンター非表示の間は、自然出現の敵を一切出さない
   }
   if (getDistortionWave(scene) < ENEMY_SPAWN_DISTORTION_THRESHOLD) {
     return false;
   }
   return Math.random() < ENEMY_SPAWN_CHANCE_PER_MOVE;
+}
+
+// チャプター3では、空間研究室の固定イベントで最初の影が出るまで、影を自然に出さない。
+function isWaitingForFirstShadow(scene: Phaser.Scene): boolean {
+  return getGamePhase(scene) === "chapter3_morning" && getFirstShadowStage(scene) !== "done";
 }
 
 export type Point = { x: number; y: number };

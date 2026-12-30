@@ -28,7 +28,7 @@ const MEETING_LINES_REPORT: DialogueLine[] = [
   { speakerName: "サエ", portraitKey: "sae", text: "今一番大事なのは、ミライの状況を理解して、安全を確保すること" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "俺の実験も止める、ってことっすよね" },
   { speakerName: "サエ", portraitKey: "sae", text: "ええ。しばらくお休みしてもらうわ" },
-  { speakerName: "ナオキ", portraitKey: "naoki", text: "俺の空間制御実験の副作用、ってのもあるかもしれない……俺のせいだったら、ごめん" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "俺の空間制御実験の副作用、ってのもあり得る……。もしそうなら、俺が必ず突き止める" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "まだ何も分かっていない。誰のせいとも決めつけないでおこう" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "警備員、増やしてもらうのはどうっすか？ 廊下に立ってもらうとか" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ヒカリも、ユウジくんも、影が現れた瞬間にミライの目の前から消えたんだろう？" },
@@ -84,7 +84,7 @@ const MEETING_LINES_ROLES: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "歪曲波と、その根源については、僕とサエで整理し直す" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ユウジくんは、タイムマシンの日付指定の方法と、ミライの仕様をもう一度確認してほしい" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ナオキは、空間制御との関連を調べてくれ。影の正体に一番近いのは、君の専門分野だと思う" },
-  { speakerName: "ナオキ", portraitKey: "naoki", text: "……俺のせいじゃないといいんすけど。やってみます" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "任せてください。ミライをこれ以上怖い目にあわせないためにも、俺が調べます" },
   { speakerName: "サエ", portraitKey: "sae", text: "気をつけてね、ミライ" },
 ];
 
