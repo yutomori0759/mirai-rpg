@@ -3,6 +3,7 @@ export type DialogueLine = {
   speakerName: string;
   portraitKey: string;
   text: string;
+  choices?: readonly { label: string; lines: readonly DialogueLine[] }[];
 };
 
 /**
@@ -27,7 +28,16 @@ export class DialogueSession {
   private currentIndex = 0;
 
   constructor(lines: DialogueLine[]) {
-    this.lines = lines;
+    this.lines = [...lines];
+  }
+
+  get otherSpeaker(): string {
+    const id = this.currentLine.portraitKey;
+    if (id !== "mirai") return this.lines.some(line => line.portraitKey === "mirai") || this.currentLine.choices?.length ? "mirai" : "";
+    const other = (line: DialogueLine) => line.portraitKey !== id;
+    return this.lines.slice(0, this.currentIndex).reverse().find(other)?.portraitKey
+      ?? this.lines.slice(this.currentIndex + 1).find(other)?.portraitKey
+      ?? "";
   }
 
   // 今表示すべき行
@@ -41,7 +51,9 @@ export class DialogueSession {
   }
 
   // 次の行へ進む。最後の行にいる場合はfalseを返し、会話終了を知らせる。
-  advance(): boolean {
+  advance(choiceIndex = 0): boolean {
+    const choice = this.currentLine.choices?.[choiceIndex];
+    if (choice) this.lines.splice(this.currentIndex + 1, 0, ...choice.lines);
     if (!this.hasNext) {
       return false;
     }

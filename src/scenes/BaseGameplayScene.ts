@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import Phaser from "phaser";
 import {
   Direction,
@@ -9,7 +10,6 @@ import { getDoors, MapId, MAPS } from "./mapLinks";
 import { getRoomTextureKey, RoomLayout, RoomName } from "./roomAssets";
 import {
   addDistortionWave,
-  getDistortionWave,
   MOVE_INCREMENT,
   resetDistortionWave,
   SAVE_INCREMENT,
@@ -17,27 +17,15 @@ import {
 import { DialogueLine, DialogueSession, resolveLineSetIndex } from "../systems/dialogue";
 import {
   corruptEligibleMemoriesOnRewind,
-  getMemoriesInCategory,
   getMemoryUnlockToastText,
-  isMemoryCorrupted,
-  isMemoryNew,
   isMemoryUnlocked,
-  markMemoryViewed,
-  MEMORY_CATEGORY_LABELS,
   MemoryCategory,
-  MemoryEntry,
-  STAFF_MEMBER_LABELS,
-  STAFF_MEMORIES,
   unlockMemory,
 } from "../systems/memory";
 import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
 import {
   getGamePhase,
-  getMovementLockedGuideText,
-  getObjectiveForPhase,
-  isDistortionWaveCounterVisible,
   isMovementLocked,
-  isTimeTravelMenuItemVisible,
   setGamePhase,
 } from "../phase/gamePhase";
 import {
@@ -46,17 +34,8 @@ import {
   shouldSpawnEnemyOnMove,
   updateEnemyPosition,
 } from "../systems/enemies";
-import {
-  createInitialMenuState,
-  createOpenedMenuState,
-  getMenuCorruptedFlags,
-  getMenuLabels,
-  getMenuNewFlags,
-  goBackInMenu,
-  MenuStateData,
-  moveMenuSelection,
-  selectMenuItem,
-} from "../systems/menuState";
+import { createTerminal, preloadTerminal } from "../systems/ui/terminal";
+
 import { hasSaveSnapshot, loadSnapshot, saveSnapshot } from "../systems/saveData";
 
 // 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
@@ -74,7 +53,6 @@ const CAMERA_ZOOM = 1.5;
 // UI・演出のdepth（90以上）を超えないように、ワールドのY座標を縮めてdepthにする。
 const WORLD_DEPTH_PER_PX = 1 / 10000;
 const NAME_TEXT_DEPTH = 1;
-const HUD_BACKGROUND_COLOR = "#000000a0";
 
 // 1マス移動が完了するまでの時間（ミリ秒）
 const MOVE_DURATION_MS = 150;
@@ -248,7 +226,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   };
   protected defersExamineWhileMoving = false;
   protected cameraBackgroundColor: string | null = null;
-  protected hudBackgroundColor: string | null = null;
+
   private hasPendingExamine = false;
   // 障害物（壁・テーブルなど）があるマス座標の集合。"gridX,gridY"の文字列をキーにして高速に判定する。
   private blockedTiles = new Set<string>();
@@ -312,14 +290,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // Zキーで調べる操作をするためのキー
   private interactKey!: Phaser.Input.Keyboard.Key;
 
-
-
-  // 会話ウィンドウ（画面下部の帯）の各パーツ
-  private dialogueWindow!: Phaser.GameObjects.Rectangle;
-  private portraitSprite!: Phaser.GameObjects.Sprite;
-  private speakerNameText!: Phaser.GameObjects.Text;
-  private dialogueText!: Phaser.GameObjects.Text;
-  private continueIndicatorText!: Phaser.GameObjects.Text;
+  private terminal!: ReturnType<typeof createTerminal>;
 
   // 画面に固定表示するUI（会話ウィンドウ・メニュー・操作説明・歪曲波の数値など）を集めたもの。
   // メインカメラ（ズーム・追従あり）にはこれらを映さず、別に用意するUI専用カメラにだけ映す。
@@ -342,32 +313,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 会話中でなければnull。NPCとの通常会話や単発メッセージでは使わない。
   private onEventDialogueEnd: (() => void) | null = null;
 
-  // 歪曲波の蓄積量を表示するテキスト
-  private distortionWaveText!: Phaser.GameObjects.Text;
-
-  // デバッグ用：今のゲーム進行フェーズ（gamePhase.ts）を表示するテキスト
-  private gamePhaseText!: Phaser.GameObjects.Text;
-
-  // デバッグ用：今の操作モード（通常／会話中／メニュー中／影に追われている）を表示するテキスト
-  private interactionModeText!: Phaser.GameObjects.Text;
-
-  // 「今の目的」を画面左上に常時表示するテキスト。内容はgamePhaseに対して1つ決まる
-  // （gamePhase.tsのOBJECTIVE_BY_PHASE参照）ため、部屋ごとに個別設定はしない。
-  // updateGamePhaseText()が、フェーズ表示と合わせて自動的に更新する。
-  private objectiveText!: Phaser.GameObjects.Text;
-
   // メニュー（画面右側のパネル）関連
   private menuKey!: Phaser.Input.Keyboard.Key; // Enterキーでメニューを開閉する
   private menuBackKey!: Phaser.Input.Keyboard.Key; // Xキー（Bボタン相当）でメニューを閉じる/サブメニューから戻る
   private menuBackKeyEsc!: Phaser.Input.Keyboard.Key; // Escキーでも同じ操作を受け付ける（PCの慣習に合わせた代替キー）
   private menuUpKey!: Phaser.Input.Keyboard.Key;
   private menuDownKey!: Phaser.Input.Keyboard.Key;
-  private menuContainer!: Phaser.GameObjects.Container;
-  private menuItemTexts: Phaser.GameObjects.Text[] = [];
-  private isMenuOpen = false;
-  // メニューの「今どの階層にいて、何を選んでいるか」の状態。Phaserに依存しない
-  // menuState.tsの純粋なロジックで管理し、ここではその最新の値を保持するだけにする。
-  private menuState: MenuStateData = createInitialMenuState();
 
   // シーン開始時に1回だけ呼ばれる。サブクラスのbuildRoom()で部屋のレイアウトを作り、
   // 残りの共通セットアップ（キー入力・UI）はここで行う。
@@ -398,8 +349,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.activeDialogue = null;
     this.activeDialogueNpc = null;
     this.onEventDialogueEnd = null;
-    this.isMenuOpen = false;
-    this.menuState = createInitialMenuState();
+
     this.isGameOver = false;
     this.selectedGameOverIndex = 0;
     this.memoryToastHideTimer?.remove();
@@ -407,17 +357,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // buildRoom()内（各部屋の操作説明テキストなど）からもUI登録を呼べるよう、先にリセットする
     this.uiGameObjects = [];
     this.worldGameObjects = [];
-
-    // 「今の目的」の表示。空文字で初期化し、この後のupdateGamePhaseText()呼び出しで
-    // 今のフェーズに応じた内容に更新する。
-    this.objectiveText = this.add
-      .text(16, 104, "", {
-        fontSize: "16px",
-        color: "#ffffaa",
-        wordWrap: { width: 600, useAdvancedWrap: true },
-      })
-      .setScrollFactor(0);
-    this.registerUiGameObject(this.objectiveText);
 
     this.buildRoom();
     const roomHudObjects = [...this.uiGameObjects];
@@ -474,8 +413,19 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       Phaser.Input.Keyboard.KeyCodes.DOWN,
     );
 
-    this.buildDialogueWindow();
-    this.buildMenu();
+    this.terminal = createTerminal(this, {
+      save: () => this.save(),
+      rewind: () => this.rewindTime(),
+      advance: (index) => this.advanceDialogue(index),
+      examine: () => { if (this.interactionPrompt()) this.examine(); },
+    });
+    this.registerUiGameObject(this.terminal.image);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.terminal.destroy);
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      if (this.isGameOver || this.isCutsceneLocked) return;
+      this.terminal.click(pointer.x, pointer.y);
+    });
+
     this.buildGameOverOverlay();
     this.buildChaseOverlay();
     this.buildWhiteFlashOverlay();
@@ -484,37 +434,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.isCutsceneLocked = true;
     }
     this.buildMemoryToast();
-
-    this.distortionWaveText = this.add
-      .text(16, 40, "", {
-        fontSize: "16px",
-        color: "#ff6666",
-      })
-      .setScrollFactor(0);
-    this.registerUiGameObject(this.distortionWaveText);
-    this.updateDistortionWaveText();
-
-    // デバッグ用：今のゲーム進行フェーズを画面に表示する。gamePhase.tsの実装確認用。
-    this.gamePhaseText = this.add
-      .text(16, 60, "", {
-        fontSize: "14px",
-        color: "#66ff99",
-      })
-      .setScrollFactor(0);
-    this.registerUiGameObject(this.gamePhaseText);
-
-    // デバッグ用：今の操作モード（通常／会話中／メニュー中／影に追われている）を画面に表示する。
-    this.interactionModeText = this.add
-      .text(16, 80, "", {
-        fontSize: "14px",
-        color: "#ffaa66",
-      })
-      .setScrollFactor(0);
-    this.registerUiGameObject(this.interactionModeText);
-    this.updateInteractionModeText();
-
-    // gamePhaseText・objectiveTextの両方を、今のフェーズに合わせた内容で初期表示する。
-    this.updateGamePhaseText();
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = {
@@ -526,26 +445,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
     // buildRoom()・UI構築が全て終わったあとで、UIをメインカメラから除外する
     // （各部屋のbuildRoom()内で操作説明テキストなども登録されるため、ここが最後になる）。
-    if (this.hudBackgroundColor !== null) {
-      for (const text of [
-        this.objectiveText,
-        this.distortionWaveText,
-        this.gamePhaseText,
-        this.interactionModeText,
-      ]) {
-        text.setBackgroundColor(this.hudBackgroundColor);
-      }
-    }
-
-    if (new URLSearchParams(window.location.search).get("hideHud") === "1") {
-      for (const hudObject of [
-        ...roomHudObjects,
-        this.distortionWaveText,
-        this.gamePhaseText,
-        this.interactionModeText,
-      ]) {
-        (hudObject as Phaser.GameObjects.Text).setVisible(false);
-      }
+    for (const hudObject of roomHudObjects) {
+      (hudObject as Phaser.GameObjects.Text).setVisible(false);
     }
 
     this.applyUiCameraSeparation();
@@ -553,7 +454,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // 部屋の構築・会話ウィンドウなどのUIが全て準備できたあとに呼ぶフック。
     // ゲーム開始直後の第一声（MiraisRoomScene）のように、会話ウィンドウを使う
     // 「部屋に入った瞬間の特別な演出」をサブクラスに実装させるために用意している。
-    this.onRoomReady();
+    if (import.meta.env.DEV && new URLSearchParams(location.search).has("debugChoices") && !this.activeDialogue) {
+      this.previewChoices();
+    } else {
+      this.onRoomReady();
+    }
+    this.terminal.draw(this.time.now);
   }
 
   // 各部屋のレイアウト（床・壁・障害物・調べ対象・扉・プレイヤーの初期位置）を作る。サブクラスで実装する。
@@ -592,103 +498,20 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.uiCamera.ignore(this.worldGameObjects);
   }
 
-  /**
-   * 画面下部に、ADV/RPGでよく見る「吹き出し＋顔絵」形式の会話ウィンドウを作る。
-   * 最初は非表示（visible = false）にしておき、調べる・話しかけるタイミングで表示する。
-   */
-  private buildDialogueWindow(): void {
-    const windowY = 470;
-    const windowHeight = 120;
-
-    this.dialogueWindow = this.registerUiGameObject(
-      this.add
-        .rectangle(400, windowY + windowHeight / 2, 780, windowHeight, 0x000000, 0.85)
-        .setStrokeStyle(2, 0xffffff)
-        .setScrollFactor(0),
-    );
-
-    // 顔絵：ウィンドウ左側の正方形の枠
-    this.portraitSprite = this.registerUiGameObject(
-      this.add.sprite(
-        400 - 780 / 2 + 50,
-        windowY + windowHeight / 2,
-        "mirai", // 初期値として仮に設定。表示時に差し替える。
-      ),
-    );
-    this.portraitSprite.setDisplaySize(96, 96);
-    this.portraitSprite.setScrollFactor(0);
-
-    // 名前欄：顔絵の右上
-    this.speakerNameText = this.registerUiGameObject(
-      this.add
-        .text(400 - 780 / 2 + 110, windowY + 10, "", {
-          fontSize: "14px",
-          color: "#ffff99",
-        })
-        .setScrollFactor(0),
-    );
-
-    // セリフ本文：名前欄の下
-    this.dialogueText = this.registerUiGameObject(
-      this.add
-        .text(400 - 780 / 2 + 110, windowY + 34, "", {
-          fontSize: "16px",
-          color: "#ffffff",
-          wordWrap: { width: 780 - 110 - 100, useAdvancedWrap: true },
-        })
-        .setScrollFactor(0),
-    );
-
-    // 続きがあることを示すインジケーター：ウィンドウ右下
-    this.continueIndicatorText = this.registerUiGameObject(
-      this.add
-        .text(400 + 780 / 2 - 30, windowY + windowHeight - 26, "▼", {
-          fontSize: "16px",
-          color: "#ffffff",
-        })
-        .setScrollFactor(0),
-    );
-
-    this.hideDialogueWindow();
-  }
-
-  // 会話ウィンドウを表示する
-  private showDialogueWindow(): void {
-    this.dialogueWindow.setVisible(true);
-    this.portraitSprite.setVisible(true);
-    this.speakerNameText.setVisible(true);
-    this.dialogueText.setVisible(true);
-    this.continueIndicatorText.setVisible(true);
-  }
-
-  // 会話ウィンドウを隠す
-  private hideDialogueWindow(): void {
-    this.dialogueWindow.setVisible(false);
-    this.portraitSprite.setVisible(false);
-    this.speakerNameText.setVisible(false);
-    this.dialogueText.setVisible(false);
-    this.continueIndicatorText.setVisible(false);
-  }
-
-  /**
-   * 画面右側に開く、docs/mechanics.mdの「メニューの『???』」に相当するメニューを作る。
-   * 最初は非表示にしておき、Enterキーで開閉する。
-   */
-  private buildMenu(): void {
-    const panelWidth = 260;
-    const panelX = 800 - panelWidth;
-
-    this.menuContainer = this.registerUiGameObject(this.add.container(panelX, 0));
-    this.menuContainer.setDepth(100); // 会話ウィンドウより手前に表示する
-    this.menuContainer.setScrollFactor(0); // カメラのズーム・追従に関わらず画面右側に固定表示する
-
-    const background = this.add
-      .rectangle(0, 0, panelWidth, 600, 0x000000, 1)
-      .setOrigin(0, 0)
-      .setStrokeStyle(2, 0xffffff);
-    this.menuContainer.add(background);
-
-    this.menuContainer.setVisible(false);
+  private previewChoices(): void {
+    const answers = ["巻き戻したことを話す", "時計を見せる", "今は、黙っておく"];
+    const replies = [
+      "あのね。今日の朝に戻ったの、これで、もう３回目なんだ。",
+      "この時計、さっきからずっと、同じところで針が止まるの。",
+      "……ううん。ごめんね、ヒカリさん。もうちょっとだけ、考えさせて。",
+    ];
+    this.startEventDialogue([{
+      speakerName: "ヒカリ", portraitKey: "hikari",
+      text: "ねえ、ミライ。何か、私に言ってないことがある？",
+      choices: answers.map((label, index) => ({
+        label, lines: [{ speakerName: "ミライ", portraitKey: "mirai", text: replies[index] }],
+      })),
+    }]);
   }
 
   /**
@@ -898,263 +721,18 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     }
   }
 
-  // 今メニューで選んでいる記憶（memoryDetail画面で表示する1件）を取得する。
-  // selectedMemoryDetailIdが無い、または対応する記憶が見つからない場合はnullを返す。
-  private getSelectedMemoryEntry(): MemoryEntry | null {
-    const { selectedMemoryDetailId, selectedStaffMember, selectedMemoryCategory } = this.menuState;
-    if (!selectedMemoryDetailId) {
-      return null;
-    }
-    if (selectedStaffMember) {
-      const entries = STAFF_MEMORIES[selectedStaffMember];
-      return entries.find((entry) => entry.id === selectedMemoryDetailId) ?? null;
-    }
-    if (selectedMemoryCategory && selectedMemoryCategory !== "staff") {
-      const entries = getMemoriesInCategory(selectedMemoryCategory);
-      return entries.find((entry) => entry.id === selectedMemoryDetailId) ?? null;
-    }
-    return null;
-  }
-
-  // 今選んでいる記憶のカテゴリ（isMemoryCorrupted等の呼び出しに使う）。
-  // staff人物を選んでいればstaff、それ以外はselectedMemoryCategoryをそのまま返す。
-  private getSelectedMemoryCategory(): MemoryCategory | null {
-    if (this.menuState.selectedStaffMember) {
-      return "staff";
-    }
-    return this.menuState.selectedMemoryCategory ?? null;
-  }
-
-  // 今メニューのどの階層にいるかを示す文字列（例："記憶 > 職員 > ヒカリ"）を組み立てる。
-  // mainの時だけ空文字を返す（見出しを出す必要がないため）。
-  private getMenuBreadcrumb(): string {
-    const { menuView, selectedMemoryCategory, selectedStaffMember } = this.menuState;
-    if (menuView === "main") {
-      return "";
-    }
-    if (menuView === "timeTravel") {
-      return "タイムマシン起動";
-    }
-    const parts = ["記憶を確認"];
-    if (selectedMemoryCategory) {
-      parts.push(MEMORY_CATEGORY_LABELS[selectedMemoryCategory]);
-    }
-    if (selectedStaffMember) {
-      parts.push(STAFF_MEMBER_LABELS[selectedStaffMember]);
-    }
-    if (menuView === "memoryDetail") {
-      const entry = this.getSelectedMemoryEntry();
-      if (entry) {
-        parts.push(entry.title);
-      }
-    }
-    return parts.join(" > ");
-  }
-
-  // isMemoryUnlocked/isMemoryNew/isMemoryCorruptedをmenuState.ts側に注入するための小さなラッパー。
-  // menuState.tsはPhaser.Sceneに依存しないよう作っているため、thisを束縛したこの関数を渡す。
-  private isMemoryUnlockedForMenu = (category: MemoryCategory, entryId: string): boolean =>
-    isMemoryUnlocked(this, category, entryId);
-  private isMemoryNewForMenu = (category: MemoryCategory, entryId: string): boolean =>
-    isMemoryNew(this, category, entryId);
-  private isMemoryCorruptedForMenu = (category: MemoryCategory, entryId: string): boolean =>
-    isMemoryCorrupted(this, category, entryId);
-
-  // メニューを開く。現在の表示内容（メイン or 記憶サブメニュー）を描画し直す。
-  private openMenu(): void {
-    this.isMenuOpen = true;
-    this.menuState = createOpenedMenuState();
-    this.menuContainer.setVisible(true);
-    this.renderMenu();
-  }
-
-  // メニューを閉じる
-  private closeMenu(): void {
-    this.isMenuOpen = false;
-    this.menuContainer.setVisible(false);
-  }
-
-  // 今の menuState に応じて、メニューの項目テキストを作り直す。
-  // 項目数が画面によって変わるため、毎回全部作り直す単純な実装にしている。
-  // memoryDetail画面では、項目リストの代わりに記憶1件の本文を表示する。
-  private renderMenu(): void {
-    // 前回描画した項目テキストを一旦消す
-    this.menuItemTexts.forEach((text) => text.destroy());
-    this.menuItemTexts = [];
-
-    // 今どの階層にいるかを示すパンくずを、記憶関連の画面では常に先頭に表示する。
-    const breadcrumb = this.getMenuBreadcrumb();
-    if (breadcrumb) {
-      const breadcrumbText = this.add.text(20, 12, breadcrumb, {
-        fontSize: "12px",
-        color: "#99ccff",
-        wordWrap: { width: 220, useAdvancedWrap: true },
-      });
-      this.menuItemTexts.push(breadcrumbText);
-      this.menuContainer.add(breadcrumbText);
-      this.cameras.main.ignore(breadcrumbText);
-    }
-
-    if (this.menuState.menuView === "memoryDetail") {
-      const entry = this.getSelectedMemoryEntry();
-      const category = this.getSelectedMemoryCategory();
-      const isCorrupted = entry && category ? isMemoryCorrupted(this, category, entry.id) : false;
-
-      const titleText = this.add.text(20, 44, entry?.title ?? "", {
-        fontSize: "16px",
-        color: isCorrupted ? "#ff5555" : "#ffff66",
-      });
-      this.menuItemTexts.push(titleText);
-      this.menuContainer.add(titleText);
-      this.cameras.main.ignore(titleText);
-
-      // 破損している記憶は、本文の先頭に「ミライのメモリが破損している」という接頭辞を赤文字で付ける。
-      // 接頭辞と本文は色を分けたいので、別のTextオブジェクトとして並べる。
-      let bodyStartY = 80;
-      if (isCorrupted) {
-        const corruptionNoticeText = this.add.text(20, bodyStartY, "ミライのメモリが破損している", {
-          fontSize: "14px",
-          color: "#ff5555",
-          wordWrap: { width: 220, useAdvancedWrap: true },
-        });
-        this.menuItemTexts.push(corruptionNoticeText);
-        this.menuContainer.add(corruptionNoticeText);
-        this.cameras.main.ignore(corruptionNoticeText);
-        bodyStartY += 36;
-      }
-
-      const bodyText = this.add.text(20, bodyStartY, entry?.content ?? "", {
-        fontSize: "14px",
-        color: "#ffffff",
-        wordWrap: { width: 220, useAdvancedWrap: true },
-      });
-      this.menuItemTexts.push(bodyText);
-      this.menuContainer.add(bodyText);
-      this.cameras.main.ignore(bodyText);
-
-      const backText = this.add.text(20, 540, "← 戻る", {
-        fontSize: "16px",
-        color: "#ffff66",
-      });
-      this.menuItemTexts.push(backText);
-      this.menuContainer.add(backText);
-      this.cameras.main.ignore(backText);
-      this.renderMenuControlsGuide();
-      return;
-    }
-
-    const labels = getMenuLabels(
-      this.menuState,
-      this.isMemoryUnlockedForMenu,
-      isTimeTravelMenuItemVisible(getGamePhase(this)),
-    );
-    const newFlags = getMenuNewFlags(this.menuState, this.isMemoryNewForMenu);
-    const corruptedFlags = getMenuCorruptedFlags(this.menuState, this.isMemoryCorruptedForMenu);
-    const startY = breadcrumb ? 64 : 40;
-    const lineHeight = 36;
-
-    labels.forEach((label, index) => {
-      const isSelected = index === this.menuState.selectedMenuIndex;
-      const isNew = newFlags[index] ?? false;
-      const isCorrupted = corruptedFlags[index] ?? false;
-      // 未読の記憶（new）はオレンジ色、破損した記憶は赤色で強調する。選択中かどうかより優先する。
-      const color = isNew ? "#ffaa33" : isCorrupted ? "#ff5555" : isSelected ? "#ffff66" : "#ffffff";
-      const displayLabel = isNew ? `${label}  NEW` : label;
-      const text = this.add.text(20, startY + index * lineHeight, displayLabel, {
-        fontSize: "16px",
-        color,
-      });
-      this.menuItemTexts.push(text);
-      this.menuContainer.add(text);
-      // コンテナに対するignore()は子要素には伝わらないため、新しく作るたびに個別に指定する
-      this.cameras.main.ignore(text);
-    });
-
-    this.renderMenuControlsGuide();
-  }
-
-  // メニューパネルの最下部に、今使える操作（Escキーでの「戻る」等）の案内を表示する。
-  // どのmenuViewでも共通の内容なので、renderMenu()の最後に1回だけ呼ぶ。
-  private renderMenuControlsGuide(): void {
-    const guideText = this.add.text(20, 570, "↑↓:選択　Z:決定　X/Esc:戻る", {
-      fontSize: "12px",
-      color: "#aaaaaa",
-    });
-    this.menuItemTexts.push(guideText);
-    this.menuContainer.add(guideText);
-    this.cameras.main.ignore(guideText);
-  }
-
-  // 今の画面から1階層戻る。Xキー・Escキーと「← 戻る」項目の選択、どちらからも呼ぶ。
-  private goBackInMenuAndRender(): void {
-    const nextState = goBackInMenu(this.menuState);
-    if (!nextState) {
-      this.closeMenu();
-      return;
-    }
-    this.menuState = nextState;
-    this.renderMenu();
-  }
-
-  // メニュー表示中の入力を処理する。update()から、メニューが開いている間だけ呼ばれる。
   private handleMenuInput(): void {
-    if (
-      Phaser.Input.Keyboard.JustDown(this.menuBackKey) ||
-      Phaser.Input.Keyboard.JustDown(this.menuBackKeyEsc)
-    ) {
-      this.goBackInMenuAndRender();
-      return;
-    }
-
-    const labelCount = getMenuLabels(
-      this.menuState,
-      this.isMemoryUnlockedForMenu,
-      isTimeTravelMenuItemVisible(getGamePhase(this)),
-    ).length;
-    if (Phaser.Input.Keyboard.JustDown(this.menuUpKey)) {
-      this.menuState = moveMenuSelection(this.menuState, "up", labelCount);
-      this.renderMenu();
-    }
-    if (Phaser.Input.Keyboard.JustDown(this.menuDownKey)) {
-      this.menuState = moveMenuSelection(this.menuState, "down", labelCount);
-      this.renderMenu();
-    }
-
-    if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-      this.selectCurrentMenuItem();
-    }
-  }
-
-  // メニューで選択中の項目を決定（Zキー）したときの処理。
-  // 状態遷移そのものはmenuState.tsのselectMenuItem()に委ね、ここでは副作用
-  // （セーブの実行、巻き戻しの実行、記憶を閲覧済みにする等）だけを行う。
-  private selectCurrentMenuItem(): void {
-    const result = selectMenuItem(
-      this.menuState,
-      this.isMemoryUnlockedForMenu,
-      isTimeTravelMenuItemVisible(getGamePhase(this)),
-    );
-
-    switch (result.type) {
-      case "none":
+    const inputs = [
+      [this.menuBackKey, "back"], [this.menuBackKeyEsc, "back"],
+      [this.menuUpKey, "up"], [this.menuDownKey, "down"],
+      [this.cursors.left, "left"], [this.cursors.right, "right"],
+      [this.interactKey, "ok"],
+    ] as const;
+    for (const [key, action] of inputs) {
+      if (Phaser.Input.Keyboard.JustDown(key)) {
+        this.terminal.input(action);
         return;
-      case "closeMenuAndSave":
-        this.closeMenu();
-        this.save();
-        return;
-      case "closeMenuAndRewindTime":
-        this.closeMenu();
-        this.rewindTime();
-        return;
-      case "stateChanged":
-        this.menuState = result.state;
-        this.renderMenu();
-        return;
-      case "openedMemoryDetail":
-        this.menuState = result.state;
-        markMemoryViewed(this, result.category, result.entryId); // 開いたらnew表示を消す
-        this.renderMenu();
-        return;
+      }
     }
   }
 
@@ -1178,6 +756,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
    */
   private rewindTime(): void {
     this.playWhiteFlash(() => {
+      this.registry.set("loopNo", (this.registry.get("loopNo") ?? 1) + 1);
       resetDistortionWave(this);
       resetAllNpcVisits(this);
       corruptEligibleMemoriesOnRewind(this);
@@ -1197,10 +776,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
     const line = this.activeDialogue.currentLine;
-    this.portraitSprite.setTexture(line.portraitKey);
-    this.speakerNameText.setText(line.speakerName);
-    this.dialogueText.setText(line.text);
-    this.continueIndicatorText.setVisible(this.activeDialogue.hasNext);
+    this.terminal.show(line, this.activeDialogue.otherSpeaker);
   }
 
   // マス座標をピクセル座標に変換する（マスの中心に表示物が来るよう、半マス分ずらす）
@@ -1263,7 +839,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.characterDisplay = layout.playerDisplay;
     this.defersExamineWhileMoving = true;
     this.cameraBackgroundColor = backgroundColor;
-    this.hudBackgroundColor = HUD_BACKGROUND_COLOR;
+
     return background;
   }
 
@@ -1352,6 +928,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // ミライの表示に使う4方向×3枚（直立／右足前／左足前）を読み込む。各部屋のpreload()から呼ぶ。
   protected loadMiraiTextures(): void {
+    preloadTerminal(this);
     for (const direction of Object.keys(MIRAI_TEXTURE_KEYS_BY_DIRECTION) as Direction[]) {
       const keys = MIRAI_TEXTURE_KEYS_BY_DIRECTION[direction];
       const paths = MIRAI_ASSET_PATHS_BY_DIRECTION[direction];
@@ -1693,7 +1270,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // 2. メニューが開いている間。プレイヤーが記憶の確認等でメニューに集中している間も
     //    影が近づき続けるのは不公平なため、メニューを開いている間は時間が完全に止まる扱いにする。
     const isNarratedDialoguePlaying = this.activeDialogue !== null && this.activeDialogueNpc === null;
-    if (!isNarratedDialoguePlaying && !this.isMenuOpen) {
+    if (!isNarratedDialoguePlaying && !this.terminal.menuOpen) {
       this.updateEnemies(delta);
     }
     // 敵が1体もいなくなったフレームで、帳（NPC非表示・画面暗転）を解除する。
@@ -1703,7 +1280,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.exitChasingMode();
     }
     this.wasBeingChased = this.isBeingChased;
-    this.updateInteractionModeText();
+    this.terminal.setPrompt(this.interactionPrompt());
+    this.terminal.draw(_time);
 
     // ゲームオーバー画面が出ている間は、ロード選択の入力だけを受け付け、他は全て無視する。
     if (this.isGameOver) {
@@ -1717,10 +1295,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     }
 
     // メニューが開いている間は、移動・調べる・会話を全て止め、メニュー専用の入力だけを処理する。
-    if (this.isMenuOpen) {
+    if (this.terminal.menuOpen) {
       // Enterキーはメニューの開閉を1つのキーでトグルする。開いている間にもう一度押すと閉じる。
       if (Phaser.Input.Keyboard.JustDown(this.menuKey)) {
-        this.closeMenu();
+        this.terminal.closeMenu();
         return;
       }
       this.handleMenuInput();
@@ -1730,14 +1308,18 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // 会話中（調べる物・NPCのセリフ表示中）は、移動とセーブを止め、
     // 「次の行へ進める」操作だけを受け付ける。会話を読んでいる間にキャラが動いてしまうのを防ぐ。
     if (this.activeDialogue) {
-      if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-        this.advanceDialogue();
-      }
+      if (Phaser.Input.Keyboard.JustDown(this.menuUpKey)) this.terminal.changeChoice(-1);
+      if (Phaser.Input.Keyboard.JustDown(this.menuDownKey)) this.terminal.changeChoice(1);
+      if (Phaser.Input.Keyboard.JustDown(this.interactKey)) this.terminal.advance();
+
       return;
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.menuKey)) {
-      this.openMenu();
+      for (const key of [this.menuUpKey, this.menuDownKey, this.cursors.left, this.cursors.right]) {
+        Phaser.Input.Keyboard.JustDown(key);
+      }
+      this.terminal.open();
       return;
     }
 
@@ -1765,11 +1347,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   }
 
   // 進行中の会話を1行進める。もう後が無ければ会話を終了する。
-  private advanceDialogue(): void {
+  private advanceDialogue(index = 0): void {
     if (!this.activeDialogue) {
       return;
     }
-    const hasMore = this.activeDialogue.advance();
+    const hasMore = this.activeDialogue.advance(index);
     if (hasMore) {
       this.renderCurrentDialogueLine();
     } else {
@@ -1791,7 +1373,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.activeDialogue = null;
       this.activeDialogueNpc = null;
       this.onEventDialogueEnd = null;
-      this.hideDialogueWindow();
+      this.terminal.hide();
       onEnd?.();
       if (finishedNpc) {
         this.onNpcDialogueEnd(finishedNpc);
@@ -1806,49 +1388,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // デフォルトでは何もしない
   }
 
-  // 歪曲波の蓄積量の表示を、registryに保存されている現在値で更新する。
-  // 歪曲波カウンターが非表示のフェーズ（gamePhase.ts参照）では、テキスト自体を空にする。
-  private updateDistortionWaveText(): void {
-    const phase = getGamePhase(this);
-    this.distortionWaveText.setText(
-      isDistortionWaveCounterVisible(phase) ? `歪曲波: ${getDistortionWave(this)}` : "",
-    );
-  }
-
-  // デバッグ用のフェーズ表示と、画面左上の「今の目的」表示を、registryに保存されている
-  // 現在のフェーズに合わせて更新する。フェーズを進めるタイミング（MiraisRoomSceneの第一声の
-  // 終了時、各種イベントの完了時など）で呼ぶ。目的はフェーズに対して1つ決まるため
-  // （gamePhase.tsのOBJECTIVE_BY_PHASE参照）、部屋ごとに個別設定する必要はない。
-  // セーブ必須待ちのフェーズでは、目的の代わりに操作ガイド（MANDATORY_SAVE_GUIDE_TEXT）を表示する。
   public updateGamePhaseText(): void {
-    const phase = getGamePhase(this);
-    this.gamePhaseText.setText(`phase: ${phase}`);
-    this.updateDistortionWaveText();
-    if (isMovementLocked(phase)) {
-      this.objectiveText.setText(getMovementLockedGuideText(phase));
-      return;
-    }
-    const objective = getObjectiveForPhase(phase);
-    this.objectiveText.setText(objective ? `目的：${objective}` : "");
-  }
-
-  // デバッグ用の操作モード表示を、今の状態から計算して更新する。毎フレーム呼んでも軽い処理のみ。
-  private updateInteractionModeText(): void {
-    let mode: string;
-    if (this.isGameOver) {
-      mode = "gameOver";
-    } else if (this.isCutsceneLocked) {
-      mode = "cutscene";
-    } else if (this.isMenuOpen) {
-      mode = "menu";
-    } else if (this.activeDialogue) {
-      mode = "dialogue";
-    } else if (this.isBeingChased) {
-      mode = "chased";
-    } else {
-      mode = "free";
-    }
-    this.interactionModeText.setText(`mode: ${mode}`);
+    this.terminal.refresh();
   }
 
   // セーブ。mechanics.mdの「セーブ／ロードは不可逆な負荷」という設計案の数値を仮に動かす。
@@ -1856,7 +1397,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 干渉として歪曲波を増やすため、増えた後の値を保存するのが正しい＝docs/mechanics.md 1章）。
   private save(): void {
     addDistortionWave(this, SAVE_INCREMENT);
-    this.updateDistortionWaveText();
+    this.terminal.refresh();
     saveSnapshot(this, this.playerGridX, this.playerGridY);
     // 「（セーブした）」のメッセージを閉じた後にonSaveCompleted()を呼ぶ。セーブ待ちイベントの
     // 続きの会話が、このメッセージに割り込んで上書きしてしまわないようにするため。
@@ -1908,7 +1449,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.activeDialogue = new DialogueSession(lines);
     this.activeDialogueNpc = null;
     this.onEventDialogueEnd = onDialogueEnd ?? null;
-    this.showDialogueWindow();
     this.renderCurrentDialogueLine();
   }
 
@@ -2037,7 +1577,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.playerGridY = targetGridY;
 
     addDistortionWave(this, MOVE_INCREMENT);
-    this.updateDistortionWaveText();
+    this.terminal.refresh();
 
     // 歪曲波が閾値を超えている間、移動するたびに一定確率で敵（黒い影）の出現イベントが起きる。
     // 起きたときは、歪曲波の蓄積量に応じた目標数（getTargetEnemyCount）に足りない分を
@@ -2130,6 +1670,18 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   }
 
   // プレイヤーが向いている方向の正面1マスを調べる。NPCがいれば話しかけ、いなければ物を調べる。
+  private interactionPrompt(): string {
+    if (this.isMoving || this.isBeingChased || this.activeDialogue || this.terminal.menuOpen ||
+        this.isCutsceneLocked || isMovementLocked(getGamePhase(this))) return "";
+    const { dx, dy } = DIRECTION_VECTORS[this.facingDirection];
+    const npc = this.npcs.find(n => n.gridX === this.playerGridX + dx && n.gridY === this.playerGridY + dy);
+    if (npc) return npc.name + "と話す";
+    const target = findByInteraction(this.examinables, {
+      gridX: this.playerGridX, gridY: this.playerGridY, facing: this.facingDirection,
+    });
+    return target ? "調べる" : "";
+  }
+
   private examine(): void {
     // 影に追われている間は、NPCとの会話も物を調べる余裕もない（逃げるのに専念させる）
     if (this.isBeingChased) {
@@ -2151,7 +1703,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.activeDialogue = new DialogueSession(npc.lineSets[setIndex]);
       this.activeDialogueNpc = npc;
       incrementNpcVisitCount(this, npc.npcKey);
-      this.showDialogueWindow();
       this.renderCurrentDialogueLine();
       return;
     }

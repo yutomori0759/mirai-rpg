@@ -23,6 +23,7 @@ type SaveSnapshot = {
   playerGridY: number;
   distortionWave: number;
   gamePhase: GamePhase;
+  loopNo?: number;
   npcVisitCounts: Record<string, number>;
   memoryUnlocked: Record<string, boolean>;
   memoryViewed: Record<string, boolean>;
@@ -48,6 +49,7 @@ export function saveSnapshot(
     playerGridY,
     distortionWave: getDistortionWave(scene),
     gamePhase: getGamePhase(scene),
+    loopNo: scene.registry.get("loopNo") ?? (getGamePhase(scene).startsWith("chapter2") ? 2 : 1),
     npcVisitCounts: getAllNpcVisitCounts(scene),
     memoryUnlocked: getAllMemoryUnlocked(scene),
     memoryViewed: getAllMemoryViewed(scene),
@@ -78,6 +80,7 @@ export function loadSnapshot(
     return null;
   }
 
+  scene.registry.set("loopNo", snapshot.loopNo ?? (snapshot.gamePhase?.startsWith("chapter2") ? 2 : 1));
   restoreNpcVisitCounts(scene, snapshot.npcVisitCounts);
   restoreMemoryUnlocked(scene, snapshot.memoryUnlocked);
   restoreMemoryViewed(scene, snapshot.memoryViewed);
