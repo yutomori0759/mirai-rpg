@@ -56,18 +56,12 @@ export class DevRoomScene extends BaseGameplayScene {
     this.player = this.createPlayerSprite();
   }
 
-  private standBesideYuji(): void {
-    const [x, y] = getRoomLayout(this, "devRoom").spawn;
-    this.movePlayerSpriteTo(DEV_ROOM.x + x, DEV_ROOM.y + y);
-  }
-
   // chapter1.mdシーン5「ユウジへの報告」を、北廊下で影に追われて逃げ込んだ直後に自動で始める。
   // 北廊下での確認（chapter1_yuji_checking_corridor）を終えて戻ってきた場合は、
   // 白フラッシュの最中から続きの会話を再生する。
   protected onRoomReady(): void {
     const phase = getGamePhase(this);
     if (phase === "chapter1_corridor_encounter_done") {
-      this.standBesideYuji();
       runChapter1YujiReport(this);
       return;
     }

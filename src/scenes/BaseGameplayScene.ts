@@ -34,6 +34,7 @@ import {
   setGamePhase,
 } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
+import { getMiraiFollowers } from "../phase/characterPresence";
 import { getExamineMessages } from "../phase/examineMessages";
 import { isSpeechGarbledThisLoop, isWaitingForSaeMemoryCheck, isWorldCollapsedThisLoop, recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
 import { checkChapter3AfterCapture, checkChapter3AfterGarbledTalk, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
@@ -344,6 +345,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 会話中でなければnull。NPCとの通常会話や単発メッセージでは使わない。
   private onEventDialogueEnd: (() => void) | null = null;
   private hasShownGarbledLine = false;
+  private enemiesMoveDuringCutscene = false;
+  private companionGrids = new Map<string, Tile>();
 
   // メニュー（画面右側のパネル）関連
   private menuKey!: Phaser.Input.Keyboard.Key; // Enterキーでメニューを開閉する
@@ -371,6 +374,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.doors = [];
     this.triggerZones = [];
     this.companionSprites = new Map<string, Phaser.GameObjects.Sprite>();
+    this.companionGrids = new Map<string, Tile>();
+    this.enemiesMoveDuringCutscene = false;
     this.enemies = [];
     this.wasBeingChased = false;
     this.isCutsceneLocked = false;
@@ -405,7 +410,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.characterFootPx(this.playerGridY),
     );
     this.updatePlayerDepth();
-
     // カメラをプレイヤーにズームインして追従させる。部屋が画面(800x600)より広くなったため、
     // ズームなしだと部屋全体は見えるが1マスが小さく見えすぎる。
     this.cameras.main.setZoom(CAMERA_ZOOM);
@@ -487,6 +491,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // 部屋の構築・会話ウィンドウなどのUIが全て準備できたあとに呼ぶフック。
     // ゲーム開始直後の第一声（MiraisRoomScene）のように、会話ウィンドウを使う
     // 「部屋に入った瞬間の特別な演出」をサブクラスに実装させるために用意している。
+    this.placeFollowersBehindPlayer();
     if (import.meta.env.DEV && new URLSearchParams(location.search).has("debugChoices") && !this.activeDialogue) {
       this.previewChoices();
     } else {
@@ -878,7 +883,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // マス座標を障害物集合のキー文字列に変換する
   // 演出専用。探索用の座標と当たり判定は変更せず、全員の到着後に会話を再開する。
-  public walkEvent(moves: { npc?: EventActor; goal: Tile; facing: Direction }[], done: () => void): void {
+  public walkEvent(
+    moves: { npc?: EventActor; goal: Tile; facing: Direction }[],
+    done: () => void,
+    { isRunning = false, enemiesKeepMoving = false }: { isRunning?: boolean; enemiesKeepMoving?: boolean } = {},
+  ): void {
     const room = this.eventRoom;
     const starts = moves.map(({ npc }) => ({
       gridX: npc?.gridX ?? this.playerGridX, gridY: npc?.gridY ?? this.playerGridY,
@@ -895,7 +904,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       paths.push(path.length ? path : [starts[i]]);
     }
     const steps = Math.max(0, ...paths.map(p => p.length - 1));
-    const stepMs = 150;
+    const stepMs = isRunning ? DASH_MOVE_DURATION_MS : MOVE_DURATION_MS;
     const draw = (time: number) => {
       const index = Math.floor(time);
       paths.forEach((path, i) => {
@@ -920,12 +929,20 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       });
     };
     this.isCutsceneLocked = true;
+    this.enemiesMoveDuringCutscene = enemiesKeepMoving;
     this.tweens.addCounter({
       from: 0, to: steps, duration: Math.max(1, steps * stepMs),
       onUpdate: tween => draw(tween.getValue() ?? 0),
       onComplete: () => {
         draw(steps);
         this.isCutsceneLocked = false;
+        this.enemiesMoveDuringCutscene = false;
+        paths.forEach((path, i) => {
+          const npc = moves[i].npc;
+          const last = path[path.length - 1];
+          const name = npc && [...this.companionSprites].find(([, sprite]) => sprite === npc.sprite)?.[0];
+          if (name) this.companionGrids.set(name, last);
+        });
         done();
       },
     });
@@ -1080,6 +1097,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // 時間研究室の南北どちらから入っても、入口の横から同行者が歩き出せるようにする。
   public enterWithCompanion(name: string, textureKey: string): EventActor {
+    const following = this.companionGrids.get(name);
+    if (following && this.companionSprites.has(name)) {
+      return { sprite: this.companionSprites.get(name)!, textureKey, ...following };
+    }
     const gridY = this.playerGridY;
     const gridX = this.blockedTiles.has(this.tileKey(this.playerGridX + 1, gridY))
       ? this.playerGridX - 1 : this.playerGridX + 1;
@@ -1097,6 +1118,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     gridX: number,
     gridY: number,
   ): void {
+    this.companionGrids.set(name, { gridX, gridY });
     const existing = this.companionSprites.get(name);
     if (existing) {
       existing.setPosition(this.gridToPx(gridX), this.characterFootPx(gridY));
@@ -1133,7 +1155,53 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 同行キャラの表示を終了する（イベント終了時、部屋を移動する前などに呼ぶ）。
   // 実際には部屋移動（scene.start）で全てのGameObjectが作り直されるため、
   // 多くの場合明示的に呼ぶ必要はないが、同じ部屋の中で退場させたい場合に使う。
+  private placeFollowersBehindPlayer(): void {
+    const { dx, dy } = DIRECTION_VECTORS[this.facingDirection];
+    getMiraiFollowers(getGamePhase(this)).forEach(({ name, textureKey }, i) => {
+      const grid = { gridX: this.playerGridX - dx * (i + 1), gridY: this.playerGridY - dy * (i + 1) };
+      this.showCompanionSprite(name, "walk-" + textureKey, grid.gridX, grid.gridY);
+      this.companionSprites.get(name)!.setFrame(walkFrame(this.facingDirection));
+      this.companionGrids.set(name, grid);
+    });
+  }
+
+  private moveFollowersAfterPlayer(vacated: Tile, durationMs: number): void {
+    let next = vacated;
+    for (const { name } of getMiraiFollowers(getGamePhase(this))) {
+      const sprite = this.companionSprites.get(name);
+      const from = this.companionGrids.get(name);
+      if (!sprite || !from) return;
+      const to = next;
+      next = from;
+      this.companionGrids.set(name, to);
+      if (from.gridX === to.gridX && from.gridY === to.gridY) continue;
+      const direction = face(from, to);
+      this.tweens.addCounter({
+        from: 0, to: 1, duration: durationMs,
+        onUpdate: (tween) => {
+          const t = tween.getValue() ?? 0;
+          sprite.setPosition(
+            this.gridToPx(from.gridX + (to.gridX - from.gridX) * t),
+            this.characterFootPx(from.gridY + (to.gridY - from.gridY) * t),
+          );
+          sprite.setFrame(walkFrame(direction, t * durationMs + 80));
+          this.updateCharacterDepth(sprite);
+        },
+        onComplete: () => sprite.setFrame(walkFrame(direction)),
+      });
+    }
+  }
+
+  public placePlayerAt(gridX: number, gridY: number, facing: Direction): void {
+    this.playerGridX = gridX;
+    this.playerGridY = gridY;
+    this.facingDirection = facing;
+    this.movePlayerSpriteTo(gridX, gridY);
+    this.faceStanding(null, facing);
+  }
+
   public hideCompanionSprite(name: string): void {
+    this.companionGrids.delete(name);
     const sprite = this.companionSprites.get(name);
     if (!sprite) {
       return;
@@ -1381,7 +1449,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // 2. メニューが開いている間。プレイヤーが記憶の確認等でメニューに集中している間も
     //    影が近づき続けるのは不公平なため、メニューを開いている間は時間が完全に止まる扱いにする。
     const isNarratedDialoguePlaying = this.activeDialogue !== null && this.activeDialogueNpc === null;
-    if (!isNarratedDialoguePlaying && !this.isCutsceneLocked && !this.terminal.menuOpen) {
+    if (!isNarratedDialoguePlaying && (!this.isCutsceneLocked || this.enemiesMoveDuringCutscene) && !this.terminal.menuOpen) {
       this.updateEnemies(delta);
     }
     // 敵が1体もいなくなったフレームで、帳（NPC非表示・画面暗転）を解除する。
@@ -1706,6 +1774,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     const isDashing = isDashKeyHeld;
     this.updatePlayerWalkAnimation(direction);
     this.player.anims.timeScale = isDashing ? MOVE_DURATION_MS / DASH_MOVE_DURATION_MS : 1;
+    this.moveFollowersAfterPlayer({ gridX: this.playerGridX, gridY: this.playerGridY }, isDashing ? DASH_MOVE_DURATION_MS : MOVE_DURATION_MS);
     this.playerGridX = targetGridX;
     this.playerGridY = targetGridY;
 

@@ -1,5 +1,6 @@
 import { NorthCorridorScene } from "../scenes/NorthCorridorScene";
 import { setGamePhase } from "../phase/gamePhase";
+import { getArrival } from "../scenes/mapLinks";
 import {
   CORRIDOR_FIRST_ENCOUNTER_LINES_AFTER_CAMERA_WIDEN,
   CORRIDOR_FIRST_ENCOUNTER_LINES_BEFORE_CAMERA_WIDEN,
@@ -14,9 +15,9 @@ const CAMERA_ZOOM_TWEEN_DURATION_MS = 400;
 // chapter1.mdシーン4「黒い影との初遭遇」。ヒカリに頼まれてユウジを呼びに北廊下へ入った直後、
 // 自動でイベント会話を再生する。「……え？」で一旦止め、カメラを広角にしてから黒い影を
 // 中央の交差点に1体出現させ、残りのセリフ（怯えて逃げ出す）を再生する。
-// 以降は通常の操作（BaseGameplayScene.tryMove/updateEnemies）で、敵が遅い速度で
-// プレイヤーを追ってくる。開発室（chapter1YujiReport.tsが担当）へ逃げ込めば、
-// シーン切り替えで敵は自然に消え、カメラのズームも次のシーンのcreate()で通常値に戻る。
+// その後はプレイヤーに操作させず、ミライが開発室の扉まで走って逃げ込む（他の部屋へ行くと、
+// 最初にユウジへ報告する流れが崩れるため）。影は止まらずに追ってくる。
+// シーン切り替えで敵は消え、カメラのズームも次のシーンのcreate()で通常値に戻る。
 // 二重発火防止として、終了時にchapter1_corridor_encounter_doneへ進める
 // （NorthCorridorScene.onRoomReadyはchapter1_timelab_doneのときだけこの関数を呼ぶ想定）。
 export function runChapter1CorridorFirstEncounter(
@@ -30,6 +31,10 @@ export function runChapter1CorridorFirstEncounter(
     scene.startEventDialogue(CORRIDOR_FIRST_ENCOUNTER_LINES_AFTER_CAMERA_WIDEN, () => {
       setGamePhase(scene, "chapter1_corridor_encounter_done");
       scene.updateGamePhaseText();
+      const { spawnGridX, spawnGridY } = getArrival("north", "devRoom");
+      scene.walkEvent([{ goal: { gridX: spawnGridX, gridY: spawnGridY }, facing: "left" }],
+        () => scene.scene.start("DevRoomScene", getArrival("devRoom", "north")),
+        { isRunning: true, enemiesKeepMoving: true });
     });
   });
 }

@@ -1,64 +1,70 @@
 import { DevRoomScene } from "../scenes/DevRoomScene";
 import { NorthCorridorScene } from "../scenes/NorthCorridorScene";
 import { getArrival } from "../scenes/mapLinks";
+import { DEV_ROOM, NORTH_CORRIDOR } from "../scenes/roomLayouts";
 import { setGamePhase } from "../phase/gamePhase";
 import {
-  YUJI_REPORT_LINES_BACK_IN_DEV_ROOM,
+  YUJI_REPORT_LINES_AFTER_CHECK,
   YUJI_REPORT_LINES_IN_CORRIDOR,
   YUJI_REPORT_LINES_IN_DEV_ROOM,
 } from "./chapter1InvestigationDialogues";
-
-// chapter1.mdシーン5「ユウジへの報告」。北廊下で黒い影に追われ、開発室へ逃げ込んだ直後に
-// 自動で再生する（部屋移動でシーンが作り直されるため、追ってきていた影は既に消えている）。
-// 「確認しましょう」まで再生したら、白フラッシュを挟んでユウジと一緒に北廊下へ移動し、
-// chapter1_yuji_checking_corridorへ進める（continueChapter1YujiReportInCorridor参照）。
+// ユウジの横（開発室の部屋内の0始まりの座標）。影から逃げ込んだミライが、ここまで駆け寄る。
+const BESIDE_YUJI: [number, number] = [7, 5];
+// 北廊下で確認するときの立ち位置（部屋内の0始まりの座標）。ユウジが先に出て、ミライはその斜め後ろに付く。
+const YUJI_CHECKING_SPOT: [number, number] = [3, 9];
+const MIRAI_CHECKING_SPOT: [number, number] = [2, 8];
+// chapter1.mdシーン5「ユウジへの報告」。北廊下で黒い影に追われ、開発室へ逃げ込んだ直後に、
+// ミライがユウジのところまで駆け寄ってから会話を始める。「確認しましょう」まで話したら、
+// 2人で扉まで歩いて北廊下へ出る（continueChapter1YujiReportInCorridor参照）。
 export function runChapter1YujiReport(scene: DevRoomScene): void {
-  scene.startEventDialogue(YUJI_REPORT_LINES_IN_DEV_ROOM, () => {
-    scene.playWhiteFlash(() => {
-      setGamePhase(scene, "chapter1_yuji_checking_corridor");
-      const arrival = getArrival("north", "devRoom");
-      // 北廊下の真ん中からではなく、ユウジと一緒に扉を出てすぐの場所から確認を始める見た目にする。
-      scene.scene.start("NorthCorridorScene", {
-        startWithWhiteFlash: true,
-        ...arrival,
-        spawnGridX: arrival.spawnGridX + 1,
-      });
-    });
+  const besideYuji = { gridX: DEV_ROOM.x + BESIDE_YUJI[0], gridY: DEV_ROOM.y + BESIDE_YUJI[1] };
+  scene.walkEvent([{ goal: besideYuji, facing: "left" }], () => {
+    scene.placePlayerAt(besideYuji.gridX, besideYuji.gridY, "left");
+    scene.startEventDialogue(YUJI_REPORT_LINES_IN_DEV_ROOM, () => walkOutWithYuji(scene));
+  }, { isRunning: true });
+}
+function walkOutWithYuji(scene: DevRoomScene): void {
+  const yuji = scene.findNpcByName("ユウジ");
+  const { spawnGridX, spawnGridY } = getArrival("devRoom", "north");
+  const nearDoor = { gridX: spawnGridX, gridY: spawnGridY };
+  const behind = { gridX: spawnGridX - 1, gridY: spawnGridY };
+  scene.walkEvent([
+    { goal: nearDoor, facing: "right" },
+    ...(yuji ? [{ npc: yuji, goal: behind, facing: "right" as const }] : []),
+  ], () => {
+    setGamePhase(scene, "chapter1_yuji_checking_corridor");
+    scene.scene.start("NorthCorridorScene", getArrival("north", "devRoom"));
   });
 }
-
-// chapter1_yuji_checking_corridorの間に北廊下へ着いた直後に呼ぶ（NorthCorridorScene.onRoomReady参照）。
-// プレイヤーのすぐ隣（開発室の扉側）にユウジの同行スプライトを表示してから、
-// 「……何もいません」から続く短い確認の会話を再生する。終わったら再び白フラッシュを挟んで
-// 開発室へ戻る。開発室側でcontinueChapter1YujiReportBackInDevRoom()が続きを引き継ぐ。
+// 北廊下へ出た直後に呼ぶ（NorthCorridorScene.onRoomReady参照）。ユウジが扉から出て先に様子を見る。
+// 影がいないことを確かめたら、その場でヒカリに呼ばれていたことを思い出し、ユウジを連れて時間研究室へ向かう。
 export function continueChapter1YujiReportInCorridor(scene: NorthCorridorScene): void {
-  const { spawnGridX, spawnGridY } = getArrival("north", "devRoom");
-  scene.showCompanionSprite("ユウジ", "yuji", spawnGridX, spawnGridY);
-  scene.fadeOutWhiteFlash(() => {
+  const { spawnGridX: doorX, spawnGridY: doorY } = getArrival("north", "devRoom");
+  scene.showCompanionSprite("ユウジ", "walk-yuji", doorX - 1, doorY);
+  const yuji = scene.enterWithCompanion("ユウジ", "yuji");
+  const toGrid = ([x, y]: [number, number]) => ({ gridX: NORTH_CORRIDOR.x + x, gridY: NORTH_CORRIDOR.y + y });
+  const miraiSpot = toGrid(MIRAI_CHECKING_SPOT);
+  scene.walkEvent([
+    { goal: miraiSpot, facing: "right" },
+    { npc: yuji, goal: toGrid(YUJI_CHECKING_SPOT), facing: "right" },
+  ], () => {
+    scene.placePlayerAt(miraiSpot.gridX, miraiSpot.gridY, "right");
     scene.startEventDialogue(YUJI_REPORT_LINES_IN_CORRIDOR, () => {
-      scene.playWhiteFlash(() => {
-        // 開発室に戻ると、まだ残りの報告会話が続く間だけユウジが画面にいる体になる。
-        // DevRoomScene.create()のbuildRoom()より前にフェーズを進めておくことで、
-        // 開発室に着いた瞬間からユウジがNPCとして表示される（phase/characterPresence.ts参照。
-        // chapter1_yuji_checking_corridorのまま同行扱いにすると、開発室でユウジの姿が消えて
-        // 見える不具合になるため、専用のフェーズとして分けている）。
-        setGamePhase(scene, "chapter1_yuji_checking_corridor_done");
-        scene.scene.start("DevRoomScene", { startWithWhiteFlash: true });
-      });
+      scene.faceStanding(yuji, "left");
+      scene.faceStanding(null, "right");
+      scene.startEventDialogue(YUJI_REPORT_LINES_AFTER_CHECK, () => finishYujiReport(scene));
     });
   });
 }
-
-// 北廊下から開発室へ戻った直後（chapter1_yuji_checking_corridor_doneの間）に呼ぶ
-// （DevRoomScene.onRoomReady参照）。残りの会話（ヒカリに呼ばれていたことを思い出す）を
-// 再生し、終了後にchapter1_yuji_report_doneへ進める（二重発火防止）。
+function finishYujiReport(scene: NorthCorridorScene | DevRoomScene): void {
+  setGamePhase(scene, "chapter1_yuji_report_done");
+  scene.updateGamePhaseText();
+  // 初めて影に遭遇し、ユウジへの報告を終えた直後に「影」カテゴリの最初の記憶を解放する。
+  scene.unlockShadowMemoryIfNeeded("shadow-1");
+}
+// 旧バージョンのセーブ（開発室に戻ってから続きを話していた頃）を読み込んだときのためだけに残している。
 export function continueChapter1YujiReportBackInDevRoom(scene: DevRoomScene): void {
   scene.fadeOutWhiteFlash(() => {
-    scene.startEventDialogue(YUJI_REPORT_LINES_BACK_IN_DEV_ROOM, () => {
-      setGamePhase(scene, "chapter1_yuji_report_done");
-      scene.updateGamePhaseText();
-      // 初めて影に遭遇し、ユウジへの報告を終えた直後に「影」カテゴリの最初の記憶を解放する。
-      scene.unlockShadowMemoryIfNeeded("shadow-1");
-    });
+    scene.startEventDialogue(YUJI_REPORT_LINES_AFTER_CHECK, () => finishYujiReport(scene));
   });
 }

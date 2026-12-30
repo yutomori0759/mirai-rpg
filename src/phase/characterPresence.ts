@@ -312,3 +312,11 @@ export function getRoomPresenceIfPresent(
 export function isCharacterAccompanyingMirai(phase: GamePhase, character: StaffCharacter): boolean {
   return getCharacterPresence(phase, character).type === "accompanyingMirai";
 }
+// ミライの後ろを歩いて付いてくる同行者。プレイヤーが操作している間も、1マス後ろを追いかける。
+export type Follower = { name: string; textureKey: string };
+const FOLLOWERS_BY_PHASE: Partial<Record<GamePhase, Follower[]>> = {
+  chapter1_yuji_report_done: [{ name: "ユウジ", textureKey: "yuji" }],
+};
+export function getMiraiFollowers(phase: GamePhase): Follower[] {
+  return FOLLOWERS_BY_PHASE[phase] ?? [];
+}

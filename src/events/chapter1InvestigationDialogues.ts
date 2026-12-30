@@ -23,7 +23,7 @@ export const CORRIDOR_FIRST_ENCOUNTER_LINES_AFTER_CAMERA_WIDEN: DialogueLine[] =
 // その場で見せる（chapter1YujiReport.ts参照）。3つに分割している：
 // 1. 開発室での報告（YUJI_REPORT_LINES_IN_DEV_ROOM）
 // 2. 北廊下に移動した直後の確認（YUJI_REPORT_LINES_IN_CORRIDOR）
-// 3. 開発室に戻ってからの続き（YUJI_REPORT_LINES_BACK_IN_DEV_ROOM）
+// 3. 確認の後の続き（YUJI_REPORT_LINES_AFTER_CHECK）
 export const YUJI_REPORT_LINES_IN_DEV_ROOM: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "ユウジさん！！" },
   { speakerName: "ユウジ", portraitKey: "yuji", text: "どうしました？" },
@@ -44,7 +44,7 @@ export const YUJI_REPORT_LINES_IN_CORRIDOR: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "……ありがと" },
 ];
 
-export const YUJI_REPORT_LINES_BACK_IN_DEV_ROOM: DialogueLine[] = [
+export const YUJI_REPORT_LINES_AFTER_CHECK: DialogueLine[] = [
   { speakerName: "ユウジ", portraitKey: "yuji", text: "それで、私に何か用事があったのでは？" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "あっ！ ヒカリが呼んでるの！ 歪曲波が出たんだって！" },
   { speakerName: "ユウジ", portraitKey: "yuji", text: "…………それは重要な情報です。すぐに行きましょう" },
