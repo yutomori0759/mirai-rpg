@@ -8,6 +8,9 @@ import { runChapter2EmergencyMeeting } from "../events/chapter2EmergencyMeeting"
 import { continueChapter2Daytime } from "../events/chapter2Daytime";
 import { runChapter2EveningMeeting } from "../events/chapter2EveningMeeting";
 import { GAUGE_NOTICE_PENDING_KEY, runChapter2MorningReport } from "../events/chapter2MorningReport";
+import { runChapter3LoopMeeting } from "../events/chapter3Loop";
+import { CHAPTER3_TUTORIAL_LINES } from "../events/chapter3Dialogues";
+import { getSharedRequiredCount } from "../systems/chapter3Progress";
 import { getRoomLayout, preloadRoomAssets, RoomLayout } from "./roomAssets";
 
 const OUTSIDE_ROOM_COLOR = "#100f1e";
@@ -71,7 +74,7 @@ export class SharedSpaceScene extends BaseGameplayScene {
     // 5人はそれぞれの研究場所へ散る）。
     const phase = getGamePhase(this);
     for (const { key, label, pos: [x, y] } of layout.cast) {
-      const location = getRoomPresenceIfPresent(phase, key, this.scene.key);
+      const location = getRoomPresenceIfPresent(phase, key, this.scene.key, getSharedRequiredCount(this));
       if (location) {
         this.addNpc(gx + x, gy + y, key, label, location.lineSets, location.unlocksMemory);
       }
@@ -107,10 +110,15 @@ export class SharedSpaceScene extends BaseGameplayScene {
       runChapter2MorningReport(this, this.deskGridX, this.deskGridY);
       return;
     }
+    if (phase === "chapter3_loop_return") {
+      runChapter3LoopMeeting(this, this.deskGridX, this.deskGridY);
+      return;
+    }
     this.fadeOutWhiteFlash(() => {
       if (this.registry.get(GAUGE_NOTICE_PENDING_KEY)) {
         this.registry.remove(GAUGE_NOTICE_PENDING_KEY);
         this.showSystemNotice("歪曲波の表示が始まりました");
+        this.startEventDialogue(CHAPTER3_TUTORIAL_LINES);
       }
     });
   }

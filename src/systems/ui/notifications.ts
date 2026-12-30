@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { getGamePhase, getObjectiveForPhase } from "../../phase/gamePhase";
+import { getCurrentObjective } from "../objective";
 
 export const noticeTypes = {
   memory: ["book", "記憶を解放"],
@@ -46,7 +46,7 @@ export function notifications(scene: Phaser.Scene, reset = false) {
   let queue = queues.get(registry);
   if (!queue || reset) {
     queue = new Notifications();
-    queue.updateObjective(getObjectiveForPhase(getGamePhase(scene)));
+    queue.updateObjective(getCurrentObjective(scene));
     queues.set(registry, queue);
   }
   return queue;

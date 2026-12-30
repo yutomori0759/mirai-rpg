@@ -31,6 +31,8 @@ import {
   setGamePhase,
 } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
+import { recordChaseStart, startNextChapter3Loop } from "../systems/chapter3Progress";
+import { checkChapter3AfterCapture, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
 import {
   calculateEnemySpawnPosition,
   getTargetEnemyCount,
@@ -75,6 +77,8 @@ const ENEMY_MOVE_SPEED_PX_PER_SEC = 40;
 // かなり軽くする想定（ロードのたびに詰んでいくバランスを避けるため）。
 // TODO: バランス調整が済んだら適切な値に変更する。
 const LOAD_DISTORTION_WAVE_INCREMENT = 5;
+// チャプター3で巻き戻したとき、初めて3月3日の朝に戻ったかどうか（起床の独り言を変えるため）。
+export const CHAPTER3_FIRST_RETURN_KEY = "chapter3:isFirstReturn";
 
 // 調べられる物：マス座標と、調べたときに表示するセリフを持つ（調べる物は単発のメッセージのみ）
 // messagesは「1回目に調べたときのセリフ、2回目に調べたときのセリフ、……」の配列。
@@ -751,6 +755,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       const phaseBeforeRewind = getGamePhase(this);
       if (phaseBeforeRewind === "chapter1_cornered") {
         setGamePhase(this, "chapter2_morning");
+      } else if (phaseBeforeRewind === "chapter3_morning") {
+        setGamePhase(this, "chapter3_loop_return");
+        this.registry.set(CHAPTER3_FIRST_RETURN_KEY, startNextChapter3Loop(this).isFirstReturn);
       } else if (phaseBeforeRewind !== "opening") {
         setGamePhase(this, "chapter1_morning");
       }
@@ -1462,6 +1469,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     saveSnapshot(this, this.playerGridX, this.playerGridY);
     this.terminal.notify("save", "現在の状態を記録しました");
     this.onSaveCompleted();
+    checkChapter3AfterCapture(this);
   }
 
   // セーブが完了するたびに呼ばれるフック。各部屋（BaseGameplaySceneのサブクラス）で
@@ -1647,6 +1655,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         this.spawnEnemy();
       }
       if (isFirstEnemyThisChase) {
+        recordChaseStart(this);
         this.enterChasingMode();
       }
     }
@@ -1671,6 +1680,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         if (shouldExamine && !hasEnteredDoor && !this.activeDialogue && !this.isGameOver) {
           this.stopPlayerWalkAnimation();
           this.examine();
+        }
+        if (!hasEnteredDoor && !this.activeDialogue && !this.isGameOver) {
+          checkChapter3AfterMove(this, this.isBeingChased);
         }
       },
     });
@@ -1754,6 +1766,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       (n) => n.gridX === targetGridX && n.gridY === targetGridY,
     );
     if (npc) {
+      const talkEvent = getChapter3TalkEvent(this, npc.name);
+      if (talkEvent) {
+        this.startEventDialogue(talkEvent.lines, talkEvent.onEnd);
+        return;
+      }
       // NPCの訪問回数はregistry（部屋を出入りしても消えない）で管理する。
       // 配列の末尾まで来たら、以降はずっと最後の会話セットを繰り返す
       const visitCount = getNpcVisitCount(this, npc.npcKey);

@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { NAOKI_CHASE_WAVE_THRESHOLD, SAE_TALK_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
 
 // 記憶を分類する4つのカテゴリ。メニューの「記憶を確認」で、まずこの単位を選ぶ。
 // 本数・配分は仮（docs/world.md・docs/story.md・docs/characters.md・docs/enemies.mdの確定設定に
@@ -37,6 +38,10 @@ export type MemoryEntry = {
   title: string;
   content: string;
   initiallyUnlocked?: boolean;
+  // このチャプターを進めるために必要な記憶。メニューで鍵マークを付ける。
+  requiredForChapter?: 3;
+  // 未解放のときにメニューで見せる解放の手がかり。
+  unlockHint?: string;
 };
 
 // 研究所メンバーカテゴリの記憶一覧（人物ごと）。段階は軽→重の想定（順序は今後レビューで調整）。
@@ -101,6 +106,13 @@ export const STAFF_MEMORIES: Record<StaffMember, MemoryEntry[]> = {
     { id: "sae-5", title: "タダユキの独創性を見守る", content: "（仮）サエの人物像。" },
     { id: "sae-6", title: "技術の応用・統合", content: "（仮）専門性の紹介。" },
     { id: "sae-7", title: "保留", content: "（仮）タダユキ7と役割が重複気味。要検討。" },
+    {
+      id: "sae-8",
+      title: "歪曲波とミライの行動",
+      content: "（仮）ミライが動いたり何かしたりすると歪曲波が増えることが多い。ただし、会議のように移動を伴わない場面では増えにくい（サエの見立て）。",
+      requiredForChapter: 3,
+      unlockHint: `歪曲波が${SAE_TALK_WAVE_THRESHOLD}以上のときに、サエに話しかけてみよう`,
+    },
   ],
   yuji: [
     {
@@ -136,6 +148,13 @@ export const STAFF_MEMORIES: Record<StaffMember, MemoryEntry[]> = {
     { id: "naoki-4", title: "ユウジへの尊敬", content: "（仮）いじりながらも尊敬している話。" },
     { id: "naoki-5", title: "空間制御の研究", content: "（仮）専門分野の紹介。博士の死後、タダユキたちに招かれて加入した経緯。" },
     { id: "naoki-6", title: "ミライへの違和感", content: "（仮）パーツに空間制御機能らしきものがあるという気づき。" },
+    {
+      id: "naoki-7",
+      title: "影と歪曲波",
+      content: "（仮）歪曲波が多いときほど、影がたくさん出てくる（ナオキの見立て）。",
+      requiredForChapter: 3,
+      unlockHint: `歪曲波が${NAOKI_CHASE_WAVE_THRESHOLD}を超えた状態で影に追われて逃げ切ったら、ナオキに話しかけてみよう`,
+    },
   ],
   hikari: [
     {
@@ -174,6 +193,13 @@ export const STAFF_MEMORIES: Record<StaffMember, MemoryEntry[]> = {
     { id: "mirai-4", title: "博士に改名してもらったこと", content: "（仮）引っ越し（2444年3月1日）のタイミングで博士から「ミライ」と名付けられたこと。それ以前の記憶は自分の自己認識にない。" },
     { id: "mirai-5", title: "保留", content: "（仮）研究8・ナオキ5との重複を避けつつ要検討。" },
     { id: "mirai-6", title: "二号機は自分だった", content: "（仮）物語最大のどんでん返し。終盤解放。" },
+    {
+      id: "mirai-7",
+      title: "タイムマシンの起動条件",
+      content: `（仮）歪曲波が${TIME_MACHINE_WAVE_THRESHOLD}溜まるとタイムマシンを起動でき、3月3日の朝に戻れる。`,
+      requiredForChapter: 3,
+      unlockHint: `歪曲波が${TIME_MACHINE_WAVE_THRESHOLD}に達したら、メニューからタイムマシンを起動して朝に戻ってみよう`,
+    },
   ],
 };
 
@@ -198,22 +224,19 @@ export const RESEARCH_MEMORIES: MemoryEntry[] = [
   // 歪曲波について軽→重の4段階（chapter1.mdシーン3「日課の状態キャプチャ」で歪曲波-1を解放する）。
   { id: "research-4", title: "歪曲波とは（基本）", content: "（仮）ミライの中に蓄積されるエネルギー。時間制御・空間制御を行うための動力になる。" },
   { id: "research-5", title: "歪曲波の基礎理論", content: "（仮）観測によって生じるという理論。一方向の観測でも微弱に発生する。" },
-  { id: "research-6", title: "セーブ／ロードの仕組み", content: "（仮）歪曲波を増やす仕組みそのもの。研究員は検知できない。" },
+  { id: "research-6", title: "状態キャプチャの仕組み", content: "（仮）歪曲波を増やす仕組みそのもの。研究員は検知できない。" },
   { id: "research-7", title: "歪曲波増幅の観測", content: "（仮）初号機開発時、無生物より知的存在が近いほうが歪曲波が増幅するという観測結果。" },
   { id: "research-8", title: "二号機に人格を搭載した理由", content: "（仮）歪曲波増幅の観測結果を踏まえ、二号機（2443年5月5日完成）に当初から人格を搭載した判断。" },
   { id: "research-9", title: "時間制御と空間制御の関係", content: "（仮）同系統の動力である可能性。空間制御は初号機で実証済み、時間制御は未実証のまま。" },
-  { id: "research-10", title: "タイムリープの定義", content: "（仮）記憶と経験のみが遡るという結論（チャプター2の緊急会議で確定）。" },
+  { id: "research-10", title: "タイムリープの定義", content: "（仮）チャプター2の緊急会議でタダユキが立てた推論。①戻るのは身体ではなく、記憶と経験だけ（ミライが2人に増えていないため）。②過去に戻れば、前と違う行動が取れる（戻る前の今日には、緊急会議はなかったため）。③研究員は前の記憶を持っていない。覚えているのはミライだけで、周りの人ごと戻せるかは分からない。" },
   { id: "research-11", title: "二号機の正体", content: "（仮）ミライに空間制御機能が眠っている可能性。" },
   { id: "research-12", title: "観測者の意思", content: "（仮）能動的に干渉できる知的存在だという結論。" },
   { id: "research-13", title: "操作インターフェース", content: "（仮）ユウジが開発する、初号機への接続を実装する技術（TRUE HAPPY実現手段）。" },
-  // チャプター2の緊急会議（docs/scenario/chapter2.md）で解放される記憶（軽→重ではなく、会議の進行順）。
-  { id: "research-14", title: "緊急会議の始まり", content: "（仮）前の周回で起きたこと（黒い影、ヒカリとユウジが目の前から消えたこと、自ら時間を戻したこと）をミライが話し、研究員たちが信じて緊急会議が始まった。" },
-  { id: "research-15", title: "歪曲波の異常な蓄積", content: "（仮）ヒカリの計測で、ミライの歪曲波が初号機稼働以来一度も観測されなかった量まで急増していたことが判明。ミライの証言を裏付ける最初の物的証拠。" },
-  { id: "research-16", title: "目的の一本化", content: "（仮）博士の研究の後追い、ミライ以外での地球救済研究を一旦すべて保留し、研究所全体の目的をミライの状況理解と安全確保に一本化した。" },
-  { id: "research-17", title: "影の正体についての仮説", content: "（仮）歪曲波が原因の可能性（ただし初号機稼働時には同様の現象が起きなかった）、他国によるタイムマシン開発妨害の可能性、ナオキの空間制御実験の副作用の可能性。いずれも確証はなく仮説のまま残る。" },
-  { id: "research-18", title: "巻き戻し先の調整という研究目標", content: "（仮）ミライが自分の意思で時間を戻せることが分かり、戻る先を隕石災害前の日（初号機が動いた日）に調整できるよう研究を進める方針が決まった。" },
-  { id: "research-19", title: "ループ知識共有会議", content: "（仮）目的の一本化、影の正体の仮説、タイムリープの定義（存在でなく記憶のみ遡る／過去改変は可能／周囲の人間を一緒に戻せるかは未確定）の3点をまとめた記憶。以後のループでは、この会議を開くたびに、その時点で解放済みの記憶を研究員たちへまとめて共有できる。" },
-  { id: "research-20", title: "歪曲波の増え方（観測メモ）", content: "（仮）チャプター2の1日の計測。朝の会議で初めて測った時点ですでに大量に溜まっていたが、その後は会議中も日中もほとんど増えなかった。増え方には何らかの条件がある可能性。" },
+  // チャプター2の緊急会議（docs/scenario/chapter2.md）で解放される記憶。会議の内容のうち、後の周回で使う仕組みだけを記憶にする。
+  { id: "research-19", title: "ループ知識共有会議", content: "（仮）緊急会議でまとめたこと。研究をミライの安全確保に絞ったこと、影はミライ以外には見えないらしいこと、タイムリープの定義。戻る先は今朝とは限らないが、どの時点に戻っても研究員たちはミライの味方でいる。以後のループでは、朝の会議を開くたびに、その時点で解放済みの記憶を研究員たちへまとめて共有できる。" },
+  // チャプター3（docs/scenario/chapter3.md）の任意の記憶。必須の記憶は研究所メンバー（sae-8・naoki-7・mirai-7）。
+  { id: "research-24", title: "状態キャプチャと歪曲波", content: "（仮）状態キャプチャの直後に、歪曲波が目に見えて増える（ヒカリの見立て）。" },
+  { id: "research-25", title: "状態キャプチャの危険性", content: "（仮）状態キャプチャを繰り返すと、みんなの様子がおかしくなり、話も通じなくなる。あまり多用しない方がいい（ヒカリの懸念）。" },
 ];
 
 // この世界についてカテゴリ：プレイヤー向けの世界設定（軽→重の想定）。
@@ -267,6 +290,10 @@ function findMemoryEntryDefinition(category: MemoryCategory, entryId: string): M
     return null;
   }
   return getMemoriesInCategory(category).find((entry) => entry.id === entryId) ?? null;
+}
+
+export function findStaffMemoryEntry(entryId: string): MemoryEntry | null {
+  return findMemoryEntryDefinition("staff", entryId);
 }
 
 // staffカテゴリのentryIdから、それがどの人物の記憶かを逆引きする。見つからない場合はnull。

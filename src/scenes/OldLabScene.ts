@@ -5,6 +5,7 @@ import {
 } from "./roomLayouts";
 import { getGamePhase } from "../phase/gamePhase";
 import { continueChapter2Daytime } from "../events/chapter2Daytime";
+import { getSharedRequiredCount } from "../systems/chapter3Progress";
 import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPresence";
 
 const OUTSIDE_ROOM_COLOR = "#100f1e";
@@ -47,7 +48,7 @@ export class OldLabScene extends BaseGameplayScene {
     // NPC：タダユキ・サエ。居場所と会話データはphase/characterPresence.tsで管理している。
     const phase = getGamePhase(this);
     for (const { key, label, pos: [x, y] } of layout.cast ?? []) {
-      const location = getRoomPresenceIfPresent(phase, key as StaffCharacter, this.scene.key);
+      const location = getRoomPresenceIfPresent(phase, key as StaffCharacter, this.scene.key, getSharedRequiredCount(this));
       if (location) {
         this.addNpc(gx + x, gy + y, key, label, location.lineSets);
       }

@@ -2,11 +2,13 @@ import type Phaser from "phaser";
 import { readArchive } from "./archive";
 import { type DialogueLine } from "../dialogue";
 import { getDistortionWave, CRITICAL_THRESHOLD } from "../distortionWave";
-import { getCalendarDateLabel, getDefaultLoopNo, getGamePhase, isDistortionWaveCounterVisible, isTimeTravelMenuItemVisible, getMovementLockedGuideText, getObjectiveForPhase, isMovementLocked } from "../../phase/gamePhase";
+import { getCalendarDateLabel, getDefaultLoopNo, getGamePhase, isDistortionWaveCounterVisible, isTimeTravelMenuItemVisible, getMovementLockedGuideText, isMovementLocked } from "../../phase/gamePhase";
 import { breakdownStage, createBreakdown } from "./breakdown";
 import { notifications, noticeTypes, durationMs, type NoticeKind } from "./notifications";
 import { hasSaveSnapshot, savesThisLoop } from "../saveData";
 import { createArtwork } from "./artwork";
+import { getCurrentObjective } from "../objective";
+import { markSaeMemoryChecked } from "../chapter3Progress";
 type Button = {
   x: number;
   y: number;
@@ -68,7 +70,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     db = readArchive(scene);
     fresh = db.fresh;
     late = db.shadowVisible;
-    canTravel = isTimeTravelMenuItemVisible(getGamePhase(scene));
+    canTravel = isTimeTravelMenuItemVisible(getGamePhase(scene), getDistortionWave(scene));
     mode = 'main';
     pos = 0;
     inside = false;
@@ -275,7 +277,12 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   function enterMember(i: number, j?: number) {
     pos = positions[0] = i;
     inside = true;
-    slot = j ?? Math.max(0, db.staff[i].entries.findIndex(e => e && fresh.has(e.id)));
+    const member = db.staff[i];
+    const firstFresh = member.entries.findIndex(e => e && fresh.has(e.id));
+    const firstClue = member.entries.findIndex((e, k) => !e && member.guides[k].required);
+    slot = j ?? Math.max(0, firstFresh >= 0 ? firstFresh : firstClue);
+    if (member.id === 'sae' && member.guides.some(guide => guide.required))
+      markSaeMemoryChecked(scene);
     render();
   }
 
@@ -291,7 +298,8 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   function counter(n: number, max: number) { return String(n).padStart(2, '0') + ' / ' + String(max).padStart(2, '0'); }
 
   function archive() {
-    let list = records(), o = list[pos], staff = cat === 0, dim = '#93b3c9', hair = '#30556b', overview = staff && !inside, a = staff ? db.staff[pos].entries : db.categories[cat].entries, idx = inside ? slot : pos, e = a[overview ? 0 : idx], unreadNow = e && fresh.has(e.id), got = a.filter(Boolean).length, slots = a.length, hint = inside && pos === 5 && slot === 2 && !!a[1];
+    let list = records(), o = list[pos], staff = cat === 0, dim = '#93b3c9', hair = '#30556b', overview = staff && !inside, a = staff ? db.staff[pos].entries : db.categories[cat].entries, guides = staff ? db.staff[pos].guides : db.categories[cat].guides, idx = inside ? slot : pos, e = a[overview ? 0 : idx], unreadNow = e && fresh.has(e.id), got = a.filter(Boolean).length, slots = a.length, hint = inside && pos === 5 && slot === 2 && !!a[1];
+    const guide = overview ? undefined : guides[idx];
     rect(0, 0, 800, 600, '#0613266b');
     icon('memory', 40, 40, 31, ice);
     text('記憶を確認', 69, 39, 25, white, 700);
@@ -346,6 +354,8 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
         else
           icon('lab', 49, yy + 22, 20, sel ? navy : ice);
         text(r.label, 77, yy + 22, settings[0] ? 19 : 17, fc, sel ? 700 : 550);
+        if (db.staff[i].guides.some((guideItem, k) => guideItem.required && !db.staff[i].entries[k]))
+          sprite('key', 172, yy + 22, 15, sel ? '#8a4b0f' : amber);
         if (hasNew(r))
           badge(194, yy + 22);
         icon('right', 252, yy + 22, 15, sel ? navy : dim);
@@ -354,6 +364,8 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
         let r = a[i];
         let c = sel ? navy : r ? ice : '#8ca6b9';
         label(String(i + 1).padStart(2, '0'), 37, yy + 23, 14, c);
+        if (guides[i]?.required)
+          sprite('key', 180, yy + 22, 15, sel ? '#8a4b0f' : amber);
         if (!r) {
           icon('lock', 81, yy + 21, 19, c);
           text('未解放', 103, yy + 22, 15, c);
@@ -414,10 +426,14 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       wrap(e?.body ?? "", 315, 320, 430, settings[0] ? 19 : 17, 26, white);
       text('記憶の解放状況', 315, 398, 15, dim);
       label(counter(got, slots), 747, 398, 15, ice, 'right');
+      const step = Math.min(63, 441 / slots), size = step - 9;
       a.forEach((r, j) => {
-        let xx = 315 + j * 63, c = r ? ice : dim;
-        cut(xx, 420, 54, 50, r ? '#154454' : '#10283e', r ? '#63c8c6' : hair, 6);
-        icon(r ? 'book' : 'lock', xx + 27, 445, 23, c);
+        let xx = 315 + j * step, required = guides[j]?.required, c = r ? ice : required ? amber : dim;
+        cut(xx, 420, size, 50, r ? '#154454' : '#10283e', required ? amber : r ? '#63c8c6' : hair, 6);
+        if (required && !r)
+          sprite('key', xx + size / 2, 445, 20, amber);
+        else
+          icon(r ? 'book' : 'lock', xx + size / 2, 445, 23, c);
         if (r && fresh.has(r.id))
           sprite('star', xx + 46, 428, 10, amber);
         hit(xx, 414, 61, 62, () => enterMember(pos, j));
@@ -431,6 +447,10 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       label('MEMORY   /   ' + num, 315, 294, 14, e ? ice : dim);
       if (unreadNow)
         badge(701, 294);
+      if (guide?.required) {
+        sprite('key', 520, 294, 14, amber);
+        text('チャプター進行に必要', 534, 294, 14, amber, 600);
+      }
       if (e) {
         if (e.corrupted)
           text("メモリ破損", 510, 294, 15, "#ff858e");
@@ -441,6 +461,11 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
         while (size > 12 && splitText(e.body, 435, size).length * (size + 5) > 479 - top)
           size--;
         wrap(e.body, 315, top, 435, size, size + 5, white);
+      }
+      else if (guide?.clue) {
+        icon('lock', 531, 345, 38, amber);
+        text('解放条件', 531, 385, 17, amber, 600, 'center');
+        splitText(guide.clue, 400, 16).forEach((row, i) => text(row, 531, 418 + i * 24, 16, white, 500, 'center'));
       }
       else {
         icon('lock', 531, 351, 43, hint ? amber : dim);
@@ -534,7 +559,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       text(prompt, 620 - w, 560, 16, white);
       hit(580 - w, 540, w, 40, actions.examine);
     }
-    const guide = isMovementLocked(phase) ? getMovementLockedGuideText(phase) : getObjectiveForPhase(phase);
+    const guide = isMovementLocked(phase) ? getMovementLockedGuideText(phase) : getCurrentObjective(scene);
     if (guide) {
       const lines = splitText(guide, prompt ? 310 : 540, 15);
       cut(18, 561 - 21 * lines.length, prompt ? 340 : 560, 21 * lines.length + 20, '#0b1c32ee', line);
@@ -662,7 +687,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     text(save ? 'セーブ' : 'タイムマシン起動', 246, 187, 22, white);
     rect(206, 220, 388, 1, line);
     text(save ? '現在の状態を記録しますか？' : '今日の朝へ戻りますか？', 206, 262, 20, white, 550);
-    text(save && hasSaveSnapshot(scene) ? '前回の記録を上書きします。' : save ? roomName + '　／　' + getCalendarDateLabel(getGamePhase(scene)) : '2445年3月2日　朝', 206, 305, 16, gray, 500);
+    text(save && hasSaveSnapshot(scene) ? '前回の記録を上書きします。' : save ? roomName + '　／　' + getCalendarDateLabel(getGamePhase(scene)) : (getGamePhase(scene).startsWith('chapter3') ? '2445年3月3日　朝' : '2445年3月2日　朝'), 206, 305, 16, gray, 500);
     rows().forEach(([name], i) => {
       let x = 206 + i * 201, on = i === pos;
       cut(x, 371, 187, 53, on ? ice : '#142b43', on ? ice : line);
@@ -706,7 +731,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   function draw(now: number) {
     const next = breakdownStage(savesThisLoop(scene));
     const phase = getGamePhase(scene);
-    queue.updateObjective(getObjectiveForPhase(phase));
+    queue.updateObjective(getCurrentObjective(scene));
     const notice = queue.current(now);
     const interval = notice ? 50 : next >= 2 || isDistortionWaveCounterVisible(phase) ? 110 : 500;
     if (!dirty && stage === next && lastNotice === notice?.item && (!settings[1] || now - time < interval))

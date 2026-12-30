@@ -7,7 +7,7 @@
   "timesOfDay": ["morning"],
   "spawn": [8,6],
   "cast": [
-    {"key":"hikari","label":"ヒカリ","pos":[12,5]}
+    {"key":"hikari","label":"ヒカリ","pos":[12,5]}, {"key": "sae", "label": "サエ", "pos": [10, 6]}
   ],
   "doors": [{"door":[8,12],"returnSpawn":[8,11],"facing":"up"},{"door":[8,2],"returnSpawn":[8,3],"facing":"down"}],
   "playerDisplay": {"widthPx":40,"heightPx":60,"footOffsetYPx":-12},

@@ -89,7 +89,8 @@ export function createArtwork(g: CanvasRenderingContext2D, pics: Record<string, 
     check: '000 100 080 040 021 012 00c',
     star: '010 010 038 07c 1ff 07c 038 010 010',
     cursor: '003 00f 03f 0ff 03f 00f 003',
-    gem: '038 07c 0fe 1ff 0fe 07c 038'
+    gem: '038 07c 0fe 1ff 0fe 07c 038',
+    key: '038 044 044 038 010 010 01c 010 018 010'
   };
 
   function sprite(key: string, x: number, y: number, z: number, c: string) {

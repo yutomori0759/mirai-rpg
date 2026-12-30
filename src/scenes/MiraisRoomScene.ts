@@ -1,4 +1,4 @@
-import { BaseGameplayScene } from "./BaseGameplayScene";
+import { BaseGameplayScene, CHAPTER3_FIRST_RETURN_KEY } from "./BaseGameplayScene";
 import { MIRAIS_ROOM } from "./roomLayouts";
 import { getRoomLayout, preloadRoomAssets } from "./roomAssets";
 import { DialogueLine } from "../systems/dialogue";
@@ -6,6 +6,7 @@ import { getGamePhase, isAutoplayPhase, setGamePhase } from "../phase/gamePhase"
 import { continueChapter2Daytime } from "../events/chapter2Daytime";
 import { runChapter2Bedtime } from "../events/chapter2EveningMeeting";
 import { runChapter2WakeUp } from "../events/chapter2MorningReport";
+import { runChapter3WakeUp } from "../events/chapter3Loop";
 
 const OUTSIDE_ROOM_COLOR = "#100f1e";
 
@@ -96,6 +97,10 @@ export class MiraisRoomScene extends BaseGameplayScene {
     }
     if (phase === "chapter2_next_morning") {
       runChapter2WakeUp(this);
+      return;
+    }
+    if (phase === "chapter3_loop_return") {
+      runChapter3WakeUp(this, this.registry.get(CHAPTER3_FIRST_RETURN_KEY) !== false);
       return;
     }
     if (isAutoplayPhase(phase)) {

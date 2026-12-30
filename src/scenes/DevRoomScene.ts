@@ -2,7 +2,8 @@ import { BaseGameplayScene } from "./BaseGameplayScene";
 import { DEV_ROOM } from "./roomLayouts";
 import { getRoomLayout, preloadRoomAssets } from "./roomAssets";
 import { getGamePhase } from "../phase/gamePhase";
-import { getRoomPresenceIfPresent } from "../phase/characterPresence";
+import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPresence";
+import { getSharedRequiredCount } from "../systems/chapter3Progress";
 import {
   continueChapter1YujiReportBackInDevRoom,
   runChapter1YujiReport,
@@ -42,10 +43,11 @@ export class DevRoomScene extends BaseGameplayScene {
     this.buildLayoutRoom(DEV_ROOM, "devRoom", layout, "#100f1e");
     this.addLinkedDoors("devRoom");
 
-    const yuji = getRoomPresenceIfPresent(getGamePhase(this), "yuji", this.scene.key);
-    if (yuji) {
-      for (const { key, label, pos: [x, y] } of layout.cast ?? []) {
-        this.addNpc(gx + x, gy + y, key, label, yuji.lineSets);
+    const phase = getGamePhase(this);
+    for (const { key, label, pos: [x, y] } of layout.cast ?? []) {
+      const location = getRoomPresenceIfPresent(phase, key as StaffCharacter, this.scene.key, getSharedRequiredCount(this));
+      if (location) {
+        this.addNpc(gx + x, gy + y, key, label, location.lineSets);
       }
     }
 

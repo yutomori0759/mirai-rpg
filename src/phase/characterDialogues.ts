@@ -262,3 +262,37 @@ export const CHAPTER3_MORNING_HIKARI_LINE_SETS: DialogueLine[][] = [
     { speakerName: "ヒカリ", portraitKey: "hikari", text: "無理しないでね。何かあったら、ここにいるから" },
   ],
 ];
+
+// チャプター3で、その朝の会議に共有した必須の記憶の数ごとの会話。0個のときは、研究員は前日の
+// 役割分担の続き（AFTER_DAY02_MEETING_*・CHAPTER3_MORNING_HIKARI_LINE_SETS）を話す。
+// 研究員は共有された内容しか知らないため、どの記憶かには触れず、聞いた話を確かめている様子にする。
+export const CHAPTER3_SHARED_ONE_TADAYUKI_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "タダユキ", portraitKey: "tadayuki", text: "ミライが話してくれたこと、博士の記録と照らし合わせているよ。……少しずつ、形になってきた" }],
+];
+export const CHAPTER3_SHARED_ONE_SAE_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "サエ", portraitKey: "sae", text: "ヒカリと一緒に、ミライの歪曲波の記録を見直してるの。話してくれたこと、ちゃんと確かめたいから" }],
+];
+export const CHAPTER3_SHARED_ONE_YUJI_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "ユウジ", portraitKey: "yuji", text: "共有してもらった内容は記録しました。日付指定の研究にも関係があるかもしれません" }],
+];
+export const CHAPTER3_SHARED_ONE_NAOKI_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "ナオキ", portraitKey: "naoki", text: "ミライ、何回もこの朝をやってるんだって？ ……すげえな。俺も負けてらんねえ" }],
+];
+export const CHAPTER3_SHARED_ONE_HIKARI_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "サエさんが手伝ってくれてるの。ミライの話、ちゃんと数字で裏付けたいからね" }],
+];
+export const CHAPTER3_SHARED_TWO_TADAYUKI_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "タダユキ", portraitKey: "tadayuki", text: "手がかりが二つ揃ったね。……あと一つ、何かが足りない気がする" }],
+];
+export const CHAPTER3_SHARED_TWO_SAE_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "サエ", portraitKey: "sae", text: "記録を見る限り、ミライの話とほとんど一致してる。あとは、何が引き金なのかね" }],
+];
+export const CHAPTER3_SHARED_TWO_YUJI_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "ユウジ", portraitKey: "yuji", text: "聞いた内容を、時系列に並べ直しています。抜けている部分が見えてきました" }],
+];
+export const CHAPTER3_SHARED_TWO_NAOKI_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "ナオキ", portraitKey: "naoki", text: "影が出たら、すぐ呼べよ。ここなら、どの部屋にもすぐ行けるからな" }],
+];
+export const CHAPTER3_SHARED_TWO_HIKARI_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "いろいろ分かってきたね。……でも、無理はしないでね" }],
+];

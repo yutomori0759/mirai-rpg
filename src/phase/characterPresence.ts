@@ -11,6 +11,16 @@ import {
   AFTER_MEETING_TADAYUKI_LINE_SETS,
   AFTER_MEETING_YUJI_LINE_SETS,
   CHAPTER3_MORNING_HIKARI_LINE_SETS,
+  CHAPTER3_SHARED_ONE_HIKARI_LINE_SETS,
+  CHAPTER3_SHARED_ONE_NAOKI_LINE_SETS,
+  CHAPTER3_SHARED_ONE_SAE_LINE_SETS,
+  CHAPTER3_SHARED_ONE_TADAYUKI_LINE_SETS,
+  CHAPTER3_SHARED_ONE_YUJI_LINE_SETS,
+  CHAPTER3_SHARED_TWO_HIKARI_LINE_SETS,
+  CHAPTER3_SHARED_TWO_NAOKI_LINE_SETS,
+  CHAPTER3_SHARED_TWO_SAE_LINE_SETS,
+  CHAPTER3_SHARED_TWO_TADAYUKI_LINE_SETS,
+  CHAPTER3_SHARED_TWO_YUJI_LINE_SETS,
   DAY02_MORNING_HIKARI_LINE_SETS,
   DAY02_MORNING_NAOKI_LINE_SETS,
   DAY02_MORNING_SAE_LINE_SETS,
@@ -231,9 +241,44 @@ export const CHARACTER_PRESENCE_BY_PHASE: Record<GamePhase, Record<StaffCharacte
     naoki: inRoom("SpaceLabScene", AFTER_DAY02_MEETING_NAOKI_LINE_SETS),
     hikari: inRoom("TimeLabScene", CHAPTER3_MORNING_HIKARI_LINE_SETS),
   },
+  chapter3_loop_return: {
+    tadayuki: inRoom("SharedSpaceScene", AFTER_DAY02_MEETING_TADAYUKI_LINE_SETS),
+    sae: inRoom("SharedSpaceScene", AFTER_DAY02_MEETING_SAE_LINE_SETS),
+    yuji: inRoom("SharedSpaceScene", AFTER_DAY02_MEETING_YUJI_LINE_SETS),
+    naoki: inRoom("SharedSpaceScene", AFTER_DAY02_MEETING_NAOKI_LINE_SETS),
+    hikari: inRoom("SharedSpaceScene", CHAPTER3_MORNING_HIKARI_LINE_SETS),
+  },
 };
 
-export function getCharacterPresence(phase: GamePhase, character: StaffCharacter): CharacterPresence {
+// チャプター3の自由行動では、その朝の会議で共有した必須の記憶の数（1〜2）によって配置と会話を変える。
+// 1つ：サエがヒカリの時間研究室へ移り、歪曲波の記録を一緒に見直す。
+// 2つ：さらにナオキが共有スペースへ移り、影が出たときにすぐ動けるよう待機する。
+// 3つとも共有した場合はチャプター4へ進むため、ここでは扱わない。
+const CHAPTER3_PRESENCE_BY_SHARED_COUNT: Record<1 | 2, Record<StaffCharacter, CharacterPresence>> = {
+  1: {
+    tadayuki: inRoom("OldLabScene", CHAPTER3_SHARED_ONE_TADAYUKI_LINE_SETS),
+    sae: inRoom("TimeLabScene", CHAPTER3_SHARED_ONE_SAE_LINE_SETS),
+    yuji: inRoom("DevRoomScene", CHAPTER3_SHARED_ONE_YUJI_LINE_SETS),
+    naoki: inRoom("SpaceLabScene", CHAPTER3_SHARED_ONE_NAOKI_LINE_SETS),
+    hikari: inRoom("TimeLabScene", CHAPTER3_SHARED_ONE_HIKARI_LINE_SETS),
+  },
+  2: {
+    tadayuki: inRoom("OldLabScene", CHAPTER3_SHARED_TWO_TADAYUKI_LINE_SETS),
+    sae: inRoom("TimeLabScene", CHAPTER3_SHARED_TWO_SAE_LINE_SETS),
+    yuji: inRoom("DevRoomScene", CHAPTER3_SHARED_TWO_YUJI_LINE_SETS),
+    naoki: inRoom("SharedSpaceScene", CHAPTER3_SHARED_TWO_NAOKI_LINE_SETS),
+    hikari: inRoom("TimeLabScene", CHAPTER3_SHARED_TWO_HIKARI_LINE_SETS),
+  },
+};
+
+export function getCharacterPresence(
+  phase: GamePhase,
+  character: StaffCharacter,
+  sharedRequiredCount = 0,
+): CharacterPresence {
+  if (phase === "chapter3_morning" && (sharedRequiredCount === 1 || sharedRequiredCount === 2)) {
+    return CHAPTER3_PRESENCE_BY_SHARED_COUNT[sharedRequiredCount][character];
+  }
   return CHARACTER_PRESENCE_BY_PHASE[phase][character];
 }
 
@@ -252,8 +297,9 @@ export function getRoomPresenceIfPresent(
   phase: GamePhase,
   character: StaffCharacter,
   sceneKey: string,
+  sharedRequiredCount = 0,
 ): Extract<CharacterPresence, { type: "room" }> | null {
-  const presence = getCharacterPresence(phase, character);
+  const presence = getCharacterPresence(phase, character, sharedRequiredCount);
   if (presence.type === "room" && presence.sceneKey === sceneKey) {
     return presence;
   }

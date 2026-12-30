@@ -1,31 +1,23 @@
 import Phaser from "phaser";
 import { getDistortionWave } from "./distortionWave";
+import { ENEMY_COUNT_WAVE_THRESHOLDS, ENEMY_SPAWN_CHANCE_PER_MOVE } from "./distortionWaveThresholds";
 import { getGamePhase, isEnemySpawningEnabled } from "../phase/gamePhase";
 
 // 歪曲波がこの値を超えると、移動のたびに敵が出現する可能性が生まれる（docs/enemies.md想定の仮実装）。
 // TODO: 動作確認しやすいよう仮に100にしている。バランス調整が済んだら適切な値に変更する。
-export const ENEMY_SPAWN_DISTORTION_THRESHOLD = 100;
+export const ENEMY_SPAWN_DISTORTION_THRESHOLD = ENEMY_COUNT_WAVE_THRESHOLDS[0];
 
 // 1マス移動するたびに敵が出現する確率（0〜1）。値は仮。小さいほど「たまに出る」感覚になる。
-const SPAWN_CHANCE_PER_MOVE = 0.05;
-
 /**
  * 歪曲波の蓄積量から、同時に出現させるべき敵の数（目標数）を決める。
- * 100〜599は100刻みで1体ずつ増え（100で1体、200で2体、…、500で5体）、
- * 600以上で一気に10体になる（docs/enemies.md想定の仮実装）。
+ * ENEMY_COUNT_WAVE_THRESHOLDS（distortionWaveThresholds.ts）の値を超えるごとに1体ずつ増える。
  */
 export function getTargetEnemyCount(scene: Phaser.Scene): number {
   if (!isEnemySpawningEnabled(getGamePhase(scene))) {
     return 0; // チャプター1序盤・歪曲波カウンター非表示の間は、自然出現の敵を一切出さない
   }
   const distortionWave = getDistortionWave(scene);
-  if (distortionWave < ENEMY_SPAWN_DISTORTION_THRESHOLD) {
-    return 0;
-  }
-  if (distortionWave >= 600) {
-    return 10;
-  }
-  return Math.floor(distortionWave / 100);
+  return ENEMY_COUNT_WAVE_THRESHOLDS.filter((threshold) => distortionWave >= threshold).length;
 }
 
 /**
@@ -42,7 +34,7 @@ export function shouldSpawnEnemyOnMove(scene: Phaser.Scene): boolean {
   if (getDistortionWave(scene) < ENEMY_SPAWN_DISTORTION_THRESHOLD) {
     return false;
   }
-  return Math.random() < SPAWN_CHANCE_PER_MOVE;
+  return Math.random() < ENEMY_SPAWN_CHANCE_PER_MOVE;
 }
 
 export type Point = { x: number; y: number };

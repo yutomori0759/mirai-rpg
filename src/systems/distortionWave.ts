@@ -4,7 +4,7 @@ import Phaser from "phaser";
 const REGISTRY_KEY = "distortionWave";
 
 // 歪曲波の蓄積が一定量に達するたびに敵が増える、という仮の閾値（docs/enemies.md想定の仮実装用）
-export const CRITICAL_THRESHOLD = 100;
+export { TIME_MACHINE_WAVE_THRESHOLD as CRITICAL_THRESHOLD } from "./distortionWaveThresholds";
 
 // 移動1回あたりの歪曲波の増加量（docs/mechanics.md「移動・操作で増える」の仮実装）
 export const MOVE_INCREMENT = 1;

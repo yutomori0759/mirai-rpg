@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { TIME_MACHINE_WAVE_THRESHOLD } from "../systems/distortionWaveThresholds";
 
 // ゲーム全体の進行状況（フェーズ）を表す。
 // "opening"：オープニングナレーションを見ている最中。まだ自由行動はできない。
@@ -57,6 +58,8 @@ import Phaser from "phaser";
 // "chapter2_next_morning"：chapter2.mdシーン13「朝の報告と方針確認」が進行中の状態。ここから3月3日。
 //   ヒカリが計測パーツをミライに取り付け、会議の終わりに歪曲波の表示が始まる。
 // "chapter3_morning"：chapter2.mdシーン13を見終え、3月3日の自由行動（チャプター3）が始まった状態。
+// "chapter3_loop_return"：チャプター3でタイムマシンを起動し、3月3日の朝に戻った直後。起床の独り言と
+//   ループ知識共有会議が自動で進み、終わるとchapter3_morningに戻る（chapter3Loop.ts参照）。
 export type GamePhase =
   | "opening"
   | "chapter1_morning"
@@ -77,7 +80,8 @@ export type GamePhase =
   | "chapter2_evening_meeting"
   | "chapter2_bedtime"
   | "chapter2_next_morning"
-  | "chapter3_morning";
+  | "chapter3_morning"
+  | "chapter3_loop_return";
 
 const REGISTRY_KEY = "gamePhase";
 
@@ -115,6 +119,7 @@ const OBJECTIVE_BY_PHASE: Record<GamePhase, string> = {
   chapter2_bedtime: "",
   chapter2_next_morning: "",
   chapter3_morning: "歪曲波と影に気をつけながら、研究所で過ごそう",
+  chapter3_loop_return: "",
 };
 
 export function getObjectiveForPhase(phase: GamePhase): string {
@@ -143,6 +148,7 @@ const AUTOPLAY_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "chapter2_evening_meeting",
   "chapter2_bedtime",
   "chapter2_next_morning",
+  "chapter3_loop_return",
 ]);
 export function isAutoplayPhase(phase: GamePhase): boolean {
   return AUTOPLAY_PHASES.has(phase);
@@ -152,6 +158,7 @@ export function isAutoplayPhase(phase: GamePhase): boolean {
 const PHASES_ON_MARCH_3: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "chapter2_next_morning",
   "chapter3_morning",
+  "chapter3_loop_return",
 ]);
 export function getCalendarDateLabel(phase: GamePhase): string {
   return PHASES_ON_MARCH_3.has(phase) ? "2445.03.03" : "2445.03.02";
@@ -181,8 +188,8 @@ export function getMovementLockedGuideText(phase: GamePhase): string {
 // 新しいフェーズを追加したときに、意図せず表示されてしまうのを防ぐ（デフォルトで非表示側になる）。
 const DISTORTION_WAVE_COUNTER_VISIBLE_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "chapter3_morning",
+  "chapter3_loop_return",
 ]);
-
 export function isDistortionWaveCounterVisible(phase: GamePhase): boolean {
   return DISTORTION_WAVE_COUNTER_VISIBLE_PHASES.has(phase);
 }
@@ -194,10 +201,10 @@ export function isDistortionWaveCounterVisible(phase: GamePhase): boolean {
 // 自然な確率湧きは一切起こしたくない。歪曲波カウンターの表示（isDistortionWaveCounterVisible）
 // はシーン3終盤から始まるが、自然出現はシーン9を終えてchapter1_corneredに達するまで無効にする。
 // chapter2_morning（チャプター2の緊急会議）も、chapter2.mdの想定では歪曲波が影の出現閾値には届かないため、
-// 自然出現はまだ有効にしない。
-// TODO: チャプター3（chapter3_morning）で自然出現を有効にするかは、チャプター3の実装時に決める。
+// 自然出現はまだ有効にしない。チャプター3の自由行動（chapter3_morning）から有効にする。
 const NATURAL_ENEMY_SPAWN_ENABLED_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "chapter1_cornered",
+  "chapter3_morning",
 ]);
 
 export function isEnemySpawningEnabled(phase: GamePhase): boolean {
@@ -212,10 +219,13 @@ const TIME_TRAVEL_MENU_ITEM_VISIBLE_PHASES: ReadonlySet<GamePhase> = new Set<Gam
   "chapter1_cornered",
 ]);
 
-export function isTimeTravelMenuItemVisible(phase: GamePhase): boolean {
+// チャプター3では、歪曲波がタイムマシンの起動に必要な量（TIME_MACHINE_WAVE_THRESHOLD）に達したときだけ表示する。
+export function isTimeTravelMenuItemVisible(phase: GamePhase, distortionWave: number): boolean {
+  if (phase === "chapter3_morning") {
+    return distortionWave >= TIME_MACHINE_WAVE_THRESHOLD;
+  }
   return TIME_TRAVEL_MENU_ITEM_VISIBLE_PHASES.has(phase);
 }
-
 // 各キャラの居場所（部屋に実在する／ミライに同行中）は、phase/characterPresence.tsの
 // CHARACTER_PRESENCE_BY_PHASEで一元管理している。各シーンのbuildRoom()は
 // isCharacterInRoom(phase, character, sceneKey)を使ってNPC配置を判定する。

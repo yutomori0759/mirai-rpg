@@ -3,7 +3,7 @@ export type DialogueLine = {
   speakerName: string;
   portraitKey: string;
   text: string;
-  choices?: readonly { label: string; lines: readonly DialogueLine[] }[];
+  choices?: readonly { label: string; lines: readonly DialogueLine[]; onSelect?: () => void }[];
 };
 
 /**
@@ -53,7 +53,10 @@ export class DialogueSession {
   // 次の行へ進む。最後の行にいる場合はfalseを返し、会話終了を知らせる。
   advance(choiceIndex = 0): boolean {
     const choice = this.currentLine.choices?.[choiceIndex];
-    if (choice) this.lines.splice(this.currentIndex + 1, 0, ...choice.lines);
+    if (choice) {
+      this.lines.splice(this.currentIndex + 1, 0, ...choice.lines);
+      choice.onSelect?.();
+    }
     if (!this.hasNext) {
       return false;
     }

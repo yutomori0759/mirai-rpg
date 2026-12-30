@@ -4,7 +4,8 @@ import {
   TIME_LAB,
 } from "./roomLayouts";
 import { GamePhase, getGamePhase } from "../phase/gamePhase";
-import { getRoomPresenceIfPresent } from "../phase/characterPresence";
+import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPresence";
+import { getSharedRequiredCount } from "../systems/chapter3Progress";
 import {
   continueChapter1TimeLabStateCaptureAfterSave,
   runChapter1TimeLabStateCapture,
@@ -80,6 +81,7 @@ export class TimeLabScene extends BaseGameplayScene {
     this.loadMiraiTextures();
     preloadRoomAssets(this, "timeLab");
     this.load.image("hikari", "assets/placeholder/characters/hikari/hikari.png");
+    this.load.image("sae", "assets/placeholder/characters/sae/sae.png");
     // ユウジの同行スプライト表示用（chapter1Investigation.ts参照。シーン6でユウジと一緒に戻ってくる）
     this.load.image("yuji", "assets/placeholder/characters/yuji/yuji.png");
   }
@@ -102,13 +104,16 @@ export class TimeLabScene extends BaseGameplayScene {
     this.addLinkedDoors("timeLab");
     this.updateWallColor();
 
-    // NPC：ヒカリ。居場所と会話データはphase/characterPresence.tsで管理している。
-    const hikariLocation = getRoomPresenceIfPresent(getGamePhase(this), "hikari", this.scene.key);
-    for (const { label, pos: [x, y] } of layout.cast ?? []) {
-      this.hikariGridX = gx + x;
-      this.hikariGridY = gy + y;
-      if (hikariLocation) {
-        this.addNpc(this.hikariGridX, this.hikariGridY, "hikari", label, hikariLocation.lineSets);
+    // NPC：ヒカリ（チャプター3ではサエも来ることがある）。居場所と会話データはphase/characterPresence.tsで管理している。
+    const phase = getGamePhase(this);
+    for (const { key, label, pos: [x, y] } of layout.cast ?? []) {
+      if (key === "hikari") {
+        this.hikariGridX = gx + x;
+        this.hikariGridY = gy + y;
+      }
+      const location = getRoomPresenceIfPresent(phase, key as StaffCharacter, this.scene.key, getSharedRequiredCount(this));
+      if (location) {
+        this.addNpc(gx + x, gy + y, key, label, location.lineSets);
       }
     }
 
