@@ -6,9 +6,8 @@ import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPres
 import { runChapter1MorningMeeting } from "../events/chapter1MorningMeeting";
 import { runChapter2EmergencyMeeting } from "../events/chapter2EmergencyMeeting";
 import { getRoomLayout, preloadRoomAssets, RoomLayout } from "./roomAssets";
-import { getTimeOfDay } from "../phase/timeOfDay";
 
-const OUTSIDE_ROOM_COLOR_BY_TIME_OF_DAY = { morning: "#14112d", evening: "#0e0924" };
+const OUTSIDE_ROOM_COLOR = "#100f1e";
 
 type SharedSpaceLayout = RoomLayout & {
   cast: { key: StaffCharacter; label: string; pos: [number, number] }[];
@@ -56,7 +55,7 @@ export class SharedSpaceScene extends BaseGameplayScene {
 
     const layout = getRoomLayout<SharedSpaceLayout>(this, "shared");
     const { x: gx, y: gy } = SHARED_SPACE;
-    this.buildLayoutRoom(SHARED_SPACE, "shared", layout, OUTSIDE_ROOM_COLOR_BY_TIME_OF_DAY[getTimeOfDay(this)]);
+    this.buildLayoutRoom(SHARED_SPACE, "shared", layout, OUTSIDE_ROOM_COLOR);
 
     const [tableX, tableY] = layout.meeting.table;
     this.deskGridX = gx + tableX;

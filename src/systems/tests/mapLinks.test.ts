@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import devRoom from "../../../public/assets/rooms/devRoom/layout.json";
+import mirai from "../../../public/assets/rooms/mirai/layout.json";
 import east from "../../../public/assets/rooms/east/layout.json";
 import hall from "../../../public/assets/rooms/hall/layout.json";
 import north from "../../../public/assets/rooms/north/layout.json";
@@ -8,7 +10,7 @@ import spaceLab from "../../../public/assets/rooms/spaceLab/layout.json";
 import timeLab from "../../../public/assets/rooms/timeLab/layout.json";
 import { getArrival, getDoors, LINKS, MAPS } from "../../scenes/mapLinks";
 
-const layouts = { east, hall, north, oldLab, shared, spaceLab, timeLab };
+const layouts = { devRoom, mirai, east, hall, north, oldLab, shared, spaceLab, timeLab };
 
 describe("マップの接続表", () => {
   it("扉の1マス内側に出現し、扉の上には出現しない", () => {
@@ -26,6 +28,9 @@ describe("マップの接続表", () => {
   });
 
   it.each(Object.entries(layouts))("%sの配置データと扉が一致し、全ての床がつながっている", (mapId, layout) => {
+    const room = MAPS[mapId as keyof typeof MAPS].room;
+    expect(layout.collision).toHaveLength(room.heightInTiles);
+    for (const row of layout.collision) expect(row).toHaveLength(room.widthInTiles);
     const ends = LINKS.flat().filter((end) => end.map === mapId);
     expect(ends.map(({ door, arrive, facing }) => ({ door, returnSpawn: arrive, facing }))).toEqual(
       expect.arrayContaining(layout.doors),
@@ -40,6 +45,13 @@ describe("マップの接続表", () => {
       queue.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
     }
     expect(seen.size).toBe(layout.collision.flat().filter((tile) => tile === 0).length);
+    expect(seen.has(layout.spawn.join(","))).toBe(true);
+    if ("cast" in layout) {
+      for (const { pos } of layout.cast) {
+        expect(seen.has(pos.join(","))).toBe(true);
+        expect(pos).not.toEqual(layout.spawn);
+      }
+    }
     for (const { door, arrive } of ends) {
       expect(seen.has(`${door}`)).toBe(true);
       expect(seen.has(`${arrive}`)).toBe(true);

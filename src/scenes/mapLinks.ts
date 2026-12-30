@@ -33,11 +33,11 @@ function end(map: MapId, door: [number, number], arrive: [number, number], facin
 }
 
 export const LINKS: [LinkEnd, LinkEnd][] = [
-  [end("mirai", [7, 10], [7, 9], "up"), end("hall", [2, 7], [2, 8], "down")],
+  [end("mirai", [7, 11], [7, 10], "up"), end("hall", [2, 7], [2, 8], "down")],
   [end("hall", [9, 0], [9, 1], "down"), end("shared", [9, 14], [9, 13], "up")],
   [end("hall", [16, 5], [16, 6], "down"), end("timeLab", [8, 12], [8, 11], "up")],
   [end("shared", [9, 3], [9, 4], "down"), end("north", [9, 18], [9, 17], "up")],
-  [end("north", [0, 9], [1, 9], "right"), end("devRoom", [14, 5], [13, 5], "left")],
+  [end("north", [0, 9], [1, 9], "right"), end("devRoom", [16, 7], [15, 7], "left")],
   [end("north", [18, 9], [17, 9], "left"), end("spaceLab", [0, 7], [1, 7], "right")],
   [end("north", [9, 0], [9, 1], "down"), end("oldLab", [8, 12], [8, 11], "up")],
   [end("shared", [18, 8], [17, 8], "left"), end("east", [0, 9], [1, 9], "right")],

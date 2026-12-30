@@ -14,9 +14,9 @@
 //
 // 各部屋は独立したシーン（それぞれ別のピクセル座標系）。
 
-export const MIRAIS_ROOM = { x: 3, y: 3, widthInTiles: 15, heightInTiles: 11 };
+export const MIRAIS_ROOM = { x: 3, y: 3, widthInTiles: 15, heightInTiles: 12 };
 export const SHARED_SPACE = { x: 3, y: 3, widthInTiles: 19, heightInTiles: 15 };
-export const DEV_ROOM = { x: 3, y: 3, widthInTiles: 15, heightInTiles: 11 };
+export const DEV_ROOM = { x: 3, y: 3, widthInTiles: 17, heightInTiles: 13 };
 export const TIME_LAB = { x: 3, y: 3, widthInTiles: 17, heightInTiles: 13 };
 // 廊下は影に追われて逃げる演出の舞台になるため、部屋よりも広めの腕の長さを確保する。
 export const NORTH_CORRIDOR = { x: 3, y: 3, widthInTiles: 19, heightInTiles: 19 };

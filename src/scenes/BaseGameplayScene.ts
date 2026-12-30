@@ -423,9 +423,13 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     const roomHudObjects = [...this.uiGameObjects];
     this.registerMiraiWalkAnimation();
 
-    // 他の部屋から扉で来た場合は、その扉で指定された出現位置を使う
-    this.playerGridX = data?.spawnGridX ?? this.playerGridX;
-    this.playerGridY = data?.spawnGridY ?? this.playerGridY;
+    const { spawnGridX, spawnGridY } = data ?? {};
+    if (spawnGridX !== undefined && spawnGridY !== undefined &&
+        !this.blockedTiles.has(this.tileKey(spawnGridX, spawnGridY)) &&
+        !this.doors.some(({ gridX, gridY }) => gridX === spawnGridX && gridY === spawnGridY)) {
+      this.playerGridX = spawnGridX;
+      this.playerGridY = spawnGridY;
+    }
     this.player.setPosition(
       this.gridToPx(this.playerGridX),
       this.characterFootPx(this.playerGridY),

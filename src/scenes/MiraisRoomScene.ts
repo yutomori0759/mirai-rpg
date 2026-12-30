@@ -4,7 +4,7 @@ import { getRoomLayout, preloadRoomAssets } from "./roomAssets";
 import { DialogueLine } from "../systems/dialogue";
 import { getGamePhase, setGamePhase } from "../phase/gamePhase";
 
-const OUTSIDE_ROOM_COLOR = "#140f28";
+const OUTSIDE_ROOM_COLOR = "#100f1e";
 
 // chapter1.mdシーン1「起床 — 今日も頑張るぞー！」の第一声。
 // オープニングナレーションの直後、ゲームで最初に自由行動が始まる前に1回だけ再生する。

@@ -19,6 +19,11 @@ describe("findByInteraction", () => {
 });
 
 describe("ミライの個室の配置データ", () => {
+  it("鏡の前と丸テーブル横のマットに立てる", () => {
+    expect(miraiLayout.collision[4][4]).toBe(0);
+    expect(miraiLayout.collision[7][6]).toBe(0);
+  });
+
   it("部屋の大きさがroomLayoutsと一致する", () => {
     expect([miraiLayout.width, miraiLayout.height]).toEqual([MIRAIS_ROOM.widthInTiles, MIRAIS_ROOM.heightInTiles]);
   });
@@ -32,7 +37,8 @@ describe("共有スペースの配置データ", () => {
   });
 
   it("ホワイトボードの位置は通れない", () => {
-    expect(sharedLayout.collision[7].slice(14, 17)).toEqual([1, 1, 1]);
+    expect(sharedLayout.collision[7].slice(13, 18)).toEqual([0, 1, 1, 1, 0]);
+    expect(sharedLayout.collision[6].slice(13, 18)).toEqual([0, 0, 0, 0, 0]);
   });
 
   it("会議の座席が配置データと一致する", () => {

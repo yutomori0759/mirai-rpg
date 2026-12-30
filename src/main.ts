@@ -18,7 +18,7 @@ const config: Phaser.Types.Core.GameConfig = {
   parent: "app",
   width: 800,
   height: 600,
-  backgroundColor: "#2323aa",
+  backgroundColor: "#100f1e",
   pixelArt: true,
   // 配列の先頭のシーンが最初に起動する。DebugStartSceneが、URLの?debugPhase=xxxを見て
   // 通常起動（TitleScene）かデバッグ起動（指定フェーズの部屋）かを振り分ける。
