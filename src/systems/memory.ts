@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { NAOKI_CHASE_WAVE_THRESHOLD, SAE_TALK_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
+import { SAE_TALK_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
 
 // 記憶を分類する4つのカテゴリ。メニューの「記憶を確認」で、まずこの単位を選ぶ。
 // 本数・配分は仮（docs/world.md・docs/story.md・docs/characters.md・docs/enemies.mdの確定設定に
@@ -153,7 +153,7 @@ export const STAFF_MEMORIES: Record<StaffMember, MemoryEntry[]> = {
       title: "影と歪曲波",
       content: "（仮）歪曲波が多いときほど、影がたくさん出てくる（ナオキの見立て）。",
       requiredForChapter: 3,
-      unlockHint: `歪曲波が${NAOKI_CHASE_WAVE_THRESHOLD}を超えた状態で影に追われて逃げ切ったら、ナオキに話しかけてみよう`,
+      unlockHint: "影に追われて、影の数が増えていることに気づいたら、ナオキに話しかけてみよう",
     },
   ],
   hikari: [

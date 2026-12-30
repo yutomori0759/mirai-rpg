@@ -9,7 +9,7 @@ it("counts confirmed saves once, including saves followed by event refreshes", (
   const scene = createTestScene();
   // 計測パーツを付けるまでは数えないため、数える時期（チャプター3）にしておく。
   setGamePhase(scene, "chapter3_morning");
-  for (const [count, stage] of [0,0,0,1,1,2,2,3,3].entries()) {
+  for (const [count, stage] of [0,0,0,0,0,1,1,1,1,2,3,3].entries()) {
     if (count) saveSnapshot(scene, 1, 2);
     saveSnapshot(scene, 1, 2, "eventRefresh");
     expect(savesThisLoop(scene)).toBe(count);
@@ -18,7 +18,7 @@ it("counts confirmed saves once, including saves followed by event refreshes", (
   resetLoopSaves(scene);
   expect(savesThisLoop(scene)).toBe(0);
   loadSnapshot(scene, 10);
-  expect(savesThisLoop(scene)).toBe(8);
+  expect(savesThisLoop(scene)).toBe(11);
   delete scene.registry.get("saveSnapshot").savesThisLoop;
   loadSnapshot(scene, 10);
   expect(savesThisLoop(scene)).toBe(0);

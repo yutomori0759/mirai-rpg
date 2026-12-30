@@ -14,6 +14,9 @@ import {
   hasNoticedShadowIncrease,
   setFirstShadowStage,
   noticeShadowIncreaseIfPending,
+  hasSaeRequestedThisLoop,
+  markSaeRequested,
+  noticeGarbledSpeechIfFirst,
   hasNoticedCaptureRaisesWave,
   isWorldCollapsedThisLoop,
   markReachedChapter4,
@@ -38,6 +41,8 @@ import {
   FIRST_SHADOW_APPEAR_LINES,
   FIRST_SHADOW_ESCAPED_LINES,
   FIRST_SHADOW_REPORT_LINES,
+  FIRST_RETURN_FROM_COLLAPSE_LINES,
+  MIRAI_NOTICES_GARBLED_SPEECH_LINES,
   MORNING_CAPTURE_LINES,
   FIRST_RETURN_LINES,
   HIKARI_CAPTURE_DANGER_LINES,
@@ -46,13 +51,15 @@ import {
   MEETING_CLOSING_LINES,
   MEETING_QUESTION_LINES,
   MIRAI_NOTICES_CAPTURE_LINES,
-  MIRAI_NOTICES_SHADOW_INCREASE_LINES,
+  getMiraiNoticesShadowIncreaseLines,
   MIRAI_NOTICES_TIME_MACHINE_LINES,
   MIRAI_FIRST_WORLD_COLLAPSE_LINES,
   MIRAI_WORLD_COLLAPSE_LINES,
   NAOKI_SHADOW_LINES,
   NOTHING_TO_SHARE_LINES,
   RETURN_LINES,
+  SAE_REPEAT_REQUEST_LINES,
+  SAE_REQUEST_LINES,
   SAE_WAVE_PATTERN_LINES,
   SHARE_COMPLETE_LINES,
   SHARE_INCOMPLETE_LINES,
@@ -88,8 +95,20 @@ export function getChapter3TalkEvent(
   if (getGamePhase(scene) !== "chapter3_morning") return null;
   if (isWorldCollapsedThisLoop(scene)) return getCollapsedTalk(scene);
   const wave = getDistortionWave(scene);
-  if (npcName === "サエ" && wave >= SAE_TALK_WAVE_THRESHOLD && !isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) {
-    return { lines: SAE_WAVE_PATTERN_LINES, onEnd: () => unlockRequiredMemory(scene, SAE_REQUIRED_MEMORY_ID) };
+  if (npcName === "サエ" && wave >= SAE_TALK_WAVE_THRESHOLD) {
+    const asksToCheckNaoki = getFirstShadowStage(scene) === "none" && !hasSaeRequestedThisLoop(scene);
+    if (!isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) {
+      return {
+        lines: asksToCheckNaoki ? [...SAE_WAVE_PATTERN_LINES, ...SAE_REQUEST_LINES] : SAE_WAVE_PATTERN_LINES,
+        onEnd: () => {
+          if (asksToCheckNaoki) markSaeRequested(scene);
+          unlockRequiredMemory(scene, SAE_REQUIRED_MEMORY_ID);
+        },
+      };
+    }
+    if (asksToCheckNaoki) {
+      return { lines: SAE_REPEAT_REQUEST_LINES, onEnd: () => markSaeRequested(scene) };
+    }
   }
   if (npcName === "ナオキ" && hasNoticedShadowIncrease(scene) && !isRequiredMemoryUnlocked(scene, NAOKI_REQUIRED_MEMORY_ID)) {
     return { lines: NAOKI_SHADOW_LINES, onEnd: () => unlockRequiredMemory(scene, NAOKI_REQUIRED_MEMORY_ID) };
@@ -127,12 +146,17 @@ export function checkChapter3AfterCapture(scene: BaseGameplayScene): void {
   if (lines.length) scene.startEventDialogue(lines);
 }
 
+// 聞き取れない台詞を含む会話が終わった直後に呼ぶ。初めてのときだけ、ミライの気づきの独り言を流す。
+export function checkChapter3AfterGarbledTalk(scene: BaseGameplayScene): void {
+  if (noticeGarbledSpeechIfFirst(scene)) scene.startEventDialogue(MIRAI_NOTICES_GARBLED_SPEECH_LINES);
+}
 // 1マス移動するたびに呼ぶ。影から逃げ切った後の気づきと、タイムマシンを起動できる量に達したときの気づきを流す。
 export function checkChapter3AfterMove(scene: BaseGameplayScene, isBeingChased: boolean): void {
   if (getGamePhase(scene) !== "chapter3_morning" || isBeingChased) return;
   if (checkFirstShadowAfterMove(scene)) return;
-  if (noticeShadowIncreaseIfPending(scene)) {
-    scene.startEventDialogue(MIRAI_NOTICES_SHADOW_INCREASE_LINES);
+  const increasedShadowCount = noticeShadowIncreaseIfPending(scene);
+  if (increasedShadowCount) {
+    scene.startEventDialogue(getMiraiNoticesShadowIncreaseLines(increasedShadowCount));
     return;
   }
   if (noticeTimeMachineIfReady(scene)) {
@@ -141,9 +165,16 @@ export function checkChapter3AfterMove(scene: BaseGameplayScene, isBeingChased: 
 }
 
 // 完全巻き戻しで3月3日の朝に目覚めた直後。初めて戻ったときに、必須の記憶3（タイムマシン）を解放する。
-export function runChapter3WakeUp(scene: MiraisRoomScene, isFirstReturn: boolean): void {
+// 世界崩壊した周から初めて戻ったときは、崩壊した世界を振り返る独り言にする。
+function getWakeUpLines(isFirstReturn: boolean, isFirstReturnFromCollapse: boolean): DialogueLine[] {
+  if (isFirstReturnFromCollapse) {
+    return isFirstReturn ? [...FIRST_RETURN_FROM_COLLAPSE_LINES, FIRST_RETURN_LINES[FIRST_RETURN_LINES.length - 1]] : FIRST_RETURN_FROM_COLLAPSE_LINES;
+  }
+  return isFirstReturn ? FIRST_RETURN_LINES : RETURN_LINES;
+}
+export function runChapter3WakeUp(scene: MiraisRoomScene, isFirstReturn: boolean, isFirstReturnFromCollapse: boolean): void {
   scene.fadeOutWhiteFlash(() => {
-    scene.startEventDialogue(isFirstReturn ? FIRST_RETURN_LINES : RETURN_LINES, () => {
+    scene.startEventDialogue(getWakeUpLines(isFirstReturn, isFirstReturnFromCollapse), () => {
       unlockRequiredMemory(scene, TIME_MACHINE_REQUIRED_MEMORY_ID);
       scene.playWhiteFlash(() => {
         scene.scene.start("SharedSpaceScene", { startWithWhiteFlash: true });

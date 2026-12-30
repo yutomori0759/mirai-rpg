@@ -1,5 +1,6 @@
+import { CAPTURE_BREAKDOWN_STAGE_COUNTS } from "../distortionWaveThresholds";
 export function breakdownStage(count: number) {
-  return count >= 7 ? 3 : count >= 5 ? 2 : count >= 3 ? 1 : 0;
+  return CAPTURE_BREAKDOWN_STAGE_COUNTS.filter((threshold) => count >= threshold).length;
 }
 export function createBreakdown(g: CanvasRenderingContext2D, canvas: HTMLCanvasElement) {
   const crimson = '#ff3547', white = '#edf8ff', ice = '#89f4ee';

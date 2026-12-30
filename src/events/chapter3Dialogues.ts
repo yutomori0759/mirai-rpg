@@ -12,6 +12,20 @@ export const SAE_WAVE_PATTERN_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "そうなんだ……じゃあ、何かしてる時だけ、って感じなのかな" },
   { speakerName: "サエ", portraitKey: "sae", text: "かもしれないわね。まだはっきりしたことは言えないけど……覚えておいて" },
 ];
+// まだ最初の影を見ていないとき、サエの会話の最後に続ける。空間研究室のナオキの様子を見に行くきっかけになる。
+export const SAE_REQUEST_LINES: DialogueLine[] = [
+  { speakerName: "サエ", portraitKey: "sae", text: "……そういえば、さっきナオキがぼやいてたわね。空間研究室の装置の数値が、今朝からずっと落ち着かないって" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "装置の数値が……？" },
+  { speakerName: "サエ", portraitKey: "sae", text: "歪曲波と関係あるのかしら。ミライ、ちょっと様子を見てきてくれる？" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "うん、行ってみる" },
+];
+// サエの記憶を解放した後の周で、まだ最初の影を見ていないとき。短い依頼だけにする。
+export const SAE_REPEAT_REQUEST_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "サエさん、歪曲波の様子はどう？" },
+  { speakerName: "サエ", portraitKey: "sae", text: "ミライが動くと増える、いつもの感じね。……それより、ナオキがぼやいてたわ。空間研究室の装置の数値が、今朝からずっと落ち着かないって" },
+  { speakerName: "サエ", portraitKey: "sae", text: "ミライ、ちょっと様子を見てきてくれる？" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "うん、行ってみる" },
+];
 
 // 必須の記憶2（naoki-7）：歪曲波が多い状態で影に追われ、ミライが影の増え方に気づいた後にナオキと話す。
 export const NAOKI_SHADOW_LINES: DialogueLine[] = [
@@ -23,11 +37,13 @@ export const NAOKI_SHADOW_LINES: DialogueLine[] = [
   { speakerName: "ナオキ", portraitKey: "naoki", text: "とにかく、歪曲波が多いときは無理すんなよ" },
 ];
 
-// 歪曲波が多い状態で影に追われ、逃げ切った後の独り言。ここからナオキと話せるようになる。
-export const MIRAI_NOTICES_SHADOW_INCREASE_LINES: DialogueLine[] = [
-  { speakerName: "ミライ", portraitKey: "mirai", text: "……はぁ、はぁ……。今の、影が増えてた……？" },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "歪曲波が溜まってるときほど、たくさん出てくるのかな……。ナオキに聞いてみよう" },
-];
+// 影が増えた状態で追われ、逃げ切った後の独り言。ここからナオキと話せるようになる。
+export function getMiraiNoticesShadowIncreaseLines(shadowCount: number): DialogueLine[] {
+  return [
+    { speakerName: "ミライ", portraitKey: "mirai", text: `……はぁ、はぁ……。今の、${shadowCount}体いた……` },
+    { speakerName: "ミライ", portraitKey: "mirai", text: "前は1体だけだったのに……。ナオキに伝えなきゃ" },
+  ];
+}
 
 // 3回目の状態キャプチャの後、ミライが歪曲波の増え方に気づく独り言。
 export const MIRAI_NOTICES_CAPTURE_LINES: DialogueLine[] = [
@@ -35,6 +51,12 @@ export const MIRAI_NOTICES_CAPTURE_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "状態キャプチャをするたびに、増えてる気がする……。ヒカリに聞いてみようかな" },
 ];
 
+// 世界崩壊の手前で、研究員の台詞が一部聞き取れない会話を初めて聞いた後の独り言。
+export const MIRAI_NOTICES_GARBLED_SPEECH_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……あれ？ 今、何を言ってたんだろう" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "ところどころ、言葉が聞き取れなかった……。周りの色も、なんだか変……" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "これ以上、状態キャプチャを続けたら……よくない気がする" },
+];
 // 1周の中で状態キャプチャを繰り返し、世界崩壊に達したときの独り言。初めてのときだけ長くする。
 export const MIRAI_FIRST_WORLD_COLLAPSE_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "…………え？" },
@@ -88,6 +110,13 @@ export const FIRST_RETURN_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "みんなに報告しないと" },
 ];
 
+// 世界崩壊した周から、初めて朝に戻ったときの独り言。
+export const FIRST_RETURN_FROM_COLLAPSE_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……っ、はぁ……。戻って、これた……？" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "周りの色も、ちゃんと元に戻ってる……よかった……" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "あの世界は、いったい何だったんだろう。色も、みんなの様子も、全部おかしくなってた……" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "状態キャプチャを、繰り返しすぎたせい……なのかな" },
+];
 export const RETURN_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "……よし、戻れた" },
 ];
@@ -176,8 +205,14 @@ export const FIRST_SHADOW_REPORT_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "影が出たの！ ナオキのすぐ近くに……！" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "……俺、ずっとここにいたけど、何も見えなかったぞ" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……やっぱり、私にしか見えないんだ" },
-  { speakerName: "ナオキ", portraitKey: "naoki", text: "とにかく無事でよかった。……また出たら教えてくれ。どこに、何体いたかも" },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "うん、分かった" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "……すぐそばにいたってのに、気づいてもやれなかったのか" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "とにかく、無事でよかった。……悔しいけど、今の俺にはミライの話が頼りだ。原因は、俺が必ず突き止める" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "だから、無理に確かめようとはするなよ。もしまた出ちまったら、そのときの様子を教えてくれ" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……うん。分かった" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……（あの影、足は私よりずっと遅かった。部屋を出たら、もう追ってこなかった）" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……（走れば、きっと逃げ切れる。でも、いつどこに出てくるか分からないのは……怖いな）" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……（今の私にできるのは、逃げることと、見たことをナオキに伝えること）" },
+  { speakerName: "", portraitKey: "", text: "X キーを押している間は、走って移動できます。影から逃げるときに使いましょう" },
 ];
 
 // 世界崩壊の最中に、最初の影から逃げ切って空間研究室へ戻ったとき。ナオキには伝わらず、次の周でやり直す。

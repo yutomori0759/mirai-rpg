@@ -1,4 +1,4 @@
-import { BaseGameplayScene, CHAPTER3_FIRST_RETURN_KEY } from "./BaseGameplayScene";
+import { BaseGameplayScene, CHAPTER3_FIRST_COLLAPSE_RETURN_KEY, CHAPTER3_FIRST_RETURN_KEY } from "./BaseGameplayScene";
 import { MIRAIS_ROOM } from "./roomLayouts";
 import { getRoomLayout, preloadRoomAssets } from "./roomAssets";
 import { DialogueLine } from "../systems/dialogue";
@@ -100,7 +100,7 @@ export class MiraisRoomScene extends BaseGameplayScene {
       return;
     }
     if (phase === "chapter3_loop_return") {
-      runChapter3WakeUp(this, this.registry.get(CHAPTER3_FIRST_RETURN_KEY) !== false);
+      runChapter3WakeUp(this, this.registry.get(CHAPTER3_FIRST_RETURN_KEY) !== false, this.registry.get(CHAPTER3_FIRST_COLLAPSE_RETURN_KEY) === true);
       return;
     }
     if (isAutoplayPhase(phase)) {

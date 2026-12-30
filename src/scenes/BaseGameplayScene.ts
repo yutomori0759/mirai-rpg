@@ -35,8 +35,9 @@ import {
 } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
 import { getExamineMessages } from "../phase/examineMessages";
-import { recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
-import { checkChapter3AfterCapture, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
+import { isSpeechGarbledThisLoop, isWorldCollapsedThisLoop, recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
+import { checkChapter3AfterCapture, checkChapter3AfterGarbledTalk, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
+import { garbleText, isGarbleTargetLine } from "../systems/dialogueGarble";
 import {
   calculateEnemySpawnPosition,
   getTargetEnemyCount,
@@ -98,6 +99,7 @@ const ENEMY_MOVE_SPEED_PX_PER_SEC = 40;
 const LOAD_DISTORTION_WAVE_INCREMENT = 5;
 // チャプター3で巻き戻したとき、初めて3月3日の朝に戻ったかどうか（起床の独り言を変えるため）。
 export const CHAPTER3_FIRST_RETURN_KEY = "chapter3:isFirstReturn";
+export const CHAPTER3_FIRST_COLLAPSE_RETURN_KEY = "chapter3:isFirstReturnFromCollapse";
 
 // 調べられる物：マス座標と、調べたときに表示するセリフを持つ（調べる物は単発のメッセージのみ）
 // messagesは「1回目に調べたときのセリフ、2回目に調べたときのセリフ、……」の配列。
@@ -338,6 +340,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // startEventDialogue()で始めた会話が最後まで終わったときに呼ぶコールバック。
   // 会話中でなければnull。NPCとの通常会話や単発メッセージでは使わない。
   private onEventDialogueEnd: (() => void) | null = null;
+  private hasShownGarbledLine = false;
 
   // メニュー（画面右側のパネル）関連
   private menuKey!: Phaser.Input.Keyboard.Key; // Enterキーでメニューを開閉する
@@ -768,6 +771,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   private rewindTime(): void {
     this.playWhiteFlash(() => {
       this.registry.set("loopNo", (this.registry.get("loopNo") ?? getDefaultLoopNo(getGamePhase(this))) + 1);
+      const wasWorldCollapsed = isWorldCollapsedThisLoop(this);
       resetDistortionWave(this);
       resetLoopSaves(this);
       resetAllNpcVisits(this);
@@ -777,7 +781,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         setGamePhase(this, "chapter2_morning");
       } else if (phaseBeforeRewind === "chapter3_morning") {
         setGamePhase(this, "chapter3_loop_return");
-        this.registry.set(CHAPTER3_FIRST_RETURN_KEY, startNextChapter3Loop(this).isFirstReturn);
+        const { isFirstReturn, isFirstReturnFromCollapse } = startNextChapter3Loop(this, wasWorldCollapsed);
+        this.registry.set(CHAPTER3_FIRST_RETURN_KEY, isFirstReturn);
+        this.registry.set(CHAPTER3_FIRST_COLLAPSE_RETURN_KEY, isFirstReturnFromCollapse);
       } else if (phaseBeforeRewind !== "opening") {
         setGamePhase(this, "chapter1_morning");
       }
@@ -793,6 +799,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
     const line = this.activeDialogue.currentLine;
+    if (isSpeechGarbledThisLoop(this) && isGarbleTargetLine(line)) {
+      this.hasShownGarbledLine = true;
+      this.terminal.show({ ...line, text: garbleText(line.text) }, this.activeDialogue.otherSpeaker);
+      return;
+    }
     this.terminal.show(line, this.activeDialogue.otherSpeaker);
   }
 
@@ -1467,6 +1478,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         finishedNpc.sprite.setTexture(finishedNpc.textureKey);
         this.onNpcDialogueEnd(finishedNpc);
       }
+      if (this.hasShownGarbledLine && !this.activeDialogue) {
+        this.hasShownGarbledLine = false;
+        checkChapter3AfterGarbledTalk(this);
+      }
     }
   }
 
@@ -1695,7 +1710,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         this.spawnEnemy();
       }
       if (isFirstEnemyThisChase) {
-        recordChaseStart(this);
+        recordChaseStart(this, this.enemies.length);
         this.enterChasingMode();
       }
     }
