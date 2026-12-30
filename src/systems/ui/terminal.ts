@@ -8,7 +8,7 @@ import { notifications, noticeTypes, durationMs, type NoticeKind } from "./notif
 import { hasSaveSnapshot, savesThisLoop } from "../saveData";
 import { createArtwork } from "./artwork";
 import { getCurrentObjective } from "../objective";
-import { markSaeMemoryChecked } from "../chapter3Progress";
+import { isWaitingForSaeMemoryCheck, markSaeMemoryChecked, SAE_MEMORY_CHECK_GUIDE_TEXT } from "../chapter3Progress";
 type Button = {
   x: number;
   y: number;
@@ -271,7 +271,14 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       slot = (i + n) % n;
     else
       pos = positions[cat] = (i + n) % n;
+    readFocused();
     render();
+  }
+
+  function readFocused() {
+    if (!cat && !inside)
+      return;
+    (cat ? db.categories[cat].entries[pos] : db.staff[pos].entries[slot])?.markRead();
   }
 
   function enterMember(i: number, j?: number) {
@@ -283,16 +290,13 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     slot = j ?? Math.max(0, firstFresh >= 0 ? firstFresh : firstClue);
     if (member.id === 'sae' && member.guides.some(guide => guide.required))
       markSaeMemoryChecked(scene);
+    readFocused();
     render();
   }
 
   function markRead() {
     if (!cat && !inside)
       return enterMember(pos);
-    let e = cat ? db.categories[cat].entries[pos] : db.staff[pos].entries[slot];
-    if (e)
-      e.markRead();
-    render();
   }
 
   function counter(n: number, max: number) { return String(n).padStart(2, '0') + ' / ' + String(max).padStart(2, '0'); }
@@ -489,10 +493,10 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     text('カテゴリ', 65, 573, 14, white);
     label('↑ ↓', 163, 574, 17, ice);
     text('選択', 204, 573, 14, white);
-    if (overview || unreadNow) {
+    if (overview) {
       cut(349, 556, 156, 34, '#1d3849', '#6998a1', 6);
       label('Z', 366, 574, 15, ice);
-      text(overview ? '記憶を開く' : '既読にする', 392, 573, 15, white);
+      text('記憶を開く', 392, 573, 15, white);
       hit(337, 549, 177, 50, markRead);
     }
     else if (!e) {
@@ -559,13 +563,15 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       text(prompt, 620 - w, 560, 16, white);
       hit(580 - w, 540, w, 40, actions.examine);
     }
-    const guide = isMovementLocked(phase) ? getMovementLockedGuideText(phase) : getCurrentObjective(scene);
+    const waitsForSaeMemory = isWaitingForSaeMemoryCheck(scene);
+    const guide = isMovementLocked(phase) ? getMovementLockedGuideText(phase)
+      : waitsForSaeMemory ? SAE_MEMORY_CHECK_GUIDE_TEXT : getCurrentObjective(scene);
     if (guide) {
       const lines = splitText(guide, prompt ? 310 : 540, 15);
       cut(18, 561 - 21 * lines.length, prompt ? 340 : 560, 21 * lines.length + 20, '#0b1c32ee', line);
       lines.forEach((v, i) => text(v, 30, 581 - (lines.length - i) * 21, 15, white, 500));
     }
-    if (!isMovementLocked(phase)) {
+    if (!isMovementLocked(phase) && !waitsForSaeMemory) {
       cut(595, 494, 186, 40, '#0b1c32ee', line);
       label('X', 608, 514, 15, ice);
       text('長押しでダッシュ', 634, 514, 15);

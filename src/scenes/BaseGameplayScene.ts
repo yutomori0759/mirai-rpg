@@ -35,7 +35,7 @@ import {
 } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
 import { getExamineMessages } from "../phase/examineMessages";
-import { isSpeechGarbledThisLoop, isWorldCollapsedThisLoop, recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
+import { isSpeechGarbledThisLoop, isWaitingForSaeMemoryCheck, isWorldCollapsedThisLoop, recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
 import { checkChapter3AfterCapture, checkChapter3AfterGarbledTalk, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
 import { garbleText, isGarbleTargetLine } from "../systems/dialogueGarble";
 import {
@@ -287,6 +287,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // 敵が1体以上いる間はtrue。「影に追われているモード」として、NPCに話しかけられなくする
   // （調べる物は許可する。逃げ場所を探して調べる、という自然な行動は妨げない）。
+  private get isControlLocked(): boolean {
+    return isMovementLocked(getGamePhase(this)) || isWaitingForSaeMemoryCheck(this);
+  }
   private get isBeingChased(): boolean {
     return this.enemies.length > 0;
   }
@@ -955,6 +958,15 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.updatePlayerDepth();
   }
 
+  public faceStanding(npc: EventActor | null, direction: Direction): void {
+    if (npc) {
+      npc.sprite.setTexture("walk-" + npc.textureKey, walkFrame(direction));
+      return;
+    }
+    this.player.anims.stop();
+    this.player.setTexture(MIRAI_TEXTURE_KEYS_BY_DIRECTION[direction].idle);
+  }
+
   // プレイヤーの見た目を、本来のgrid座標（playerGridX/playerGridY）の位置に戻す。
   public resetPlayerSpriteToHomePosition(): void {
     this.movePlayerSpriteTo(this.playerGridX, this.playerGridY);
@@ -1424,7 +1436,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
     // 移動ロック中（セーブ必須待ち、または退路がなくメニュー操作だけ許可したい場面）は、
     // メニューを開く以外の操作（移動・調べる）を受け付けない。
-    if (isMovementLocked(getGamePhase(this))) {
+    if (this.isControlLocked) {
       return;
     }
 
@@ -1797,7 +1809,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // プレイヤーが向いている方向の正面1マスを調べる。NPCがいれば話しかけ、いなければ物を調べる。
   private interactionPrompt(): string {
     if (this.isMoving || this.isBeingChased || this.activeDialogue || this.terminal.menuOpen ||
-        this.isCutsceneLocked || isMovementLocked(getGamePhase(this))) return "";
+        this.isCutsceneLocked || this.isControlLocked) return "";
     const { dx, dy } = DIRECTION_VECTORS[this.facingDirection];
     const npc = this.npcs.find(n => n.gridX === this.playerGridX + dx && n.gridY === this.playerGridY + dy);
     if (npc) return npc.name + "と話す";

@@ -18,7 +18,7 @@ describe("観測端末", () => {
     expect(readArchive(scene).shadowVisible).toBe(true);
   });
 
-  it("本文の表示だけでは既読にならず、決定した一件のみ既読にする", () => {
+  it("カーソルを合わせた一件だけが既読になる", () => {
     const scene = createTestScene();
     unlockMemory(scene, "staff", "hikari-2");
     unlockMemory(scene, "staff", "hikari-3");

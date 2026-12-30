@@ -81,7 +81,7 @@ describe("チャプター3のヒント", () => {
     markSaeMemoryChecked(scene);
     expect(getChapter3Hint(scene)).toBe("目標：サエの鍵マークの記憶を解放しよう");
     unlockMemory(scene, "staff", "sae-8");
-    expect(getChapter3Hint(scene)).toBe("おすすめ：歪曲波が150以上になったら、サエに話しかけてみよう");
+    expect(getChapter3Hint(scene)).toBe("おすすめ：歪曲波が溜まってきたら、サエに話しかけてみよう");
     setDistortionWave(scene, 150);
     expect(getChapter3Hint(scene)).toBe("おすすめ：サエに話しかけてみよう");
     markSaeRequested(scene);
@@ -92,7 +92,7 @@ describe("チャプター3のヒント", () => {
     noticeShadowIncreaseIfPending(scene);
     expect(getChapter3Hint(scene)).toBe("おすすめ：影が増えていたことを、ナオキに伝えよう");
     unlockMemory(scene, "staff", "naoki-7");
-    expect(getChapter3Hint(scene)).toBe("おすすめ：歪曲波が450に達したら、メニューからタイムマシンを起動して朝に戻ってみよう");
+    expect(getChapter3Hint(scene)).toBe("おすすめ：タイムマシンを起動してみよう");
     unlockMemory(scene, "staff", "mirai-7");
     expect(getChapter3Hint(scene)).toBe("おすすめ：タイムマシンで朝に戻り、会議で記憶を共有しよう");
   });

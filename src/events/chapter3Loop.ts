@@ -58,6 +58,7 @@ import {
   NAOKI_SHADOW_LINES,
   NOTHING_TO_SHARE_LINES,
   RETURN_LINES,
+  SAE_AFTER_REQUEST_LINES,
   SAE_REPEAT_REQUEST_LINES,
   SAE_REQUEST_LINES,
   SAE_WAVE_PATTERN_LINES,
@@ -96,7 +97,9 @@ export function getChapter3TalkEvent(
   if (isWorldCollapsedThisLoop(scene)) return getCollapsedTalk(scene);
   const wave = getDistortionWave(scene);
   if (npcName === "サエ" && wave >= SAE_TALK_WAVE_THRESHOLD) {
-    const asksToCheckNaoki = getFirstShadowStage(scene) === "none" && !hasSaeRequestedThisLoop(scene);
+    const isBeforeFirstShadow = getFirstShadowStage(scene) === "none";
+    if (isBeforeFirstShadow && hasSaeRequestedThisLoop(scene)) return { lines: SAE_AFTER_REQUEST_LINES };
+    const asksToCheckNaoki = isBeforeFirstShadow && !hasSaeRequestedThisLoop(scene);
     if (!isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) {
       return {
         lines: asksToCheckNaoki ? [...SAE_WAVE_PATTERN_LINES, ...SAE_REQUEST_LINES] : SAE_WAVE_PATTERN_LINES,

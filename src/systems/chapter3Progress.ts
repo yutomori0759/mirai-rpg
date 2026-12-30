@@ -4,6 +4,7 @@ import { CHAPTER3_KEYS } from "./progressKeys";
 import { CAPTURE_BREAKDOWN_STAGE_COUNTS, SAE_TALK_WAVE_THRESHOLD, SHADOW_COUNT_FOR_NAOKI_NOTICE, TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
 import { findStaffMemoryEntry, isMemoryUnlocked, type StaffMember } from "./memory";
 import { savesThisLoop } from "./saveData";
+import { getGamePhase } from "../phase/gamePhase";
 
 // チャプター3（docs/scenario/chapter3.md）の進行状況。巻き戻しをまたいで残るもの（ミライが覚えている
 // 経験）と、1周ごとに戻るもの（その朝の会議で共有した内容など）を分けて、registryに持つ。
@@ -67,6 +68,12 @@ export function resetChaseAfterLoad(scene: Phaser.Scene): void {
   }
 }
 
+// チャプター3の最初は、メニューの「記憶を確認」でサエの記憶を見るまで動けない（チャプター1の最初の状態キャプチャと同じ扱い）。
+export const SAE_MEMORY_CHECK_GUIDE_TEXT = "Enterキーでメニューを開き、「記憶を確認」でサエの記憶を見てみよう";
+export function isWaitingForSaeMemoryCheck(scene: Phaser.Scene): boolean {
+  return getGamePhase(scene) === "chapter3_morning" && !getFlag(scene, KEYS.checkedSaeMemory) &&
+    !isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID);
+}
 // メニューの「記憶を確認」でサエの記憶を開いたときに呼ぶ。最初のヒントをここで切り替える。
 export function markSaeMemoryChecked(scene: Phaser.Scene): void {
   scene.registry.set(KEYS.checkedSaeMemory, true);
@@ -211,7 +218,7 @@ export function getChapter3Hint(scene: Phaser.Scene): string {
   if (isWorldCollapsedThisLoop(scene)) {
     return getDistortionWave(scene) >= TIME_MACHINE_WAVE_THRESHOLD
       ? "目標：何かがおかしい……。タイムマシンで、朝に戻らないと"
-      : `目標：何かがおかしい……。歪曲波を${TIME_MACHINE_WAVE_THRESHOLD}まで溜めて、朝に戻らないと`;
+      : "目標：何かがおかしい……。歪曲波を溜めて、朝に戻らないと";
   }
   if (!isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) {
     return getFlag(scene, KEYS.checkedSaeMemory)
@@ -224,7 +231,7 @@ export function getChapter3Hint(scene: Phaser.Scene): string {
     }
     return getDistortionWave(scene) >= SAE_TALK_WAVE_THRESHOLD
       ? "おすすめ：サエに話しかけてみよう"
-      : `おすすめ：歪曲波が${SAE_TALK_WAVE_THRESHOLD}以上になったら、サエに話しかけてみよう`;
+      : "おすすめ：歪曲波が溜まってきたら、サエに話しかけてみよう";
   }
   if (!isRequiredMemoryUnlocked(scene, NAOKI_REQUIRED_MEMORY_ID)) {
     return hasNoticedShadowIncrease(scene)

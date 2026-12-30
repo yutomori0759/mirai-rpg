@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { SAE_TALK_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
+import { TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
 
 // 記憶を分類する4つのカテゴリ。メニューの「記憶を確認」で、まずこの単位を選ぶ。
 // 本数・配分は仮（docs/world.md・docs/story.md・docs/characters.md・docs/enemies.mdの確定設定に
@@ -111,7 +111,7 @@ export const STAFF_MEMORIES: Record<StaffMember, MemoryEntry[]> = {
       title: "歪曲波とミライの行動",
       content: "（仮）ミライが動いたり何かしたりすると歪曲波が増えることが多い。ただし、会議のように移動を伴わない場面では増えにくい（サエの見立て）。",
       requiredForChapter: 3,
-      unlockHint: `歪曲波が${SAE_TALK_WAVE_THRESHOLD}以上のときに、サエに話しかけてみよう`,
+      unlockHint: "歪曲波が溜まってきたら、サエに話しかけてみよう",
     },
   ],
   yuji: [
@@ -153,7 +153,7 @@ export const STAFF_MEMORIES: Record<StaffMember, MemoryEntry[]> = {
       title: "影と歪曲波",
       content: "（仮）歪曲波が多いときほど、影がたくさん出てくる（ナオキの見立て）。",
       requiredForChapter: 3,
-      unlockHint: "影に追われて、影の数が増えていることに気づいたら、ナオキに話しかけてみよう",
+      unlockHint: "影に違和感があったら、ナオキに報告しよう",
     },
   ],
   hikari: [
@@ -198,7 +198,7 @@ export const STAFF_MEMORIES: Record<StaffMember, MemoryEntry[]> = {
       title: "タイムマシンの起動条件",
       content: `（仮）歪曲波が${TIME_MACHINE_WAVE_THRESHOLD}溜まるとタイムマシンを起動でき、3月3日の朝に戻れる。`,
       requiredForChapter: 3,
-      unlockHint: `歪曲波が${TIME_MACHINE_WAVE_THRESHOLD}に達したら、メニューからタイムマシンを起動して朝に戻ってみよう`,
+      unlockHint: "タイムマシンを起動してみよう",
     },
   ],
 };

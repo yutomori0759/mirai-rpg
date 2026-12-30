@@ -19,6 +19,10 @@ export const SAE_REQUEST_LINES: DialogueLine[] = [
   { speakerName: "サエ", portraitKey: "sae", text: "歪曲波と関係あるのかしら。ミライ、ちょっと様子を見てきてくれる？" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "うん、行ってみる" },
 ];
+// 空間研究室の様子を見てくるよう頼んだ後、まだ行っていないときにもう一度話しかけた場合。
+export const SAE_AFTER_REQUEST_LINES: DialogueLine[] = [
+  { speakerName: "サエ", portraitKey: "sae", text: "ナオキの様子、見てきてくれた？ 空間研究室にいるはずよ" },
+];
 // サエの記憶を解放した後の周で、まだ最初の影を見ていないとき。短い依頼だけにする。
 export const SAE_REPEAT_REQUEST_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "サエさん、歪曲波の様子はどう？" },

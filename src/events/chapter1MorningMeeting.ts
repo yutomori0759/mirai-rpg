@@ -55,14 +55,17 @@ export function walkToMeeting(scene: SharedSpaceScene, x: number, y: number, don
 
 // 5人とミライをテーブルの席に座らせ、カメラをテーブルの中心に合わせる（チャプター2の夜の会議・朝の報告用）。
 export function gatherAtMeetingTable(scene: SharedSpaceScene, deskGridX: number, deskGridY: number): void {
+  const center = { gridX: deskGridX, gridY: deskGridY + 0.5 };
   Object.entries(getMeetingSeats(deskGridX, deskGridY)).forEach(([name, seat]) => {
     const npc = scene.findNpcByName(name);
     if (npc) {
       scene.moveNpcSpriteTo(npc, seat.gridX, seat.gridY);
+      scene.faceStanding(npc, face(seat, center));
     }
   });
   const miraiSeat = getMiraiMeetingSeat(deskGridX, deskGridY);
   scene.movePlayerSpriteTo(miraiSeat.gridX, miraiSeat.gridY);
+  scene.faceStanding(null, "right");
   scene.focusCameraOnGrid(deskGridX, deskGridY + 0.5);
 }
 
