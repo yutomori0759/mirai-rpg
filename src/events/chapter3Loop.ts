@@ -194,9 +194,10 @@ export function runChapter3LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
     ? [
       ...SHARE_OPENING_LINES,
       ...topics.flatMap((id) => SHARE_LINES_BY_MEMORY_ID[id]),
-      ...(isComplete ? SHARE_COMPLETE_LINES : SHARE_INCOMPLETE_LINES),
+      // TODO: 3つとも共有したときは、chapter4.mdの会議へそのまま続ける。今は会議を締めずに自由行動に戻る。
+      ...(isComplete ? SHARE_COMPLETE_LINES : [...SHARE_INCOMPLETE_LINES, ...MEETING_CLOSING_LINES]),
     ]
-    : NOTHING_TO_SHARE_LINES;
+    : [...NOTHING_TO_SHARE_LINES, ...MEETING_CLOSING_LINES];
   const lines: DialogueLine[] = [
     ...MEETING_QUESTION_LINES,
     {
@@ -213,10 +214,9 @@ export function runChapter3LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
             if (isComplete) markReachedChapter4(scene);
           },
         },
-        { label: "特にないよ", lines: KEEP_SECRET_LINES, onSelect: () => setSharedRequiredCount(scene, 0) },
+        { label: "特にないよ", lines: [...KEEP_SECRET_LINES, ...MEETING_CLOSING_LINES], onSelect: () => setSharedRequiredCount(scene, 0) },
       ],
     },
-    ...MEETING_CLOSING_LINES,
   ];
   gatherAtMeetingTable(scene, deskGridX, deskGridY);
   scene.fadeOutWhiteFlash(() => {
@@ -234,7 +234,7 @@ export function runChapter3LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
     });
   });
 }
-// チャプター3の最初の影。歪曲波が200以上で空間研究室に入り、数歩歩くと現れる。
+// チャプター3の最初の影。歪曲波がFIRST_SHADOW_WAVE_THRESHOLD以上で空間研究室に入り、数歩歩くと現れる。
 // 影は、ミライから部屋の中央（装置）の方へ4マス離れた位置に出す。画面内に見えて、入ってきた扉の側が空く。
 const FIRST_SHADOW_STEPS_AFTER_ENTERING = 3;
 const FIRST_SHADOW_DISTANCE_TILES = 4;

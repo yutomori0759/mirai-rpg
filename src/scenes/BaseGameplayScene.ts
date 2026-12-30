@@ -531,9 +531,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   private previewChoices(): void {
     const answers = ["巻き戻したことを話す", "時計を見せる", "今は、黙っておく"];
     const replies = [
-      "あのね。今日の朝に戻ったの、これで、もう３回目なんだ。",
+      "あのね。今日の朝に戻ったの、これで、もう3回目なんだ。",
       "この時計、さっきからずっと、同じところで針が止まるの。",
-      "……ううん。ごめんね、ヒカリさん。もうちょっとだけ、考えさせて。",
+      "……ううん。ごめんね、ヒカリ。もうちょっとだけ、考えさせて。",
     ];
     this.startEventDialogue([{
       speakerName: "ヒカリ", portraitKey: "hikari",

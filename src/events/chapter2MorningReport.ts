@@ -29,7 +29,7 @@ const REPORT_AFTER_ATTACH_LINES: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "……よし、付けたよ。歪曲波の表示、見えてる？" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "見えた！ ありがとう、ヒカリ！" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "じゃあ……今日からは、普段のとおり過ごしながら、歪曲波と影のことも、みんなで気にかけていくってことで" },
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ええ、そうしましょう" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "うん、そうしよう" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "一応確認なんだけど、ミライにとって、この朝は何回目かな？" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……？ ……あ！" },
   {

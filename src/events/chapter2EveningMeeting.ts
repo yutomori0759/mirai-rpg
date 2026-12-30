@@ -14,7 +14,7 @@ const EVENING_MEETING_LINES: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "うん。朝の会議で初めて測ったときには、もうあの量が溜まってた。でも、そこからはほとんど増えてないの。会議の間も、日中も" },
   { speakerName: "サエ", portraitKey: "sae", text: "……つまり、大きく増えたのは、今朝ミライが起きてから会議が始まるまでの間、ということね" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "朝と、それからで……何か違ったのかな" },
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "分かりません。ただの偶然かもしれませんし……何か条件があるのかもしれません" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "分からない。ただの偶然かもしれないし……何か条件があるのかもしれないね" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "それと、ミライ用の計測パーツ、今夜のうちに仕上げちゃうね。サエさん、配線だけ見てもらってもいい？" },
   { speakerName: "サエ", portraitKey: "sae", text: "もちろん。明日の朝には付けられるようにしましょう" },
   { speakerName: "サエ", portraitKey: "sae", text: "とにかく、今日は何事もなく終わってよかった。ミライ、ゆっくり休んでね" },

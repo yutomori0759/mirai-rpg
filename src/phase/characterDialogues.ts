@@ -161,6 +161,13 @@ export const AFTER_MEETING_NAOKI_LINE_SETS: DialogueLine[][] = [
   ],
 ];
 
+// 時間研究室（TimeLabScene）でヒカリに話しかけたときの会話。日課の状態キャプチャを取る前。
+export const BEFORE_CAPTURE_HIKARI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ミライ", portraitKey: "mirai", text: "ヒカリ、準備できた？" },
+    { speakerName: "ヒカリ", portraitKey: "hikari", text: "うん、いつでも。状態キャプチャ、お願いね" },
+  ],
+];
 // 時間研究室（TimeLabScene）でヒカリに話しかけたときの会話。
 // chapter1.mdシーン3「日課の状態キャプチャ」のイベントを見終えた後の再会話用。
 export const AFTER_MEETING_HIKARI_LINE_SETS: DialogueLine[][] = [
@@ -179,7 +186,7 @@ export const AFTER_MEETING_HIKARI_LINE_SETS: DialogueLine[][] = [
 
 export const DAY02_MORNING_TADAYUKI_LINE_SETS: DialogueLine[][] = [
   [
-    { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……ミライ、まだ何か話したいことがあるなら、いつでも聞くよ" },
+    { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……ミライ、何か話したいことがあるなら、いつでも聞くよ" },
   ],
 ];
 
@@ -251,6 +258,12 @@ export const AFTER_DAY02_MEETING_NAOKI_LINE_SETS: DialogueLine[][] = [
   ],
 ];
 
+// 3月2日の夜の会議から3月3日の朝の報告まで（計測パーツを付ける前）のヒカリの会話。
+export const AFTER_DAY02_MEETING_HIKARI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "ヒカリ", portraitKey: "hikari", text: "ミライ用のパーツ、もうすぐできるからね" },
+  ],
+];
 // gamePhaseが"chapter3_morning"（3月3日の自由行動）のとき、時間研究室でヒカリに話しかけたときの会話。
 // タダユキ・サエ・ユウジ・ナオキは、前日の役割分担の続き（AFTER_DAY02_MEETING_*）を使う。
 export const CHAPTER3_MORNING_HIKARI_LINE_SETS: DialogueLine[][] = [
@@ -276,13 +289,13 @@ export const CHAPTER3_SHARED_ONE_YUJI_LINE_SETS: DialogueLine[][] = [
   [{ speakerName: "ユウジ", portraitKey: "yuji", text: "共有してもらった内容は記録しました。日付指定の研究にも関係があるかもしれません" }],
 ];
 export const CHAPTER3_SHARED_ONE_NAOKI_LINE_SETS: DialogueLine[][] = [
-  [{ speakerName: "ナオキ", portraitKey: "naoki", text: "ミライ、何回もこの朝をやってたんだな……。一人で抱えさせて悪かった。俺も本気で調べる" }],
+  [{ speakerName: "ナオキ", portraitKey: "naoki", text: "この朝、ミライはもう経験してたんだな……。一人で抱えさせて悪かった。俺も本気で調べる" }],
 ];
 export const CHAPTER3_SHARED_ONE_HIKARI_LINE_SETS: DialogueLine[][] = [
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "サエさんが手伝ってくれてるの。ミライの話、ちゃんと数字で裏付けたいからね" }],
 ];
 export const CHAPTER3_SHARED_TWO_TADAYUKI_LINE_SETS: DialogueLine[][] = [
-  [{ speakerName: "タダユキ", portraitKey: "tadayuki", text: "手がかりが二つ揃ったね。……あと一つ、何かが足りない気がする" }],
+  [{ speakerName: "タダユキ", portraitKey: "tadayuki", text: "手がかりが揃ってきたね。……でも、まだ何かが足りない気がする" }],
 ];
 export const CHAPTER3_SHARED_TWO_SAE_LINE_SETS: DialogueLine[][] = [
   [{ speakerName: "サエ", portraitKey: "sae", text: "記録を見る限り、ミライの話とほとんど一致してる。あとは、何が引き金なのかね" }],

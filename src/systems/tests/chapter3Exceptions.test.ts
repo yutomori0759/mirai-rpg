@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest";
+import { createTestScene } from "./testScene";
+import type { BaseGameplayScene } from "../../scenes/BaseGameplayScene";
+import { getChapter3TalkEvent } from "../../events/chapter3Loop";
+import { SAE_REPEAT_REQUEST_LINES, SAE_REQUEST_LINES, SAE_WAVE_PATTERN_LINES } from "../../events/chapter3Dialogues";
+import {
+  getChapter3Hint,
+  getFirstShadowStage,
+  hasSaeRequestedThisLoop,
+  markSaeRequested,
+  resetChaseAfterLoad,
+  setFirstShadowStage,
+  startNextChapter3Loop,
+} from "../chapter3Progress";
+import { setDistortionWave } from "../distortionWave";
+import { TIME_MACHINE_WAVE_THRESHOLD } from "../distortionWaveThresholds";
+import { getTargetEnemyCount, shouldSpawnEnemyOnMove } from "../enemies";
+import { unlockMemory } from "../memory";
+import { loadSnapshot, saveSnapshot, savesThisLoop } from "../saveData";
+import { setGamePhase } from "../../phase/gamePhase";
+function createChapter3Scene() {
+  const scene = createTestScene();
+  setGamePhase(scene, "chapter3_morning");
+  return scene;
+}
+const talk = (scene: ReturnType<typeof createTestScene>, npcName: string) =>
+  getChapter3TalkEvent(scene as unknown as BaseGameplayScene, npcName);
+describe("最初の影（空間研究室の固定イベント）", () => {
+  it("報告を終えるまでは、影が自然には出ない", () => {
+    const scene = createChapter3Scene();
+    setDistortionWave(scene, 300);
+    for (const stage of ["none", "chasing", "returning", "unreported"] as const) {
+      setFirstShadowStage(scene, stage);
+      expect(getTargetEnemyCount(scene)).toBe(0);
+      expect(shouldSpawnEnemyOnMove(scene)).toBe(false);
+    }
+    setFirstShadowStage(scene, "done");
+    expect(getTargetEnemyCount(scene)).toBe(2);
+  });
+  it("世界崩壊中で報告できなかった影は、次の周でやり直す。報告済みならやり直さない", () => {
+    const scene = createChapter3Scene();
+    setFirstShadowStage(scene, "unreported");
+    startNextChapter3Loop(scene, true);
+    expect(getFirstShadowStage(scene)).toBe("none");
+    setFirstShadowStage(scene, "returning");
+    startNextChapter3Loop(scene, false);
+    expect(getFirstShadowStage(scene)).toBe("none");
+    setFirstShadowStage(scene, "done");
+    startNextChapter3Loop(scene, false);
+    expect(getFirstShadowStage(scene)).toBe("done");
+  });
+  it("逃げている途中のセーブをロードすると最初からになり、戻る途中ならそのまま続く", () => {
+    const scene = createChapter3Scene();
+    setFirstShadowStage(scene, "chasing");
+    saveSnapshot(scene, 0, 0);
+    setFirstShadowStage(scene, "done");
+    loadSnapshot(scene, 0);
+    resetChaseAfterLoad(scene);
+    expect(getFirstShadowStage(scene)).toBe("none");
+    setFirstShadowStage(scene, "returning");
+    resetChaseAfterLoad(scene);
+    expect(getFirstShadowStage(scene)).toBe("returning");
+  });
+});
+describe("サエの依頼", () => {
+  it("最初の影をまだ見ていなければ、サエの会話の最後に空間研究室への依頼を付ける", () => {
+    const scene = createChapter3Scene();
+    setDistortionWave(scene, 149);
+    expect(talk(scene, "サエ")).toBeNull();
+    setDistortionWave(scene, 150);
+    expect(talk(scene, "サエ")?.lines).toEqual([...SAE_WAVE_PATTERN_LINES, ...SAE_REQUEST_LINES]);
+  });
+  it("サエより先に最初の影を見ていたら、依頼は付けない", () => {
+    const scene = createChapter3Scene();
+    setDistortionWave(scene, 150);
+    setFirstShadowStage(scene, "done");
+    expect(talk(scene, "サエ")?.lines).toEqual(SAE_WAVE_PATTERN_LINES);
+  });
+  it("記憶を解放した後の周では、短い依頼を1周に1回だけ流す", () => {
+    const scene = createChapter3Scene();
+    setDistortionWave(scene, 150);
+    unlockMemory(scene, "staff", "sae-8");
+    expect(talk(scene, "サエ")?.lines).toBe(SAE_REPEAT_REQUEST_LINES);
+    markSaeRequested(scene);
+    expect(talk(scene, "サエ")).toBeNull();
+    startNextChapter3Loop(scene, false);
+    expect(hasSaeRequestedThisLoop(scene)).toBe(false);
+    expect(talk(scene, "サエ")?.lines).toBe(SAE_REPEAT_REQUEST_LINES);
+    setFirstShadowStage(scene, "done");
+    expect(talk(scene, "サエ")).toBeNull();
+  });
+});
+describe("世界崩壊中の会話と目的", () => {
+  it("必須の記憶の会話は起きず、言葉が届かない会話になる", () => {
+    const scene = createChapter3Scene();
+    setDistortionWave(scene, 200);
+    scene.registry.set("savesThisLoop", 10);
+    const saeTalk = talk(scene, "サエ");
+    expect(saeTalk?.lines).not.toContain(SAE_WAVE_PATTERN_LINES[0]);
+    expect(saeTalk?.lines.every((line) => line.speakerName === "ミライ")).toBe(true);
+  });
+  it("目的欄は、タイムマシンを起動できる量の前後で文が変わる", () => {
+    const scene = createChapter3Scene();
+    scene.registry.set("savesThisLoop", 10);
+    setDistortionWave(scene, TIME_MACHINE_WAVE_THRESHOLD - 1);
+    expect(getChapter3Hint(scene)).toContain(`歪曲波を${TIME_MACHINE_WAVE_THRESHOLD}まで溜めて`);
+    setDistortionWave(scene, TIME_MACHINE_WAVE_THRESHOLD);
+    expect(getChapter3Hint(scene)).toContain("タイムマシンで、朝に戻らないと");
+  });
+});
+describe("世界崩壊の回数に数えないセーブ", () => {
+  it("イベントの状態キャプチャ（チャプター2シーン13の会議の最後）は数えない", () => {
+    const scene = createChapter3Scene();
+    saveSnapshot(scene, 0, 0, "eventRefresh");
+    expect(savesThisLoop(scene)).toBe(0);
+    saveSnapshot(scene, 0, 0);
+    saveSnapshot(scene, 0, 0, "eventRefresh");
+    expect(savesThisLoop(scene)).toBe(1);
+  });
+});

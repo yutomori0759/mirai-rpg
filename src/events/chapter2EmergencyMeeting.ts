@@ -9,14 +9,14 @@ import { startChapter2Daytime } from "./chapter2Daytime";
 // この後に歩いて円卓へ移動する。台詞はchapter2.mdの全文から、ゲーム用に短くしたもの
 // （省いた行は台本に［ゲームでは省略］と書いてある）。
 const MEETING_INTRO_LINES: DialogueLine[] = [
-  { speakerName: "ミライ", portraitKey: "mirai", text: "皆！聞いて欲しいことがある...！！！あのね、、、" },
-  { speakerName: "ナオキ", portraitKey: "naoki", text: "大丈夫か！？ミライ！！ゆっくりで大丈夫、落ち着いて落ち着いて" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "みんな！ 聞いてほしいことがあるの……！ あのね……" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "ど、どうした！？ ミライ、大丈夫か？ ゆっくりでいいから、落ち着いて、な？" },
 ];
 
 // シーン2〜5。前の周回の報告、歪曲波の計測、方針、影の仮説、安全対策。
 const MEETING_LINES_REPORT: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……ミライ、顔色が悪いね" },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "昨日……ううん、たぶん昨日のことなんだけど……" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "今日の……ううん、私にとっては、さっきまでのことなんだけど……" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "黒い影が出てきて……ヒカリとユウジさんが、目の前から消えちゃったの。私、ひとりで追い詰められて……気づいたら、時間を戻してた" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "私とユウジさんが、消えた……？" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……信じるよ。ミライがそんな話を作る理由がない" },
@@ -28,12 +28,13 @@ const MEETING_LINES_REPORT: DialogueLine[] = [
   { speakerName: "サエ", portraitKey: "sae", text: "今一番大事なのは、ミライの状況を理解して、安全を確保すること" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "俺の実験も止める、ってことっすよね" },
   { speakerName: "サエ", portraitKey: "sae", text: "ええ。しばらくお休みしてもらうわ" },
-  { speakerName: "ナオキ", portraitKey: "naoki", text: "俺の空間制御実験の副作用、ってのもあり得る……。もしそうなら、俺が必ず突き止める" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "……分かった。もしかしたら、影は俺の空間制御実験の副作用かもしれない……。もしそうなら、俺が必ず突き止める" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "まだ何も分かっていません。誰のせいとも決めつけないでおきましょう" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "警備員、増やしてもらうのはどうっすか？ 廊下に立ってもらうとか" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ミライ。ヒカリさんもユウジくんも、影が現れた瞬間に、目の前から消えたんだよね？" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "うん……本当に、一瞬で" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "つまり、ミライ以外の誰かが同じ場にいても、影そのものは見えていない可能性が高いです。警備員を置いても、何も見えないまま、何もできないでしょう" },
-  { speakerName: "ヒカリ", portraitKey: "hikari", text: "それと……さっきは私の端末で計測しただけだから、ミライ自身が歪曲波の量を見られるようにしたいな" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "それと……さっきは私の端末で測っただけだから、ミライ自身が歪曲波の量を見られるようにしたいな" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "計測器のパーツを転用できませんか？" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "できると思う。でも、ミライの身体に付けるものだから、ちゃんと調整したいの。少し時間をちょうだい" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "それまでは、私がそばにいて、ときどき測るね" },
@@ -54,7 +55,7 @@ const MEETING_LINES_TIME_LEAP: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "過去に戻って、前と違う未来を作れた、ということです。やり直しがきくんですよ" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……じゃあ、地球も……" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "可能性はあると思う。今はまだ希望に近いけどね" },
-  { speakerName: "ユウジ", portraitKey: "yuji", text: "その朝の時点で、私やヒカリさんは、前の記憶を持っていません" },
+  { speakerName: "ユウジ", portraitKey: "yuji", text: "一つ、確認させてください。ミライが戻った朝の時点で、私やヒカリさんは、前の記憶を持っていませんでした。戻ったのは、ミライだけです" },
   { speakerName: "サエ", portraitKey: "sae", text: "私たちごと戻せるかどうかは、まだ分からない、ってことね" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……覚えておく。全部" },
 ];
@@ -67,11 +68,11 @@ const MEETING_LINES_PROMISE: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "時間を戻したとき、今日の朝に戻ったんだけど……これって、いつにでも戻れるものなのかな" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……今のところは分からない。たまたま今朝だったのかもしれない" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "でも、ミライがいつ時間を戻すことになっても、僕たちの目指す場所は変わらない" },
-  { speakerName: "サエ", portraitKey: "sae", text: "初号機が動いた、あの隕石の前の日。そこに戻ることが、そもそもの研究所の目的だったものね" },
+  { speakerName: "サエ", portraitKey: "sae", text: "隕石が落ちる前の、初号機が動いたあの日。そこに戻ることが、そもそもの研究所の目的だったものね" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ミライが今日みたいに自分の意思で時間を戻せるなら、戻る先をあの日に合わせられるよう、調整する研究を進めましょう" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "次に戻る先が、今日の朝と同じとは限らない。昨日かもしれないし、もっと前かもしれない" },
   { speakerName: "ユウジ", portraitKey: "yuji", text: "どの時点に戻ったとしても、私たちは変わらずミライの味方です" },
-  { speakerName: "ナオキ", portraitKey: "naoki", text: "俺らが忘れてても、ミライが覚えてるから大丈夫っす" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "俺らが忘れてても、ミライが話してくれたら、何回だって一緒に考えるからな" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……うん。ありがとう、みんな" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "今日話したことは、全部ミライの記憶に残しておいてほしい。次にどの朝から始まっても、まずそれを思い出してくれればいい" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "分かった。約束する" },
@@ -82,9 +83,9 @@ const MEETING_LINES_ROLES: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ヒカリさんは、ミライについていてあげてください。何かあったとき、一番近くにいてほしいので" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "うん、分かった。ミライ、今日は一緒にいるね" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "歪曲波と、その根源については、僕とサエさんで整理し直します" },
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ユウジくんは、タイムマシンの日付指定の方法と、ミライの仕様をもう一度確認してもらえますか" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ユウジくんは、タイムマシンの日付指定の方法と、ミライの仕様をもう一度確認してもらえるかな" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ナオキくんは、空間制御との関連を調べてください。影の正体に一番近いのは、ナオキくんの専門分野だと思います" },
-  { speakerName: "ナオキ", portraitKey: "naoki", text: "任せてください。ミライをこれ以上怖い目にあわせないためにも、俺が調べます" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "任せてくれ。ミライをこれ以上怖い目にあわせないためにも、俺が調べる" },
   { speakerName: "サエ", portraitKey: "sae", text: "気をつけてね、ミライ" },
 ];
 

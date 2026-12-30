@@ -4,7 +4,7 @@ import { TIME_MACHINE_WAVE_THRESHOLD } from "../systems/distortionWaveThresholds
 // docs/scenario/chapter3.md のイベント会話。研究員に話しかけたときに条件がそろっていれば、
 // 通常の会話の代わりにこちらを再生して記憶を解放する（chapter3Loop.ts参照）。
 
-// 必須の記憶1（sae-8）：歪曲波が100以上の状態でサエと話す。
+// 必須の記憶1（sae-8）：歪曲波がSAE_TALK_WAVE_THRESHOLD以上の状態でサエと話す。
 export const SAE_WAVE_PATTERN_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "サエさん、歪曲波をずっと見てて気づいたんだけど……動き方に、法則っぽいものがある気がするの" },
   { speakerName: "サエ", portraitKey: "sae", text: "あら、気づいた？ そうね……ミライが動いたり、何かしたりすると増えることが多いみたい" },
@@ -22,7 +22,7 @@ export const SAE_REQUEST_LINES: DialogueLine[] = [
 // サエの記憶を解放した後の周で、まだ最初の影を見ていないとき。短い依頼だけにする。
 export const SAE_REPEAT_REQUEST_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "サエさん、歪曲波の様子はどう？" },
-  { speakerName: "サエ", portraitKey: "sae", text: "ミライが動くと増える、いつもの感じね。……それより、ナオキがぼやいてたわ。空間研究室の装置の数値が、今朝からずっと落ち着かないって" },
+  { speakerName: "サエ", portraitKey: "sae", text: "今のところ、大きな変化はないわね。……それより、ナオキがぼやいてたわ。空間研究室の装置の数値が、今朝からずっと落ち着かないって" },
   { speakerName: "サエ", portraitKey: "sae", text: "ミライ、ちょっと様子を見てきてくれる？" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "うん、行ってみる" },
 ];
@@ -96,7 +96,7 @@ export const HIKARI_CAPTURE_DANGER_LINES: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "キャプチャ？ どうしたの" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "前の朝で、キャプチャを何回も続けたら……みんなの顔がおかしくなって、話も通じなくなったの" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "え……それ、本当？" },
-  { speakerName: "ヒカリ", portraitKey: "hikari", text: "……この機能、具体的な用途がまだちゃんと見えてないのよね。ミライがそんな経験をしたなら、あまり多用しない方がいいかもしれないね……" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "……この機能、具体的な用途がまだちゃんと見えてないんだよね。ミライがそんな経験をしたなら、あまり多用しない方がいいかもしれない……" },
 ];
 
 // 世界崩壊の最中に、2回目以降に研究員へ話しかけたとき。意思疎通がほとんど取れない。
@@ -148,12 +148,12 @@ export const SHARE_LINES_BY_MEMORY_ID: Record<string, DialogueLine[]> = {
     { speakerName: "ユウジ", portraitKey: "yuji", text: "起動の条件が分かったのは大きいですね。記録しておきます" },
   ],
   "research-24": [
-    { speakerName: "ミライ", portraitKey: "mirai", text: "それと、状態キャプチャをすると、歪曲波が増えてる気がするの" },
+    { speakerName: "ミライ", portraitKey: "mirai", text: "状態キャプチャをすると、歪曲波が増えてる気がするの" },
     { speakerName: "ヒカリ", portraitKey: "hikari", text: "キャプチャで……？ 確かに、あれもミライの状態に手を加える操作だもんね。気をつけて使おう" },
   ],
   "research-25": [
     { speakerName: "ミライ", portraitKey: "mirai", text: "キャプチャを何回も続けたら、みんなの顔がおかしくなって……話も通じなくなったの" },
-    { speakerName: "ヒカリ", portraitKey: "hikari", text: "え……それ、本当？ ……あの機能、まだ用途がちゃんと見えてないのよね。あまり多用しない方がいいかも" },
+    { speakerName: "ヒカリ", portraitKey: "hikari", text: "え……それ、本当？ ……あの機能、まだ用途がちゃんと見えてないんだよね。あまり多用しない方がいいかも" },
   ],
 };
 
@@ -172,7 +172,7 @@ export const SHARE_INCOMPLETE_LINES: DialogueLine[] = [
 ];
 
 export const SHARE_COMPLETE_LINES: DialogueLine[] = [
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……三つとも、ちゃんと繋がっている気がします。少し、皆で整理して考えてみましょう" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "……今の話、全部繋がっている気がします。少し、皆で整理して考えてみましょう" },
 ];
 
 export const MEETING_CLOSING_LINES: DialogueLine[] = [
@@ -201,7 +201,7 @@ export const FIRST_SHADOW_ESCAPED_LINES: DialogueLine[] = [
 
 // 空間研究室に戻ったときの、ナオキへの報告。
 export const FIRST_SHADOW_REPORT_LINES: DialogueLine[] = [
-  { speakerName: "ナオキ", portraitKey: "naoki", text: "ミライ！？ 急に飛び出していったけど、どうした！？" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "ミライ？ どうした、そんなに慌てて" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "影が出たの！ ナオキのすぐ近くに……！" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "……俺、ずっとここにいたけど、何も見えなかったぞ" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……やっぱり、私にしか見えないんだ" },

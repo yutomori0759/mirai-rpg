@@ -21,9 +21,10 @@ const FIRST_MORNING_LINES: DialogueLine[] = [
 // chapter2.mdシーン1「起床 — 前の記憶を抱えたまま」の第一声。chapter1_corneredからの初回完全巻き戻し
 // 直後、ミライの個室で目覚めた瞬間に1回だけ再生する（前の周回の惨劇をミライ自身が覚えている）。
 const DAY02_MORNING_LINES: DialogueLine[] = [
-  { speakerName: "ミライ", portraitKey: "mirai", text: "……あ" },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "……今朝に戻ったんだ" },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "……みんな、大丈夫だったよね……？" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……え？" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……ここ、私の部屋……？ さっきまで、影に囲まれてて……" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……戻ったんだ。今日の朝に" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "ヒカリとユウジさん、無事かな……。みんなに伝えなきゃ……！" },
 ];
 
 // DAY02_MORNING_LINESを再生済みかどうかを覚えておくregistryキー。chapter2_morningのまま

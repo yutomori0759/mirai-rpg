@@ -45,7 +45,7 @@ const DAYTIME_STOPS: DaytimeStop[] = [
     hikari: [8, 5],
     lines: [
       { speakerName: "ユウジ", portraitKey: "yuji", text: "日付指定の仕組みは、まだ手がかりの段階です。ですが、調べる範囲は絞れてきました" },
-      { speakerName: "ヒカリ", portraitKey: "hikari", text: "ユウジさん、計測器の小さい部品、ひとつもらってもいい？ ミライ用のパーツに使いたくて" },
+      { speakerName: "ヒカリ", portraitKey: "hikari", text: "ユウジさん、計測器の小さい部品、ひとついただいてもいいですか？ ミライ用のパーツに使いたくて" },
       { speakerName: "ユウジ", portraitKey: "yuji", text: "どうぞ。合うものがなければ言ってください。削り出します" },
       { speakerName: "ミライ", portraitKey: "mirai", text: "ありがとう、ユウジさん" },
     ],
@@ -57,7 +57,7 @@ const DAYTIME_STOPS: DaytimeStop[] = [
     miraiFacing: "right",
     hikari: [9, 9],
     lines: [
-      { speakerName: "ナオキ", portraitKey: "naoki", text: "実験は止めてるっすよ。今日は、測るだけ" },
+      { speakerName: "ナオキ", portraitKey: "naoki", text: "実験は止めてるよ。今日は、測るだけ" },
       { speakerName: "ナオキ", portraitKey: "naoki", text: "影と空間制御の関係、今のところは何も出てこないな……。ミライ、怖かっただろ。原因は、絶対に俺が見つけるからな" },
       { speakerName: "ヒカリ", portraitKey: "hikari", text: "……うん、やっぱりほとんど増えてない" },
       { speakerName: "ヒカリ", portraitKey: "hikari", text: "今日は、何も起きないといいね" },
