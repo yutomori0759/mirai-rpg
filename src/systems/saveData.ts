@@ -44,6 +44,9 @@ export function savesThisLoop(scene: Phaser.Scene): number {
 export function resetLoopSaves(scene: Phaser.Scene): void {
   scene.registry.set(SAVE_COUNT, 0);
 }
+export function setSavesThisLoop(scene: Phaser.Scene, count: number): void {
+  scene.registry.set(SAVE_COUNT, count);
+}
 
 /**
  * 今の状態をスナップショットとして保存する。Xキーのセーブ操作から呼ぶ。

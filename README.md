@@ -26,6 +26,7 @@ npm run dev
 起動後、ブラウザが自動で開き `http://localhost:5173/` にアクセスできる（自動で開かない場合は手動でアクセス）。コードを編集すると自動でリロードされる。
 
 終了するには、ターミナルで `Ctrl + C` を押す。
+途中の状態から始めるときは、URLに `?debugState=<名前>` を付ける（例：`http://localhost:5173/?debugState=chapter3_free`）。使える名前と中身は `src/systems/debugStates.ts` の `DEBUG_STATES`。フェーズだけを変えるときは `?debugPhase=<フェーズ>`。
 
 ## テスト
 テストの決まりは [docs/testing.md](docs/testing.md) にまとめている。

@@ -1,4 +1,6 @@
 import { expect, type Page } from "@playwright/test";
+import type { DebugStateName } from "../src/systems/debugStates";
+import { SAVED_PROGRESS_KEYS } from "../src/systems/progressKeys";
 
 // ゲームの中身（Phaserのシーン・registry）を読むための窓口。main.tsが開発サーバーのときだけwindow.gameを出している。
 export type GameState = {
@@ -17,7 +19,14 @@ export type GameState = {
 };
 
 export async function startAt(page: Page, phase: string): Promise<void> {
-  await page.goto(`/?debugPhase=${phase}`);
+  await startWithQuery(page, `debugPhase=${phase}`);
+}
+// 記憶や進行状況も含めた途中の状態（src/systems/debugStates.ts）から始める。
+export async function startFrom(page: Page, debugState: DebugStateName): Promise<void> {
+  await startWithQuery(page, `debugState=${debugState}`);
+}
+async function startWithQuery(page: Page, query: string): Promise<void> {
+  await page.goto(`/?${query}`);
   await page.waitForFunction(() => {
     const game = (window as any).game;
     const scene = game?.scene.getScenes(true)[0];
@@ -188,4 +197,26 @@ export async function stepOnce(page: Page, key: string): Promise<void> {
     await page.keyboard.up(key);
   }
   await page.waitForTimeout(400);
+}
+// チャプターの始まりのプリセットが、実際に遊んで来た状態と同じかを比べるための要約。歪曲波・セーブ回数・位置は比べない。
+export function progressSummary(page: Page): Promise<Record<string, unknown>> {
+  return page.evaluate((savedKeys) => {
+    const registry = (window as any).game.registry;
+    const entries = Object.entries(registry.getAll() as Record<string, unknown>);
+    return {
+      phase: registry.get("gamePhase"),
+      loopNo: registry.get("loopNo"),
+      timeOfDay: registry.get("timeOfDay") ?? "morning",
+      memoryUnlocked: entries.filter(([key, value]) => key.startsWith("memory:") && value === true).map(([key]) => key).sort(),
+      memoryCorrupted: entries.filter(([key, value]) => key.startsWith("memoryCorrupted:") && value === true).map(([key]) => key).sort(),
+      progress: Object.fromEntries(savedKeys.map((key) => [key, registry.get(key)]).filter(([, value]) => value !== undefined)),
+    };
+  }, [...SAVED_PROGRESS_KEYS]);
+}
+export async function expectSameProgressAsDebugState(page: Page, debugState: DebugStateName): Promise<void> {
+  const played = await progressSummary(page);
+  const preset = await page.context().newPage();
+  await startFrom(preset, debugState);
+  expect(await progressSummary(preset)).toEqual(played);
+  await preset.close();
 }

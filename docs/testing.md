@@ -45,6 +45,7 @@
 | `systems/tests/memory.test.ts` | 記憶の解放・既読・破損と、配置の決まり |
 | `systems/tests/archive.test.ts` | メニューの記憶の一覧（未解放の枠、表示する条件、既読） |
 | `systems/tests/progress.test.ts` | 進行状況の記録が宣言どおりにセーブ・ロード・巻き戻しされるか、キーを直接書いていないか |
+| `systems/tests/debugStates.test.ts` | 途中の状態のプリセットで、そのプリセットの決まり（動けるか、崩壊しているか等）が成り立つか |
 | `systems/tests/saveData.test.ts` | セーブ・ロードで戻るもの、世界崩壊の回数に数えないセーブ |
 | `systems/tests/breakdown.test.ts` | セーブ回数による崩れの段階 |
 | `systems/tests/notifications.test.ts` | 通知の順番、目的のトースト |
@@ -61,7 +62,10 @@
 
 ## 5. 通しのテストの書き方
 
-- 各テストは`startAt(page, "<フェーズ>")`で、URLの`?debugPhase=`から始める。テスト同士は状態を共有しない（並べて流すため）。
+- 各テストは、途中の状態のプリセットから始める。テスト同士は状態を共有しない（並べて流すため）。
+  - `startFrom(page, "<プリセット>")`：URLの`?debugState=`。記憶・進行状況も含めて、実際に遊んで来たのと同じ状態を作る（`src/systems/debugStates.ts`）。基本はこちらを使う。
+  - `startAt(page, "<フェーズ>")`：URLの`?debugPhase=`。フェーズだけを変える。チャプター1のように、それまでに集めた記憶がない場面で使う。
+- プリセットは、実際の進行と同じ関数を呼んで作る。チャプターの始まりのプリセット（`chapter2_start`・`chapter3_start`）は、前のチャプターの通しのテストの最後に`expectSameProgressAsDebugState`で、実際に遊んで来た状態と記憶・進行状況が同じかを比べる。プリセットを足したら、`debugStates.test.ts`に「そのプリセットで成り立つ決まり」を足す（どのプリセットでも部屋に立てることは`e2e/debugStates.spec.ts`が確かめる）。
 - 部品は`e2e/helpers.ts`にまとめている。新しい操作が必要になったら、テストに直接書かずにここへ足す。
 
 | 部品 | 使い方 |
@@ -73,6 +77,7 @@
 | `talkTo(page, name)` | NPCの隣に立って話しかけ、会話を最後まで読む |
 | `stepOnce(page, key)` | 1マス歩く。位置が変わるまで押し続け、歩けなければ失敗にする（`talkTo`の後はNPCの方を向いているので、その方向には歩けない） |
 | `saveFromMenu(page)`・`openMenuItem(page, label)` | メニューからセーブする・項目を選ぶ |
+| `expectSameProgressAsDebugState(page, name)` | 今の記憶・進行状況が、プリセットから始めたときと同じかを比べる（歪曲波・セーブの回数・位置は比べない） |
 | `setDistortionWave`・`setRegistry` | 条件を満たした状態を作る（歩いて溜める代わり） |
 
 - ゲームの状態は、開発サーバーのときだけ出している`window.game`から読む（`src/main.ts`）。

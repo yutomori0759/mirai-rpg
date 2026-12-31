@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   enterRoom,
+  expectSameProgressAsDebugState,
   hold,
   isMemoryUnlocked,
   readDialogues,
@@ -69,4 +70,5 @@ test("チャプター1を最後まで通せる", async ({ page }) => {
   const wakeUp = await readDialogues(page);
   expect(wakeUp[0]).toBe("……え？");
   expect((await state(page)).loopNo).toBe(2);
+  await expectSameProgressAsDebugState(page, "chapter2_start");
 });

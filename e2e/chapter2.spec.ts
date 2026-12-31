@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { SAE_TALK_WAVE_THRESHOLD } from "../src/systems/gameBalance";
-import { enterRoom, isMemoryUnlocked, mainMenuLabels, readDialogues, registry, startAt, state, tap, waitForPhase } from "./helpers";
+import { enterRoom, expectSameProgressAsDebugState, isMemoryUnlocked, mainMenuLabels, readDialogues, registry, startFrom, state, tap, waitForPhase } from "./helpers";
 
 // chapter2.md：緊急会議から、日中の自動進行、夜の会議、翌朝の報告を経て、チャプター3の自由行動に入るまで。
 test("チャプター2を通して、チャプター3の始まりで止まる", async ({ page }) => {
-  await startAt(page, "chapter2_morning");
+  await startFrom(page, "chapter2_start");
   const wakeUp = await readDialogues(page);
   expect(wakeUp).toContain("……え？");
   await enterRoom(page, "shared", "hall");
@@ -33,4 +33,5 @@ test("チャプター2を通して、チャプター3の始まりで止まる", 
 
   await tap(page, "ArrowDown");
   expect((await state(page)).gridY).toBe(start.gridY);
+  await expectSameProgressAsDebugState(page, "chapter3_start");
 });

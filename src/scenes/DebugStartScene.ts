@@ -1,9 +1,11 @@
 import Phaser from "phaser";
 import { GamePhase, setGamePhase } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
+import { DEBUG_STATES, findDebugState } from "../systems/debugStates";
 
-// ブラウザのURLに ?debugPhase=xxx を付けて起動すると、そのフェーズの状態から
-// 直接始められるようにするための開発用シーン。例：
+// ブラウザのURLに ?debugState=xxx（記憶や進行状況も含めた途中の状態。systems/debugStates.ts）または
+// ?debugPhase=xxx（フェーズだけ）を付けて起動すると、その状態から直接始められるようにするための開発用シーン。例：
+//   http://localhost:5173/?debugState=chapter3_free
 //   http://localhost:5173/?debugPhase=chapter1_morning_meeting_done
 // 通常のプレイ（パラメータなし）では、このシーンは一瞬で素通りしてTitleSceneへ進む。
 // デバッグ起動時はタイトル画面を経由せず、指定フェーズの部屋へ直接飛ぶ。
@@ -56,6 +58,16 @@ export class DebugStartScene extends Phaser.Scene {
       setTimeOfDay(this, "evening");
     }
 
+    const debugStateName = new URLSearchParams(window.location.search).get("debugState");
+    const debugState = debugStateName ? findDebugState(debugStateName) : null;
+    if (debugState) {
+      debugState.apply(this);
+      this.scene.start(debugState.sceneKey);
+      return;
+    }
+    if (debugStateName) {
+      console.warn(`[DebugStartScene] 不明なdebugState: "${debugStateName}"。使える名前：${Object.keys(DEBUG_STATES).join(", ")}`);
+    }
     const debugPhase = new URLSearchParams(window.location.search).get("debugPhase");
 
     if (debugPhase && isValidGamePhase(debugPhase)) {

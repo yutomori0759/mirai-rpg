@@ -9,7 +9,7 @@ import {
   registry,
   saveFromMenu,
   setDistortionWave,
-  startAt,
+  startFrom,
   state,
   stepOnce,
   talkTo,
@@ -27,9 +27,14 @@ import {
 } from "../src/systems/gameBalance";
 const [, GARBLED_SPEECH_CAPTURES, WORLD_COLLAPSE_CAPTURES] = CAPTURE_BREAKDOWN_STAGE_COUNTS;
 
-// chapter3.md：3月3日のループ。どのテストも、チャプター3の自由行動の始まりから始める。
+// chapter3.md：3月3日のループ。
 async function startChapter3(page: Page): Promise<void> {
-  await startAt(page, "chapter3_morning");
+  await startFrom(page, "chapter3_start");
+  await readDialogues(page);
+}
+// 鍵マークの記憶を見て、動けるようになったところから始める。
+async function startChapter3Free(page: Page): Promise<void> {
+  await startFrom(page, "chapter3_free");
   await readDialogues(page);
 }
 
@@ -64,8 +69,7 @@ test("鍵マークの記憶を見るまで動けず、見ると動ける", async
 });
 
 test("サエの依頼から最初の影を経て、影が増えたことをナオキに伝えるまで", async ({ page }) => {
-  await startChapter3(page);
-  await checkWaveMemory(page);
+  await startChapter3Free(page);
   await setDistortionWave(page, SAE_TALK_WAVE_THRESHOLD);
 
   await enterRoom(page, "oldLab", "north");
@@ -107,8 +111,7 @@ test("サエの依頼から最初の影を経て、影が増えたことをナ�
 });
 
 test("タイムマシンを起動できる量に気づき、朝に戻って会議で共有する", async ({ page }) => {
-  await startChapter3(page);
-  await checkWaveMemory(page);
+  await startChapter3Free(page);
   await enterRoom(page, "timeLab", "hall");
   expect((await talkTo(page, "ヒカリ")).join("")).toContain("同じくらい溜まったら、また動くかもしれない");
 
@@ -140,8 +143,7 @@ test("タイムマシンを起動できる量に気づき、朝に戻って会�
 });
 
 test("セーブを重ねると崩壊の手前で台詞が崩れ、さらに重ねると世界崩壊し、朝に戻ると崩壊から戻った反応になる", async ({ page }) => {
-  await startChapter3(page);
-  await checkWaveMemory(page);
+  await startChapter3Free(page);
   await enterRoom(page, "timeLab", "hall");
   for (let i = 1; i <= GARBLED_SPEECH_CAPTURES; i++) {
     await saveFromMenu(page);
@@ -172,9 +174,14 @@ test("セーブを重ねると崩壊の手前で台詞が崩れ、さらに重�
   expect((await state(page)).savesThisLoop).toBe(0);
 });
 
+test("研究員から聞く必須の記憶を集めて朝に戻ると、会議で3つとも共有でき、チャプター4へ進む", async ({ page }) => {
+  await startFrom(page, "chapter3_before_full_share");
+  const meeting = await waitForPhaseOf(page, "chapter3:reachedChapter4", true);
+  expect(meeting[0]).toBe("……あ。3月3日の朝に、戻ってこられたんだ");
+  expect(await isMemoryUnlocked(page, "time-3")).toBe(true);
+});
 test("影に捕まっても、ロードでセーブした時点に戻れる", async ({ page }) => {
-  await startChapter3(page);
-  await checkWaveMemory(page);
+  await startChapter3Free(page);
   await saveFromMenu(page);
   const saved = await state(page);
   await hold(page, "ArrowDown", 400);
