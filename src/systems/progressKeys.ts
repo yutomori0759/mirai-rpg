@@ -14,6 +14,7 @@ export const CHAPTER3_KEYS = {
   noticedGarbledSpeech: "chapter3:noticedGarbledSpeech",
   hasReturnedFromCollapse: "chapter3:hasReturnedFromCollapse",
   saeRequestedThisLoop: "chapter3:saeRequestedThisLoop",
+  heardTimeMachineHint: "chapter3:heardTimeMachineHint",
 };
 
 // セーブ・ロードで一緒に保存・復元するキー。世界崩壊の累積回数は、ロードやタイムマシンをまたいで残す

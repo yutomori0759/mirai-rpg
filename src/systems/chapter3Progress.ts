@@ -159,6 +159,13 @@ export function noticeShadowIncreaseIfPending(scene: Phaser.Scene): number {
   return shadowCount;
 }
 
+// ヒカリから「歪曲波が溜まったら時間制御がまた動くかもしれない」と聞いたかどうか。ミライの経験として周をまたいで残す。
+export function hasHeardTimeMachineHint(scene: Phaser.Scene): boolean {
+  return getFlag(scene, KEYS.heardTimeMachineHint);
+}
+export function markTimeMachineHintHeard(scene: Phaser.Scene): void {
+  scene.registry.set(KEYS.heardTimeMachineHint, true);
+}
 // この周で、サエから空間研究室のナオキの様子を見てくるよう頼まれたかどうか。
 export function hasSaeRequestedThisLoop(scene: Phaser.Scene): boolean {
   return getFlag(scene, KEYS.saeRequestedThisLoop);

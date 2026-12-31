@@ -1903,6 +1903,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     if (npc) {
       const talkEvent = getChapter3TalkEvent(this, npc.name);
       if (talkEvent) {
+        // イベントの会話も1回話しかけたものとして数え、次に話しかけたときに最初の会話へ戻らないようにする。
+        incrementNpcVisitCount(this, npc.npcKey);
         this.startEventDialogue(talkEvent.lines, talkEvent.onEnd);
         return;
       }

@@ -80,10 +80,22 @@ export const FIRST_COLLAPSED_TALK_LINES: DialogueLine[] = [
 ];
 
 // 歪曲波がタイムマシンを起動できる量に達したときの独り言。ここからメニューにタイムマシン起動が出る。
-export const MIRAI_NOTICES_TIME_MACHINE_LINES: DialogueLine[] = [
-  { speakerName: "ミライ", portraitKey: "mirai", text: `……歪曲波、${TIME_MACHINE_WAVE_THRESHOLD}……` },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "前に時間を戻したときも、こんなふうに力があふれてる感じがした" },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "今なら、タイムマシンを動かせるかもしれない" },
+// ヒカリのヒントを聞いていれば、最後に1行足す。
+export function getMiraiNoticesTimeMachineLines(heardHint: boolean): DialogueLine[] {
+  return [
+    { speakerName: "ミライ", portraitKey: "mirai", text: "……あ" },
+    { speakerName: "ミライ", portraitKey: "mirai", text: "今なら、タイムマシンが動く。……なんでだろう、感覚でわかる" },
+    { speakerName: "ミライ", portraitKey: "mirai", text: "歪曲波がこのくらい溜まると、使えるようになるんだ" },
+    ...(heardHint ? [{ speakerName: "ミライ", portraitKey: "mirai", text: "……ヒカリが言ってたとおりだ" }] : []),
+  ];
+}
+// タイムマシンを起動できる量の手前で、ヒカリが時間制御の動力について推測する。数値は出さない。
+export const HIKARI_TIME_MACHINE_HINT_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "ヒカリ、パーツの表示、ちゃんと見えてるよ" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "よかった！ 数字が急に増えたら、すぐに教えてね" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "……それとね、ずっと考えてたんだけど。ミライが前に時間を戻せたのって、歪曲波がたくさん溜まってたからじゃないかな" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "時間制御の動力は歪曲波だから。同じくらい溜まったら、また動くかもしれない" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……溜まったら、また……" },
 ];
 
 // 任意の記憶（time-4）：ミライが気づいた後にヒカリと話す。

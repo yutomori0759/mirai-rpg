@@ -82,6 +82,21 @@ describe("チャプター3の最初の記憶の確認", () => {
     expect(isWaitingForRequiredMemoryCheck(chapter2)).toBe(false);
   });
 });
+describe("チャプター3の始まりの移動ロック", () => {
+  it("チャプター1・2の記憶を解放済みで始まっても、歪曲波の記憶を見るまで動けない", () => {
+    const scene = createChapter3Scene();
+    for (const id of ["wave-1", "time-1", "time-2", "shadow-1", "sae-2", "hikari-2"]) unlockMemory(scene, id);
+    expect(isWaitingForRequiredMemoryCheck(scene)).toBe(true);
+    expect(canSaveNow(scene)).toBe(false);
+  });
+  it("チャプター3の最初の状態キャプチャをロードしても、まだ動けないまま", () => {
+    const scene = createChapter3Scene();
+    saveSnapshot(scene, 0, 0, "eventRefresh");
+    markRequiredMemoryChecked(scene);
+    loadSnapshot(scene, 0);
+    expect(isWaitingForRequiredMemoryCheck(scene)).toBe(true);
+  });
+});
 describe("最初の移動ロックを解くグループ", () => {
   it("研究内容の歪曲波を開いたときだけ解き、時間制御や影では解かない", () => {
     expect(isFirstRequiredMemoryGroup("wave")).toBe(true);
@@ -209,5 +224,27 @@ describe("目的の出し方", () => {
     const before = getCurrentObjective(scene).text;
     setGamePhase(scene, "chapter1_corridor_encounter_done");
     expect(getCurrentObjective(scene).text).toBe(before);
+  });
+});
+describe("タイムマシンのヒント", () => {
+  it("ヒカリは、タイムマシンの記憶がまだのときに1回だけ歪曲波と時間制御の話をする", async () => {
+    const { HIKARI_TIME_MACHINE_HINT_LINES } = await import("../../events/chapter3Dialogues");
+    const scene = createChapter3Scene();
+    const first = talk(scene, "ヒカリ");
+    expect(first?.lines).toBe(HIKARI_TIME_MACHINE_HINT_LINES);
+    first?.onEnd?.();
+    expect(talk(scene, "ヒカリ")).toBeNull();
+    startNextChapter3Loop(scene, false);
+    expect(talk(scene, "ヒカリ")).toBeNull();
+    const other = createChapter3Scene();
+    unlockMemory(other, "time-3");
+    expect(talk(other, "ヒカリ")).toBeNull();
+  });
+  it("起動できるようになったときの独り言は数値を出さず、ヒントを聞いていれば1行足す", async () => {
+    const { getMiraiNoticesTimeMachineLines } = await import("../../events/chapter3Dialogues");
+    const without = getMiraiNoticesTimeMachineLines(false).map((line) => line.text);
+    const withHint = getMiraiNoticesTimeMachineLines(true).map((line) => line.text);
+    expect(without.some((text) => /[0-9]/.test(text))).toBe(false);
+    expect(withHint).toEqual([...without, "……ヒカリが言ってたとおりだ"]);
   });
 });

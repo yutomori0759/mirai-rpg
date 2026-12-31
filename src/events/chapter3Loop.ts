@@ -14,6 +14,8 @@ import {
   hasNoticedShadowIncrease,
   setFirstShadowStage,
   noticeShadowIncreaseIfPending,
+  hasHeardTimeMachineHint,
+  markTimeMachineHintHeard,
   hasSaeRequestedThisLoop,
   markSaeRequested,
   noticeGarbledSpeechIfFirst,
@@ -52,7 +54,8 @@ import {
   MEETING_QUESTION_LINES,
   MIRAI_NOTICES_CAPTURE_LINES,
   getMiraiNoticesShadowIncreaseLines,
-  MIRAI_NOTICES_TIME_MACHINE_LINES,
+  getMiraiNoticesTimeMachineLines,
+  HIKARI_TIME_MACHINE_HINT_LINES,
   MIRAI_FIRST_WORLD_COLLAPSE_LINES,
   MIRAI_WORLD_COLLAPSE_LINES,
   NAOKI_SHADOW_LINES,
@@ -119,6 +122,9 @@ export function getChapter3TalkEvent(
       const lines = pending === CAPTURE_RAISES_WAVE_MEMORY_ID ? HIKARI_CAPTURE_RAISES_WAVE_LINES : HIKARI_CAPTURE_DANGER_LINES;
       return { lines, onEnd: () => unlockMemoryWithToast(scene, pending) };
     }
+    if (!hasHeardTimeMachineHint(scene) && !isRequiredMemoryUnlocked(scene, TIME_MACHINE_REQUIRED_MEMORY_ID)) {
+      return { lines: HIKARI_TIME_MACHINE_HINT_LINES, onEnd: () => markTimeMachineHintHeard(scene) };
+    }
   }
   return null;
 }
@@ -160,7 +166,7 @@ export function checkChapter3AfterMove(scene: BaseGameplayScene, isBeingChased: 
     return;
   }
   if (noticeTimeMachineIfReady(scene)) {
-    scene.startEventDialogue(MIRAI_NOTICES_TIME_MACHINE_LINES);
+    scene.startEventDialogue(getMiraiNoticesTimeMachineLines(hasHeardTimeMachineHint(scene)));
   }
 }
 
