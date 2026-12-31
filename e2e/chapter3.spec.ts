@@ -95,12 +95,11 @@ test("サエの依頼から最初の影を経て、影が増えたことをナ�
 
   // 影が増えた状態で追われ、別の部屋へ逃げ切ると、影の数に気づく。
   await setDistortionWave(page, ENEMY_COUNT_WAVE_THRESHOLDS[SHADOW_COUNT_FOR_NAOKI_NOTICE - 1]);
-  await page.evaluate(() => { (window as any).originalRandom = Math.random; Math.random = () => 0; });
-  await stepOnce(page, "ArrowDown");
-  await page.evaluate(() => { Math.random = (window as any).originalRandom; });
+  await withRandom(page, 0, () => stepOnce(page, "ArrowDown"));
   expect(await page.evaluate(() => (window as any).game.scene.getScenes(true)[0].enemies.length)).toBe(SHADOW_COUNT_FOR_NAOKI_NOTICE);
+  // 逃げ切った後の1歩で、また影が出て追跡が始まらないようにする。
   await enterRoom(page, "north", "spaceLab");
-  await stepOnce(page, "ArrowLeft");
+  await withRandom(page, 0.999, () => stepOnce(page, "ArrowLeft"));
   const noticed = await readDialogues(page);
   expect(noticed[0]).toBe(`……はぁ、はぁ……。今の、${SHADOW_COUNT_FOR_NAOKI_NOTICE}体いた……`);
   expect(await objective(page)).toBe("おすすめ：影が増えていたことを、ナオキに伝えよう");
@@ -198,6 +197,15 @@ test("影に捕まっても、ロードでセーブした時点に戻れる", as
   expect(loaded.savesThisLoop).toBe(1);
 });
 
+// 確率で起きること（影の出現）を、その間だけ決まった結果にする。
+async function withRandom(page: Page, value: number, action: () => Promise<void>): Promise<void> {
+  await page.evaluate((v) => { (window as any).originalRandom = Math.random; Math.random = () => v; }, value);
+  try {
+    await action();
+  } finally {
+    await page.evaluate(() => { Math.random = (window as any).originalRandom; });
+  }
+}
 // registryの値が期待どおりになるまで、会話を送りながら待つ。
 async function waitForPhaseOf(page: Page, key: string, expected: unknown, timeoutMs = 60_000): Promise<string[]> {
   const lines: string[] = [];

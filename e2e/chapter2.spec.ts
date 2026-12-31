@@ -14,7 +14,8 @@ test("チャプター2を通して、チャプター3の始まりで止まる", 
   expect(await isMemoryUnlocked(page, "time-2")).toBe(true);
 
   // 日中は自動進行で、移動もセーブもできない。歪曲波もほとんど増えない。
-  expect((await state(page)).isControlLocked).toBe(true);
+  const daytime = await state(page);
+  expect(daytime.isControlLocked, `日中の自動進行中の状態：${JSON.stringify(daytime)}`).toBe(true);
   await waitForPhase(page, "chapter2_evening_meeting");
   await waitForPhase(page, "chapter2_bedtime");
   await waitForPhase(page, "chapter2_next_morning");
