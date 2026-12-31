@@ -1,10 +1,11 @@
 import Phaser from "phaser";
 import { getGamePhase, getObjectiveForPhase, keepsPreviousObjective } from "../phase/gamePhase";
 import { getChapter3Hint, isChapter3HintMilestone } from "./chapter3Progress";
+import { PROGRESS_KEYS } from "./progressKeys";
 // 目的の出し方は3段階（docs/guidance.md 1章）。節目だけトーストで知らせ、次の一手は目的欄だけを書き換え、
 // 場面の中で済む指示は出さずに直前の目的を残す。
 export type Objective = { text: string; isMilestone: boolean };
-const LAST_OBJECTIVE_KEY = "objective:last";
+const LAST_OBJECTIVE_KEY = PROGRESS_KEYS.lastObjective;
 export function getCurrentObjective(scene: Phaser.Scene): Objective {
   const phase = getGamePhase(scene);
   if (keepsPreviousObjective(phase)) {

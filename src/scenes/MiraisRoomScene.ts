@@ -1,4 +1,5 @@
-import { BaseGameplayScene, CHAPTER3_FIRST_COLLAPSE_RETURN_KEY, CHAPTER3_FIRST_RETURN_KEY } from "./BaseGameplayScene";
+import { BaseGameplayScene } from "./BaseGameplayScene";
+import { PROGRESS_KEYS } from "../systems/progressKeys";
 import { MIRAIS_ROOM } from "./roomLayouts";
 import { getRoomLayout, preloadRoomAssets } from "./roomAssets";
 import { DialogueLine } from "../systems/dialogue";
@@ -30,7 +31,7 @@ const DAY02_MORNING_LINES: DialogueLine[] = [
 // DAY02_MORNING_LINESを再生済みかどうかを覚えておくregistryキー。chapter2_morningのまま
 // この部屋に戻ってきても再生しないようにするため（gamePhase自体はここでは進めないため、
 // フェーズの値だけでは「再生済みかどうか」を判断できない）。
-const DAY02_MORNING_LINES_PLAYED_KEY = "miraisRoom:chapter2MorningLinesPlayed";
+const DAY02_MORNING_LINES_PLAYED_KEY = PROGRESS_KEYS.chapter2MorningLinesPlayed;
 
 /**
  * ミライの個室：chapter1.mdの「ミライの個室」に相当する部屋。
@@ -101,7 +102,7 @@ export class MiraisRoomScene extends BaseGameplayScene {
       return;
     }
     if (phase === "chapter3_loop_return") {
-      runChapter3WakeUp(this, this.registry.get(CHAPTER3_FIRST_RETURN_KEY) !== false, this.registry.get(CHAPTER3_FIRST_COLLAPSE_RETURN_KEY) === true);
+      runChapter3WakeUp(this, this.registry.get(PROGRESS_KEYS.isFirstReturn) !== false, this.registry.get(PROGRESS_KEYS.isFirstReturnFromCollapse) === true);
       return;
     }
     if (isAutoplayPhase(phase)) {

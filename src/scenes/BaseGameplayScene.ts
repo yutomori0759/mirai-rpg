@@ -15,27 +15,24 @@ import {
 } from "../systems/distortionWave";
 import { DialogueLine, DialogueSession, resolveLineSetIndex } from "../systems/dialogue";
 import {
-  corruptEligibleMemoriesOnRewind,
   getMemoryUnlockToastText,
   isMemoryUnlocked,
   unlockMemory,
 } from "../systems/memory";
-import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
+import { getNpcVisitCount, incrementNpcVisitCount } from "../systems/npcVisits";
 import {
-  getDefaultLoopNo,
   getGamePhase,
   isAutoplayPhase,
   isDoorLocked,
   isMovementLocked,
   LOCKED_DOOR_MESSAGE,
-  setGamePhase,
 } from "../phase/gamePhase";
-import { setTimeOfDay } from "../phase/timeOfDay";
 import { getMiraiFollowers } from "../phase/characterPresence";
+import { rewindWorldToMorning } from "../systems/rewind";
 import { TILE_SIZE_PX } from "./roomLayouts";
 import { DASH_MOVE_DURATION_MS, ENEMY_MOVE_SPEED_PX_PER_SEC, MOVE_DURATION_MS, WAVE_INCREMENT_PER_LOAD, WAVE_INCREMENT_PER_MOVE, WAVE_INCREMENT_PER_SAVE } from "../systems/gameBalance";
 import { getExamineMessages } from "../phase/examineMessages";
-import { canSaveNow, captureIfChapter3HasNoSave, isSpeechGarbledThisLoop, isWaitingForRequiredMemoryCheck, isWorldCollapsedThisLoop, recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
+import { canSaveNow, captureIfChapter3HasNoSave, isSpeechGarbledThisLoop, isWaitingForRequiredMemoryCheck, recordChaseStart, resetChaseAfterLoad } from "../systems/chapter3Progress";
 import { checkChapter3AfterCapture, checkChapter3AfterGarbledTalk, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
 import { garbleText, isGarbleTargetLine } from "../systems/dialogueGarble";
 import {
@@ -85,8 +82,6 @@ const ENEMY_COLOR = 0xcc1a1a;
 
 
 // チャプター3で巻き戻したとき、初めて3月3日の朝に戻ったかどうか（起床の独り言を変えるため）。
-export const CHAPTER3_FIRST_RETURN_KEY = "chapter3:isFirstReturn";
-export const CHAPTER3_FIRST_COLLAPSE_RETURN_KEY = "chapter3:isFirstReturnFromCollapse";
 
 // 調べられる物：マス座標と、調べたときに表示するセリフを持つ（調べる物は単発のメッセージのみ）
 // messagesは「1回目に調べたときのセリフ、2回目に調べたときのセリフ、……」の配列。
@@ -765,24 +760,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
    */
   private rewindTime(): void {
     this.playWhiteFlash(() => {
-      this.registry.set("loopNo", (this.registry.get("loopNo") ?? getDefaultLoopNo(getGamePhase(this))) + 1);
-      const wasWorldCollapsed = isWorldCollapsedThisLoop(this);
-      resetDistortionWave(this);
-      resetLoopSaves(this);
-      resetAllNpcVisits(this);
-      corruptEligibleMemoriesOnRewind(this);
-      const phaseBeforeRewind = getGamePhase(this);
-      if (phaseBeforeRewind === "chapter1_cornered") {
-        setGamePhase(this, "chapter2_morning");
-      } else if (phaseBeforeRewind === "chapter3_morning") {
-        setGamePhase(this, "chapter3_loop_return");
-        const { isFirstReturn, isFirstReturnFromCollapse } = startNextChapter3Loop(this, wasWorldCollapsed);
-        this.registry.set(CHAPTER3_FIRST_RETURN_KEY, isFirstReturn);
-        this.registry.set(CHAPTER3_FIRST_COLLAPSE_RETURN_KEY, isFirstReturnFromCollapse);
-      } else if (phaseBeforeRewind !== "opening") {
-        setGamePhase(this, "chapter1_morning");
-      }
-      setTimeOfDay(this, "morning");
+      rewindWorldToMorning(this);
       notifications(this, true).enqueue("rewind", "記憶を残して、朝に戻りました");
       this.scene.start("MiraisRoomScene", { startWithWhiteFlash: true });
     });

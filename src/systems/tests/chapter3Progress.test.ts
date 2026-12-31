@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTestScene } from "./testScene";
+import { createTestScene, rewindChapter3Loop } from "./testScene";
 import {
   getChapter3Hint,
   markRequiredMemoryChecked,
@@ -12,7 +12,7 @@ import {
   recordChapter3Capture,
   noticeShadowIncreaseIfPending,
   recordChaseStart,
-  startNextChapter3Loop,
+  recordReturnToChapter3Morning,
   markSaeRequested,
   setFirstShadowStage,
 } from "../chapter3Progress";
@@ -29,12 +29,11 @@ function capture(scene: ReturnType<typeof createTestScene>) {
 }
 
 describe("チャプター3の状態キャプチャ", () => {
-  it("チャプター3に入ってから決まった回数目のキャプチャで、ミライが歪曲波の増加に気づく（周回をまたいで数える）", () => {
+  it("チャプター3に入ってから決まった回数目のキャプチャで、ミライが歪曲波の増加に気づく（周回をまたいで数える）", async () => {
     const scene = createTestScene();
     for (let i = 1; i < CAPTURES_UNTIL_MIRAI_NOTICES; i++) {
       expect(capture(scene).miraiNoticed).toBe(false);
-      startNextChapter3Loop(scene, false);
-      scene.registry.set("savesThisLoop", 0);
+      await rewindChapter3Loop(scene);
     }
     expect(capture(scene).miraiNoticed).toBe(true);
     expect(capture(scene).miraiNoticed).toBe(false);
@@ -54,19 +53,18 @@ describe("チャプター3の状態キャプチャ", () => {
   });
   it("世界崩壊した周から初めて朝に戻ったときだけ、崩壊から戻った反応になる", () => {
     const scene = createTestScene();
-    expect(startNextChapter3Loop(scene, false)).toEqual({ isFirstReturn: true, isFirstReturnFromCollapse: false });
-    expect(startNextChapter3Loop(scene, true)).toEqual({ isFirstReturn: false, isFirstReturnFromCollapse: true });
-    expect(startNextChapter3Loop(scene, true).isFirstReturnFromCollapse).toBe(false);
+    expect(recordReturnToChapter3Morning(scene, false)).toEqual({ isFirstReturn: true, isFirstReturnFromCollapse: false });
+    expect(recordReturnToChapter3Morning(scene, true)).toEqual({ isFirstReturn: false, isFirstReturnFromCollapse: true });
+    expect(recordReturnToChapter3Morning(scene, true).isFirstReturnFromCollapse).toBe(false);
   });
-  it("1周のキャプチャが崩壊の回数に達すると世界崩壊になり、累積回数は巻き戻しをまたいで残る", () => {
+  it("1周のキャプチャが崩壊の回数に達すると世界崩壊になり、累積回数は巻き戻しをまたいで残る", async () => {
     const scene = createTestScene();
     const results = Array.from({ length: WORLD_COLLAPSE_CAPTURES + 1 }, () => capture(scene).worldCollapsed);
     expect(results.indexOf(true) + 1).toBe(WORLD_COLLAPSE_CAPTURES);
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(isWorldCollapsedThisLoop(scene)).toBe(true);
     // 朝に戻ると1周のセーブ回数が0になり、崩壊も解ける（BaseGameplayScene.rewindTime）。
-    startNextChapter3Loop(scene, false);
-    scene.registry.set("savesThisLoop", 0);
+    await rewindChapter3Loop(scene);
     expect(isWorldCollapsedThisLoop(scene)).toBe(false);
     expect(getWorldCollapseCount(scene)).toBe(1);
   });

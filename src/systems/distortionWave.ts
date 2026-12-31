@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { PROGRESS_KEYS } from "./progressKeys";
 
 // ゲーム全体のデータストア(registry)でこの値を管理するためのキー
 const REGISTRY_KEY = "distortionWave";
@@ -35,8 +36,7 @@ export function resetDistortionWave(scene: Phaser.Scene): void {
 }
 
 // 歪曲波を画面に表示するかどうか。フェーズで決まるほか、チャプター2シーン13で計測パーツを付けた瞬間から表示する。
-export const DISTORTION_WAVE_GAUGE_ATTACHED_KEY = "distortionWaveGaugeAttached";
-const GAUGE_ATTACHED_KEY = DISTORTION_WAVE_GAUGE_ATTACHED_KEY;
+const GAUGE_ATTACHED_KEY = PROGRESS_KEYS.distortionWaveGaugeAttached;
 
 export function attachDistortionWaveGauge(scene: Phaser.Scene): void {
   scene.registry.set(GAUGE_ATTACHED_KEY, true);

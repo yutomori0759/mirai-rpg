@@ -1,23 +1,64 @@
-// チャプター3の進行状況を保存するregistryのキー。chapter3Progress.tsが読み書きし、saveData.tsがセーブに含める。
-export const CHAPTER3_KEYS = {
-  capturesInChapter3: "chapter3:capturesInChapter3",
-  noticedCaptureRaisesWave: "chapter3:noticedCaptureRaisesWave",
-  worldCollapseCount: "chapter3:worldCollapseCount",
-  pendingShadowIncreaseNotice: "chapter3:pendingShadowIncreaseNotice",
-  noticedShadowIncrease: "chapter3:noticedShadowIncrease",
-  hasReturnedToMorning: "chapter3:hasReturnedToMorning",
-  noticedTimeMachineThisLoop: "chapter3:noticedTimeMachineThisLoop",
-  sharedRequiredCountThisLoop: "chapter3:sharedRequiredCountThisLoop",
-  reachedChapter4: "chapter3:reachedChapter4",
-  checkedRequiredMemory: "chapter3:checkedRequiredMemory",
-  firstShadowStage: "chapter3:firstShadowStage",
-  noticedGarbledSpeech: "chapter3:noticedGarbledSpeech",
-  hasReturnedFromCollapse: "chapter3:hasReturnedFromCollapse",
-  saeRequestedThisLoop: "chapter3:saeRequestedThisLoop",
-  heardTimeMachineHint: "chapter3:heardTimeMachineHint",
-};
+import type Phaser from "phaser";
+// registryに持つ進行状況の記録と、その扱い（docs/progress.md）。
+// 記録を足すときは、ここに「セーブに含めるか」「完全巻き戻しで朝に戻ったときにどうするか」を宣言する。
+// セーブ・ロード（saveData.ts）と完全巻き戻し（rewind.ts）は、この宣言どおりに処理する。
+// 歪曲波・1周のセーブ回数・周回番号・進行フェーズ・記憶・話しかけた回数は、それぞれの仕組みが自分で扱うので、ここには書かない。
 
-// セーブ・ロードで一緒に保存・復元するキー。世界崩壊の累積回数は、ロードやタイムマシンをまたいで残す
-// 特別なカウンタ（docs/mechanics.md 3.2節）なので含めない。
-export const SAVED_CHAPTER3_KEYS: readonly string[] = Object.values(CHAPTER3_KEYS)
-  .filter((key) => key !== CHAPTER3_KEYS.worldCollapseCount);
+// keep：そのまま残す（ミライが覚えている経験など）。reset：初期値に戻す（その周だけの出来事）。
+// 関数：今の値から、朝に戻った後の値を決める。
+type OnRewind = "keep" | "reset" | ((value: unknown) => unknown);
+export type ProgressRule = { key: string; saved: boolean; onRewind: OnRewind; initial?: unknown };
+
+const remembered = (key: string): ProgressRule => ({ key, saved: true, onRewind: "keep" });
+const thisLoop = (key: string, initial: unknown): ProgressRule => ({ key, saved: true, onRewind: "reset", initial });
+const transient = (key: string): ProgressRule => ({ key, saved: false, onRewind: "keep" });
+
+export const PROGRESS_RULES = {
+  // チャプター2シーン13で計測パーツを付けたか。付けた後は外さない。
+  distortionWaveGaugeAttached: remembered("distortionWaveGaugeAttached"),
+  // 目的欄に直前に出していた目的。場面の指示の間は、これを出し続ける（objective.ts）。
+  lastObjective: transient("objective:last"),
+  // ---- チャプター2の演出の途中経過（自動進行の間はセーブできないので、セーブに含めない） ----
+  chapter2DaytimeTransit: transient("chapter2:daytimeTransit"),
+  chapter3TutorialPending: transient("chapter2:chapter3TutorialPending"),
+  chapter2MorningLinesPlayed: transient("miraisRoom:chapter2MorningLinesPlayed"),
+  // ---- チャプター3：ミライの経験として周をまたいで残す ----
+  capturesInChapter3: remembered("chapter3:capturesInChapter3"),
+  noticedCaptureRaisesWave: remembered("chapter3:noticedCaptureRaisesWave"),
+  noticedShadowIncrease: remembered("chapter3:noticedShadowIncrease"),
+  hasReturnedToMorning: remembered("chapter3:hasReturnedToMorning"),
+  hasReturnedFromCollapse: remembered("chapter3:hasReturnedFromCollapse"),
+  reachedChapter4: remembered("chapter3:reachedChapter4"),
+  checkedRequiredMemory: remembered("chapter3:checkedRequiredMemory"),
+  noticedGarbledSpeech: remembered("chapter3:noticedGarbledSpeech"),
+  heardTimeMachineHint: remembered("chapter3:heardTimeMachineHint"),
+  // 最初の影は、ナオキに報告し終えたときだけ次の周に残す。途中なら次の周で最初からやり直す。
+  firstShadowStage: { key: "chapter3:firstShadowStage", saved: true, onRewind: (stage) => (stage === "done" ? "done" : "none") },
+  // ---- チャプター3：その周だけの出来事 ----
+  noticedTimeMachineThisLoop: thisLoop("chapter3:noticedTimeMachineThisLoop", false),
+  sharedRequiredCountThisLoop: thisLoop("chapter3:sharedRequiredCountThisLoop", 0),
+  saeRequestedThisLoop: thisLoop("chapter3:saeRequestedThisLoop", false),
+  // 影に追われている途中で朝に戻ったら、その追跡での気づきは持ち越さない。
+  pendingShadowIncreaseNotice: thisLoop("chapter3:pendingShadowIncreaseNotice", 0),
+  // ---- チャプター3：セーブに含めないもの ----
+  // 世界崩壊の累積回数。ロードしても戻さない特別なカウンタ（docs/mechanics.md 3.2節）。
+  worldCollapseCount: { key: "chapter3:worldCollapseCount", saved: false, onRewind: "keep" },
+  // 朝に戻った直後の起床の独り言を選ぶための、その場だけの印。
+  isFirstReturn: transient("chapter3:isFirstReturn"),
+  isFirstReturnFromCollapse: transient("chapter3:isFirstReturnFromCollapse"),
+} satisfies Record<string, ProgressRule>;
+
+export type ProgressName = keyof typeof PROGRESS_RULES;
+export const PROGRESS_KEYS = Object.fromEntries(
+  Object.entries(PROGRESS_RULES).map(([name, rule]) => [name, rule.key]),
+) as { [Name in ProgressName]: string };
+export const SAVED_PROGRESS_KEYS: readonly string[] = Object.values(PROGRESS_RULES as Record<string, ProgressRule>)
+  .filter((rule) => rule.saved).map((rule) => rule.key);
+
+// 完全巻き戻しで朝に戻ったときに呼ぶ。宣言どおりに、残す記録は残し、その周だけの記録は戻す。
+export function applyProgressRewind(scene: Phaser.Scene): void {
+  for (const rule of Object.values(PROGRESS_RULES as Record<string, ProgressRule>)) {
+    if (rule.onRewind === "reset") scene.registry.set(rule.key, rule.initial);
+    else if (typeof rule.onRewind === "function") scene.registry.set(rule.key, rule.onRewind(scene.registry.get(rule.key)));
+  }
+}

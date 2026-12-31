@@ -1,4 +1,5 @@
 import type { MiraisRoomScene } from "../scenes/MiraisRoomScene";
+import { PROGRESS_KEYS } from "../systems/progressKeys";
 import type { SharedSpaceScene } from "../scenes/SharedSpaceScene";
 import { DialogueLine } from "../systems/dialogue";
 import { attachDistortionWaveGauge } from "../systems/distortionWave";
@@ -59,7 +60,7 @@ const REPORT_AFTER_ATTACH_LINES: DialogueLine[] = [
 ];
 
 // チャプター3の自由行動が始まった直後に、チュートリアルを流すためのフラグ。
-export const CHAPTER3_TUTORIAL_PENDING_KEY = "chapter2:chapter3TutorialPending";
+export const CHAPTER3_TUTORIAL_PENDING_KEY = PROGRESS_KEYS.chapter3TutorialPending;
 
 // 充電設備の前で目を覚まし、話し終えたら部屋の扉まで歩いてから共有スペースへ移る。
 export function runChapter2WakeUp(scene: MiraisRoomScene): void {

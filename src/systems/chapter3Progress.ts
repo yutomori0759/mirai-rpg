@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { getDistortionWave } from "./distortionWave";
-import { CHAPTER3_KEYS } from "./progressKeys";
+import { PROGRESS_KEYS } from "./progressKeys";
 import { CAPTURE_BREAKDOWN_STAGE_COUNTS, CAPTURES_UNTIL_MIRAI_NOTICES, SAE_TALK_WAVE_THRESHOLD, SHADOW_COUNT_FOR_NAOKI_NOTICE, TIME_MACHINE_WAVE_THRESHOLD } from "./gameBalance";
 import { findMemoryEntry, findMemoryGroup, isMemoryUnlocked } from "./memory";
 import { hasSaveSnapshot, saveSnapshot, savesThisLoop } from "./saveData";
@@ -24,7 +24,7 @@ export { SAE_TALK_WAVE_THRESHOLD } from "./gameBalance";
 export { CAPTURES_UNTIL_MIRAI_NOTICES } from "./gameBalance";
 export const WORLD_COLLAPSE_CAPTURES_PER_LOOP = CAPTURE_BREAKDOWN_STAGE_COUNTS[2];
 
-const KEYS = CHAPTER3_KEYS;
+const KEYS = PROGRESS_KEYS;
 
 function getNumber(scene: Phaser.Scene, key: string): number {
   return scene.registry.get(key) ?? 0;
@@ -53,13 +53,6 @@ export function getFirstShadowStage(scene: Phaser.Scene): FirstShadowStage {
 
 export function setFirstShadowStage(scene: Phaser.Scene, stage: FirstShadowStage): void {
   scene.registry.set(KEYS.firstShadowStage, stage);
-}
-
-// 朝に戻ったときに呼ぶ。報告まで終わっていなければ、次の周でもう一度最初から起きるようにする。
-export function resetUnfinishedFirstShadow(scene: Phaser.Scene): void {
-  if (getFirstShadowStage(scene) !== "done") {
-    setFirstShadowStage(scene, "none");
-  }
 }
 
 // ロードした直後に呼ぶ。影から逃げている途中でセーブしていた場合は、影がいないので最初からにする。
@@ -188,18 +181,14 @@ export function noticeTimeMachineIfReady(scene: Phaser.Scene): boolean {
   return true;
 }
 
-// 完全巻き戻しで3月3日の朝へ戻るときに呼ぶ。1周ごとの状態を戻し、初めて戻ったかどうかを返す。
-export function startNextChapter3Loop(scene: Phaser.Scene, wasWorldCollapsed: boolean): { isFirstReturn: boolean; isFirstReturnFromCollapse: boolean } {
+// 完全巻き戻しで3月3日の朝へ戻るときに呼ぶ。戻ったことを記録し、初めて戻ったか・世界崩壊から初めて戻ったかを返す。
+export function recordReturnToChapter3Morning(scene: Phaser.Scene, wasWorldCollapsed: boolean): { isFirstReturn: boolean; isFirstReturnFromCollapse: boolean } {
   const isFirstReturn = !getFlag(scene, KEYS.hasReturnedToMorning);
   scene.registry.set(KEYS.hasReturnedToMorning, true);
   const isFirstReturnFromCollapse = wasWorldCollapsed && !getFlag(scene, KEYS.hasReturnedFromCollapse);
   if (isFirstReturnFromCollapse) {
     scene.registry.set(KEYS.hasReturnedFromCollapse, true);
   }
-  scene.registry.set(KEYS.noticedTimeMachineThisLoop, false);
-  scene.registry.set(KEYS.sharedRequiredCountThisLoop, 0);
-  scene.registry.set(KEYS.saeRequestedThisLoop, false);
-  resetUnfinishedFirstShadow(scene);
   return { isFirstReturn, isFirstReturnFromCollapse };
 }
 

@@ -14,6 +14,7 @@ inclusion: always
 - 記憶の配置（カテゴリ・グループ・並び順・id）：`docs/memory.md`
 - テストの置き場所・書き方・回し方：`docs/testing.md`
 - 歪曲波・セーブ回数・世界崩壊：`docs/mechanics.md`
+- 進行状況の記録と、セーブ・ロード・巻き戻しでの扱い：`docs/progress.md`
 - 章ごとの台本：`docs/scenario/chapterN.md`。ゲームで使う台詞の正本はコード（`src/events/`・`src/phase/characterDialogues.ts`）。
 - 難易度の値（歪曲波の増え方と境目、影の数・速さ、セーブ回数の段階など）：`src/systems/gameBalance.ts`だけで持つ。台詞・記憶・目的欄・テストの数値もこの定数から作る。
 

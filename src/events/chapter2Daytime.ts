@@ -7,6 +7,7 @@ import { addDistortionWave } from "../systems/distortionWave";
 import { WAVE_INCREMENT_PER_DAYTIME_STOP } from "../systems/gameBalance";
 import { setGamePhase } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
+import { PROGRESS_KEYS } from "../systems/progressKeys";
 
 // chapter2.mdシーン10「日中の自動進行」。緊急会議の後、ヒカリと一緒に持ち場を順に見て回る。
 // 部屋と部屋の間には、廊下をミライとヒカリが歩く短い場面を挟み、白フラッシュで次の部屋へ移る。
@@ -71,7 +72,7 @@ const DAYTIME_STOPS: DaytimeStop[] = [
 // 操作がなくても観測は続くため、歪曲波はごくわずかに増える（chapter2.mdシーン10の作者注）。
 
 // 廊下を歩いている途中かどうかと、次に入る部屋。廊下のシーンはこれを見て、歩く場面を再生する。
-const TRANSIT_KEY = "chapter2:daytimeTransit";
+const TRANSIT_KEY = PROGRESS_KEYS.chapter2DaytimeTransit;
 type Transit = { from: MapId; nextStopIndex: number };
 
 function goToStop(scene: BaseGameplayScene, index: number): void {

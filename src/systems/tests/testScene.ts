@@ -20,3 +20,11 @@ export function createTestScene(sceneKey = "TestScene"): Phaser.Scene {
     scene: { key: sceneKey },
   } as unknown as Phaser.Scene;
 }
+// チャプター3の自由行動からタイムマシンで朝に戻り、朝の会議を終えて次の周の自由行動に入ったところまで進める。
+export async function rewindChapter3Loop(scene: Phaser.Scene): Promise<void> {
+  const { setGamePhase } = await import("../../phase/gamePhase");
+  const { rewindWorldToMorning } = await import("../rewind");
+  setGamePhase(scene, "chapter3_morning");
+  rewindWorldToMorning(scene);
+  setGamePhase(scene, "chapter3_morning");
+}

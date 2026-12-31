@@ -27,6 +27,7 @@
 | 変えたもの | 足す場所 |
 |---|---|
 | 進行の条件・判定（`systems/chapter3Progress.ts`など） | その機能の単体テスト（例：`chapter3Progress.test.ts`） |
+| 進行状況の記録（`progressKeys.ts`） | 宣言を書くだけでよい（`progress.test.ts`が宣言どおりか確かめる）。`onRewind`が関数のものだけ、その決まりを`progress.test.ts`に足す |
 | ユーザーが見つけた例外・不具合 | チャプター3なら`chapter3Exceptions.test.ts`。それ以外は機能ごとの単体テスト。画面の操作でしか起きないものは通しのテスト |
 | 台詞・口調・用語の決まり | `dialogueRules.test.ts`に決まりとして足す（個々の台詞の文面はテストしない） |
 | 記憶の配置 | `memory.test.ts`の「記憶の配置の決まり」 |
@@ -43,6 +44,7 @@
 | `systems/tests/dialogueRules.test.ts` | 台詞の決まり |
 | `systems/tests/memory.test.ts` | 記憶の解放・既読・破損と、配置の決まり |
 | `systems/tests/archive.test.ts` | メニューの記憶の一覧（未解放の枠、表示する条件、既読） |
+| `systems/tests/progress.test.ts` | 進行状況の記録が宣言どおりにセーブ・ロード・巻き戻しされるか、キーを直接書いていないか |
 | `systems/tests/saveData.test.ts` | セーブ・ロードで戻るもの、世界崩壊の回数に数えないセーブ |
 | `systems/tests/breakdown.test.ts` | セーブ回数による崩れの段階 |
 | `systems/tests/notifications.test.ts` | 通知の順番、目的のトースト |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTestScene } from "./testScene";
+import { createTestScene, rewindChapter3Loop } from "./testScene";
 import type { BaseGameplayScene } from "../../scenes/BaseGameplayScene";
 import { getChapter3TalkEvent } from "../../events/chapter3Loop";
 import { SAE_AFTER_REQUEST_LINES, SAE_REPEAT_REQUEST_LINES, SAE_REQUEST_LINES, SAE_WAVE_PATTERN_LINES } from "../../events/chapter3Dialogues";
@@ -15,7 +15,6 @@ import {
   markSaeRequested,
   resetChaseAfterLoad,
   setFirstShadowStage,
-  startNextChapter3Loop,
 } from "../chapter3Progress";
 import { setDistortionWave } from "../distortionWave";
 import { CAPTURE_BREAKDOWN_STAGE_COUNTS, ENEMY_COUNT_WAVE_THRESHOLDS, SAE_TALK_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "../gameBalance";
@@ -43,16 +42,16 @@ describe("最初の影（空間研究室の固定イベント）", () => {
     setFirstShadowStage(scene, "done");
     expect(getTargetEnemyCount(scene)).toBe(2);
   });
-  it("世界崩壊中で報告できなかった影は、次の周でやり直す。報告済みならやり直さない", () => {
+  it("世界崩壊中で報告できなかった影は、次の周でやり直す。報告済みならやり直さない", async () => {
     const scene = createChapter3Scene();
     setFirstShadowStage(scene, "unreported");
-    startNextChapter3Loop(scene, true);
+    await rewindChapter3Loop(scene);
     expect(getFirstShadowStage(scene)).toBe("none");
     setFirstShadowStage(scene, "returning");
-    startNextChapter3Loop(scene, false);
+    await rewindChapter3Loop(scene);
     expect(getFirstShadowStage(scene)).toBe("none");
     setFirstShadowStage(scene, "done");
-    startNextChapter3Loop(scene, false);
+    await rewindChapter3Loop(scene);
     expect(getFirstShadowStage(scene)).toBe("done");
   });
   it("逃げている途中のセーブをロードすると最初からになり、戻る途中ならそのまま続く", () => {
@@ -135,15 +134,16 @@ describe("サエの依頼", () => {
     setFirstShadowStage(scene, "done");
     expect(talk(scene, "サエ")?.lines).toEqual(SAE_WAVE_PATTERN_LINES);
   });
-  it("記憶を解放した後の周では、短い依頼を1周に1回だけ流し、頼んだ後は様子を見てきたかを聞く", () => {
+  it("記憶を解放した後の周では、短い依頼を1周に1回だけ流し、頼んだ後は様子を見てきたかを聞く", async () => {
     const scene = createChapter3Scene();
     setDistortionWave(scene, SAE_TALK_WAVE_THRESHOLD);
     unlockMemory(scene, "wave-2");
     expect(talk(scene, "サエ")?.lines).toBe(SAE_REPEAT_REQUEST_LINES);
     markSaeRequested(scene);
     expect(talk(scene, "サエ")?.lines).toBe(SAE_AFTER_REQUEST_LINES);
-    startNextChapter3Loop(scene, false);
+    await rewindChapter3Loop(scene);
     expect(hasSaeRequestedThisLoop(scene)).toBe(false);
+    setDistortionWave(scene, SAE_TALK_WAVE_THRESHOLD);
     expect(talk(scene, "サエ")?.lines).toBe(SAE_REPEAT_REQUEST_LINES);
     setFirstShadowStage(scene, "done");
     expect(talk(scene, "サエ")).toBeNull();
@@ -222,7 +222,7 @@ describe("タイムマシンのヒント", () => {
     expect(first?.lines).toBe(HIKARI_TIME_MACHINE_HINT_LINES);
     first?.onEnd?.();
     expect(talk(scene, "ヒカリ")).toBeNull();
-    startNextChapter3Loop(scene, false);
+    await rewindChapter3Loop(scene);
     expect(talk(scene, "ヒカリ")).toBeNull();
     const other = createChapter3Scene();
     unlockMemory(other, "time-3");

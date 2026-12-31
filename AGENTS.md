@@ -49,6 +49,7 @@ update(_time: number, delta: number): void {
   - `characterDialogues.ts`：`characterPresence.ts`が参照する通常会話データ（`XXX_LINE_SETS`）の本文だけを置く。テーブル構造（プログラムの作り）と会話内容（シナリオの作り）は編集頻度・性質が違うため、別ファイルに分けている。
   - キャラの配置がフェーズだけで決まらない分岐（記憶解放状況等による配置の違い）が将来必要になったら、`characterPresence.ts`の構造を拡張する。
 - `src/systems/`：上記のいずれにも当てはまらない、ゲームのルール・状態管理・UIロジック全般を置く（例：歪曲波、記憶、セーブ／ロード、メニューの画面（`systems/ui/`）、敵の出現・移動計算、NPC訪問回数）。Phaserに依存しない純粋なロジックは、可能な限りここに置いてテストを書く。
+  - 進行状況の記録（registryのキー）を足すときは、`progressKeys.ts`に「セーブに含めるか」「朝に戻ったときどうするか」を宣言する（`docs/progress.md`）。
 - `src/**/tests/`：単体テスト。`e2e/`：ブラウザで通しで流すテスト（`docs/testing.md`）。
 - `docs/`：設定と台本の正本。台詞・進行・案内の決まりは`.kiro/steering/scenario-and-design.md`から辿る。
 - 迷ったら「Phaserの`Scene`そのものか」「1回限りの演出フローか」「フェーズそのもの・フェーズに紐づく情報か」のいずれでもなければ`systems/`に置く。

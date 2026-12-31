@@ -1,6 +1,6 @@
 import Phaser from "phaser";
-import { DISTORTION_WAVE_GAUGE_ATTACHED_KEY, getDistortionWave, isDistortionWaveGaugeAttached, setDistortionWave } from "./distortionWave";
-import { SAVED_CHAPTER3_KEYS } from "./progressKeys";
+import { getDistortionWave, isDistortionWaveGaugeAttached, setDistortionWave } from "./distortionWave";
+import { SAVED_PROGRESS_KEYS } from "./progressKeys";
 import { getDefaultLoopNo, getGamePhase, GamePhase, setGamePhase } from "../phase/gamePhase";
 import {
   getAllMemoryCorrupted,
@@ -51,7 +51,6 @@ export function resetLoopSaves(scene: Phaser.Scene): void {
  * （docs/mechanics.md 1章）のため、増やした後の値を保存するのが正しい。
  * 呼び出し側（BaseGameplayScene.save()）で、歪曲波を増やした直後にこの関数を呼ぶ想定。
  */
-const SAVED_PROGRESS_KEYS: readonly string[] = [...SAVED_CHAPTER3_KEYS, DISTORTION_WAVE_GAUGE_ATTACHED_KEY];
 
 // 歪曲波の計測パーツを付けるまで（チャプター1〜チャプター2シーン13）は、セーブしても世界崩壊の回数
 // （1周のセーブ回数）に数えない。
