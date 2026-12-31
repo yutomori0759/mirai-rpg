@@ -1,0 +1,196 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  enterRoom,
+  hold,
+  isMemoryUnlocked,
+  mainMenuLabels,
+  openMenuItem,
+  readDialogues,
+  registry,
+  saveFromMenu,
+  setDistortionWave,
+  startAt,
+  state,
+  stepOnce,
+  talkTo,
+  tap,
+  waitForPhase,
+  waitForScene,
+} from "./helpers";
+
+// chapter3.md：3月3日のループ。どのテストも、チャプター3の自由行動の始まりから始める。
+async function startChapter3(page: Page): Promise<void> {
+  await startAt(page, "chapter3_morning");
+  await readDialogues(page);
+}
+
+// チャプター3の最初の移動ロックを、案内どおりメニューの研究内容「歪曲波」を開いて解く。
+async function checkWaveMemory(page: Page): Promise<void> {
+  await tap(page, "Enter");
+  await tap(page, "z");
+  await tap(page, "ArrowRight");
+  await tap(page, "z");
+  for (let i = 0; i < 3; i++) await tap(page, "x");
+}
+
+function objective(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const { getCurrentObjective } = await import("/src/systems/objective.ts");
+    return getCurrentObjective((window as any).game.scene.getScenes(true)[0]).text;
+  });
+}
+
+test("鍵マークの記憶を見るまで動けず、見ると動ける", async ({ page }) => {
+  await startChapter3(page);
+  const before = await state(page);
+  expect(before.isControlLocked).toBe(true);
+  await hold(page, "ArrowDown", 400);
+  expect((await state(page)).gridY).toBe(before.gridY);
+
+  await checkWaveMemory(page);
+  expect((await state(page)).isControlLocked).toBe(false);
+  expect(await mainMenuLabels(page)).toContain("セーブ");
+  await hold(page, "ArrowDown", 400);
+  expect((await state(page)).gridY).not.toBe(before.gridY);
+});
+
+test("サエの依頼から最初の影を経て、影が増えたことをナオキに伝えるまで", async ({ page }) => {
+  await startChapter3(page);
+  await checkWaveMemory(page);
+  await setDistortionWave(page, 160);
+
+  await enterRoom(page, "oldLab", "north");
+  const saeTalk = await talkTo(page, "サエ");
+  expect(saeTalk).toContain("歪曲波と関係あるのかしら。ミライ、ちょっと様子を見てきてくれる？");
+  expect(await isMemoryUnlocked(page, "wave-2")).toBe(true);
+  expect(await objective(page)).toContain("空間研究室のナオキの様子");
+  expect(await talkTo(page, "サエ")).toEqual(["ナオキの様子、見てきてくれた？ 空間研究室にいるはずよ"]);
+
+  // 空間研究室で最初の影が出る。逃げている間は目的欄を書き換えない。
+  await enterRoom(page, "spaceLab", "north");
+  await hold(page, "ArrowRight", 600);
+  expect(await readDialogues(page)).toContain("逃げなきゃ……！");
+  expect(await registry(page, "chapter3:firstShadowStage")).toBe("chasing");
+  expect(await objective(page)).toContain("空間研究室のナオキの様子");
+  await hold(page, "ArrowLeft", 1200);
+  await waitForScene(page, "NorthCorridorScene");
+  await stepOnce(page, "ArrowDown");
+  const report = await waitForPhaseOf(page, "chapter3:firstShadowStage", "done");
+  expect(report).toContain("だから、無理に確かめようとはするなよ。もしまた出ちまったら、そのときの様子を教えてくれ");
+  expect(report.at(-1)).toContain("X キーを押している間は");
+  expect(await objective(page)).toBe("おすすめ：また影が出たら、ナオキに様子を伝えよう");
+
+  // 影2体に追われ、別の部屋へ逃げ切ると、影の数に気づく。
+  await setDistortionWave(page, 310);
+  await page.evaluate(() => { (window as any).originalRandom = Math.random; Math.random = () => 0; });
+  await stepOnce(page, "ArrowDown");
+  await page.evaluate(() => { Math.random = (window as any).originalRandom; });
+  expect(await page.evaluate(() => (window as any).game.scene.getScenes(true)[0].enemies.length)).toBe(2);
+  await enterRoom(page, "north", "spaceLab");
+  await stepOnce(page, "ArrowLeft");
+  const noticed = await readDialogues(page);
+  expect(noticed[0]).toBe("……はぁ、はぁ……。今の、2体いた……");
+  expect(await objective(page)).toBe("おすすめ：影が増えていたことを、ナオキに伝えよう");
+
+  await enterRoom(page, "spaceLab", "north");
+  await talkTo(page, "ナオキ");
+  expect(await isMemoryUnlocked(page, "shadow-3")).toBe(true);
+});
+
+test("タイムマシンを起動できる量に気づき、朝に戻って会議で共有する", async ({ page }) => {
+  await startChapter3(page);
+  await checkWaveMemory(page);
+  await enterRoom(page, "timeLab", "hall");
+  expect((await talkTo(page, "ヒカリ")).join("")).toContain("同じくらい溜まったら、また動くかもしれない");
+
+  await setDistortionWave(page, 449);
+  await stepOnce(page, "ArrowDown");
+  const noticed = await readDialogues(page);
+  expect(noticed).toEqual([
+    "……あ",
+    "今なら、タイムマシンが動く。……なんでだろう、感覚でわかる",
+    "歪曲波がこのくらい溜まると、使えるようになるんだ",
+    "……ヒカリが言ってたとおりだ",
+  ]);
+
+  await saveFromMenu(page);
+  await readDialogues(page);
+  expect((await state(page)).savesThisLoop).toBe(1);
+  await openMenuItem(page, "タイムマシン起動");
+  await tap(page, "z");
+  const returned = await waitForPhase(page, "chapter3_loop_return", { readAlong: false });
+  expect(returned).toEqual([]);
+  const meeting = await waitForPhase(page, "chapter3_morning");
+  expect(meeting).toContain("……あ。3月3日の朝に、戻ってこられたんだ");
+  expect(meeting).toContain("実はね、この朝は、私にとってもう初めてじゃないの");
+  expect(await isMemoryUnlocked(page, "time-3")).toBe(true);
+  const after = await state(page);
+  expect(after.savesThisLoop).toBe(0);
+  expect(after.distortionWave).toBe(0);
+  expect(after.loopNo).toBe(3);
+});
+
+test("セーブを重ねると9回目で台詞が崩れ、10回目で世界崩壊し、朝に戻ると崩壊から戻った反応になる", async ({ page }) => {
+  await startChapter3(page);
+  await checkWaveMemory(page);
+  await enterRoom(page, "timeLab", "hall");
+  for (let i = 1; i <= 9; i++) {
+    await saveFromMenu(page);
+    const lines = await readDialogues(page);
+    if (i === 3) expect(lines[0]).toBe("……あれ？ 今、歪曲波がぐっと増えた……？");
+  }
+  expect((await state(page)).savesThisLoop).toBe(9);
+  const garbled = await talkTo(page, "ヒカリ");
+  expect(garbled).toContain("……あれ？ 今、何を言ってたんだろう");
+
+  await saveFromMenu(page);
+  expect(await readDialogues(page)).toContain("周りの色が……おかしい。何、これ……");
+  expect(await objective(page)).toContain("何かがおかしい");
+  await talkTo(page, "ヒカリ");
+  expect(await isMemoryUnlocked(page, "anomaly-1")).toBe(true);
+
+  await setDistortionWave(page, 450);
+  await stepOnce(page, "ArrowUp");
+  await readDialogues(page);
+  await openMenuItem(page, "タイムマシン起動");
+  await tap(page, "z");
+  const meeting = await waitForPhase(page, "chapter3_morning");
+  expect(meeting[0]).toBe("……っ、はぁ……。戻って、これた……？");
+  expect((await state(page)).savesThisLoop).toBe(0);
+});
+
+test("影に捕まっても、ロードでセーブした時点に戻れる", async ({ page }) => {
+  await startChapter3(page);
+  await checkWaveMemory(page);
+  await saveFromMenu(page);
+  const saved = await state(page);
+  await hold(page, "ArrowDown", 400);
+  await page.evaluate(() => {
+    const scene = (window as any).game.scene.getScenes(true)[0];
+    scene.spawnScriptedEnemyAtGrid(scene.playerGridX + 1, scene.playerGridY);
+  });
+  await page.waitForFunction(() => (window as any).game.scene.getScenes(true)[0].isGameOver === true);
+  await tap(page, "z");
+  await waitForScene(page, saved.sceneKey);
+  const loaded = await state(page);
+  expect(loaded.isGameOver).toBe(false);
+  expect([loaded.gridX, loaded.gridY]).toEqual([saved.gridX, saved.gridY]);
+  expect(loaded.savesThisLoop).toBe(1);
+});
+
+// registryの値が期待どおりになるまで、会話を送りながら待つ。
+async function waitForPhaseOf(page: Page, key: string, expected: unknown, timeoutMs = 60_000): Promise<string[]> {
+  const lines: string[] = [];
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if ((await registry(page, key)) === expected) return [...lines, ...(await readDialogues(page))];
+    const { dialogue } = await state(page);
+    if (dialogue !== null) {
+      lines.push(dialogue);
+      await tap(page, "z");
+    } else {
+      await page.waitForTimeout(150);
+    }
+  }
+  throw new Error(`${key}が${String(expected)}にならない`);
+}

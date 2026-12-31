@@ -19,7 +19,6 @@ const START_SCENE_BY_DEBUG_PHASE: Record<GamePhase, string> = {
   chapter1_timelab_done: "TimeLabScene",
   chapter1_corridor_encounter_done: "DevRoomScene",
   chapter1_yuji_checking_corridor: "NorthCorridorScene",
-  chapter1_yuji_checking_corridor_done: "DevRoomScene",
   chapter1_yuji_report_done: "TimeLabScene",
   // chapter1_investigation_in_progressは、runChapter1Investigation()の会話が進行中であることを
   // 示すマーカー的なフェーズ（TimeLabScene.onRoomReadyの対象外）。このフェーズでデバッグ起動

@@ -22,7 +22,6 @@ const PHASES_AFTER_STATE_CAPTURE: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "chapter1_timelab_done",
   "chapter1_corridor_encounter_done",
   "chapter1_yuji_checking_corridor",
-  "chapter1_yuji_checking_corridor_done",
   "chapter1_yuji_report_done",
   "chapter1_investigation_in_progress",
   "chapter1_investigation_waiting_for_save",

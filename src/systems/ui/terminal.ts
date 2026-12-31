@@ -793,7 +793,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   return { image, notify, open, setPrompt(message: string) { if (prompt !== message) {
       prompt = message;
       render();
-    } }, closeMenu, show, advance, changeChoice, click, input, draw, refresh: render,
+    } }, closeMenu, show, advance, changeChoice, click, input, draw, refresh: render, mainMenuLabels: () => rowsMain().map(([label]) => label),
     hide() {
       speech = null;
       closeMenu();

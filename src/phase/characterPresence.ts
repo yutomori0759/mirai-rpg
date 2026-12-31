@@ -83,9 +83,6 @@ const ACCOMPANYING: CharacterPresence = { type: "accompanyingMirai" };
 //   開発室へ逃げ込んだ直後で、ユウジ自身はまだ開発室にいる（ミライが報告する前）。
 // - chapter1_yuji_checking_corridor：ユウジへの報告後、確認のため北廊下へ一緒に出ている最中。
 //   ミライに同行中。ヒカリはまだ時間研究室で待つ。
-// - chapter1_yuji_checking_corridor_done：北廊下での確認を終えて開発室に戻り、残りの報告会話が
-//   続いている最中。この間だけ、ユウジは同行ではなく開発室に実在する扱いに戻す
-//   （会話中にユウジの姿が消えて見える不具合を避けるため）。
 // - chapter1_yuji_report_done〜：ユウジはミライに同行し、時間研究室へ向かう。
 // - chapter1_investigation_in_progress〜chapter1_cornered：ユウジと共に時間研究室へ戻り、ヒカリとも
 //   合流した以降は、ユウジ・ヒカリの両方がミライに同行する。
@@ -148,13 +145,6 @@ export const CHARACTER_PRESENCE_BY_PHASE: Record<GamePhase, Record<StaffCharacte
     tadayuki: inRoom("OldLabScene", AFTER_MEETING_TADAYUKI_LINE_SETS),
     sae: inRoom("OldLabScene", AFTER_MEETING_SAE_LINE_SETS),
     yuji: ACCOMPANYING,
-    naoki: inRoom("SpaceLabScene", AFTER_MEETING_NAOKI_LINE_SETS),
-    hikari: inRoom("TimeLabScene", AFTER_MEETING_HIKARI_LINE_SETS),
-  },
-  chapter1_yuji_checking_corridor_done: {
-    tadayuki: inRoom("OldLabScene", AFTER_MEETING_TADAYUKI_LINE_SETS),
-    sae: inRoom("OldLabScene", AFTER_MEETING_SAE_LINE_SETS),
-    yuji: inRoom("DevRoomScene", AFTER_MEETING_YUJI_LINE_SETS),
     naoki: inRoom("SpaceLabScene", AFTER_MEETING_NAOKI_LINE_SETS),
     hikari: inRoom("TimeLabScene", AFTER_MEETING_HIKARI_LINE_SETS),
   },

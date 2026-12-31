@@ -4,10 +4,7 @@ import { getRoomLayout, preloadRoomAssets } from "./roomAssets";
 import { getGamePhase } from "../phase/gamePhase";
 import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPresence";
 import { getSharedRequiredCount } from "../systems/chapter3Progress";
-import {
-  continueChapter1YujiReportBackInDevRoom,
-  runChapter1YujiReport,
-} from "../events/chapter1YujiReport";
+import { runChapter1YujiReport } from "../events/chapter1YujiReport";
 import { continueChapter2Daytime } from "../events/chapter2Daytime";
 
 /**
@@ -56,17 +53,11 @@ export class DevRoomScene extends BaseGameplayScene {
     this.player = this.createPlayerSprite();
   }
 
-  // chapter1.mdシーン5「ユウジへの報告」を、北廊下で影に追われて逃げ込んだ直後に自動で始める。
-  // 北廊下での確認（chapter1_yuji_checking_corridor）を終えて戻ってきた場合は、
-  // 白フラッシュの最中から続きの会話を再生する。
+  // 部屋に入った直後に呼ばれる。北廊下で影に追われて逃げ込んだ直後なら、chapter1.mdシーン5「ユウジへの報告」を始める。
   protected onRoomReady(): void {
     const phase = getGamePhase(this);
     if (phase === "chapter1_corridor_encounter_done") {
       runChapter1YujiReport(this);
-      return;
-    }
-    if (phase === "chapter1_yuji_checking_corridor_done") {
-      continueChapter1YujiReportBackInDevRoom(this);
       return;
     }
     if (phase === "chapter2_morning_meeting_done") {

@@ -46,11 +46,6 @@ describe("characterPresence", () => {
     expect(isCharacterAccompanyingMirai("chapter1_yuji_checking_corridor", "yuji")).toBe(true);
   });
 
-  test("chapter1_yuji_checking_corridor_doneでは、ユウジは開発室に戻ってきて残りの報告会話をしている最中（同行扱いに戻さない）", () => {
-    expect(isCharacterInRoom("chapter1_yuji_checking_corridor_done", "yuji", "DevRoomScene")).toBe(true);
-    expect(isCharacterAccompanyingMirai("chapter1_yuji_checking_corridor_done", "yuji")).toBe(false);
-  });
-
   test("chapter1_yuji_report_done以降、ユウジは再びミライに同行する", () => {
     expect(isCharacterAccompanyingMirai("chapter1_yuji_report_done", "yuji")).toBe(true);
   });

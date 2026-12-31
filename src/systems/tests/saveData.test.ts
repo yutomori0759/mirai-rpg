@@ -103,6 +103,16 @@ describe("saveData", () => {
   });
 });
 
+describe("周回番号", () => {
+  test("ロードすると、セーブした時点の周回番号に戻る", () => {
+    const scene = createTestScene();
+    scene.registry.set("loopNo", 3);
+    saveSnapshot(scene, 1, 2);
+    scene.registry.set("loopNo", 4);
+    loadSnapshot(scene, 0);
+    expect(scene.registry.get("loopNo")).toBe(3);
+  });
+});
 describe("世界崩壊の回数", () => {
   test("チャプター2で計測パーツを付けるまでは、セーブしても数えない", () => {
     const scene = createTestScene();

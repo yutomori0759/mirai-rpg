@@ -22,7 +22,6 @@ import { TIME_MACHINE_WAVE_THRESHOLD } from "../distortionWaveThresholds";
 import { getTargetEnemyCount, shouldSpawnEnemyOnMove } from "../enemies";
 import { unlockMemory } from "../memory";
 import { hasSaveSnapshot, loadSnapshot, saveSnapshot, savesThisLoop } from "../saveData";
-import { isNarrationLine } from "../dialogue";
 import { setGamePhase } from "../../phase/gamePhase";
 function createChapter3Scene() {
   const scene = createTestScene();
@@ -68,7 +67,7 @@ describe("最初の影（空間研究室の固定イベント）", () => {
     expect(getFirstShadowStage(scene)).toBe("returning");
   });
 });
-describe("チャプター3の最初の記憶の確認", () => {
+describe("チャプター3の始まりの移動ロック（歪曲波の記憶を見るまで）", () => {
   it("鍵マークの記憶を見るまで動けず、見た後や記憶を解放済みなら動ける", () => {
     const scene = createChapter3Scene();
     expect(isWaitingForRequiredMemoryCheck(scene)).toBe(true);
@@ -81,8 +80,6 @@ describe("チャプター3の最初の記憶の確認", () => {
     setGamePhase(chapter2, "chapter2_next_morning");
     expect(isWaitingForRequiredMemoryCheck(chapter2)).toBe(false);
   });
-});
-describe("チャプター3の始まりの移動ロック", () => {
   it("チャプター1・2の記憶を解放済みで始まっても、歪曲波の記憶を見るまで動けない", () => {
     const scene = createChapter3Scene();
     for (const id of ["wave-1", "time-1", "time-2", "shadow-1", "sae-2", "hikari-2"]) unlockMemory(scene, id);
@@ -96,16 +93,12 @@ describe("チャプター3の始まりの移動ロック", () => {
     loadSnapshot(scene, 0);
     expect(isWaitingForRequiredMemoryCheck(scene)).toBe(true);
   });
-});
-describe("最初の移動ロックを解くグループ", () => {
   it("研究内容の歪曲波を開いたときだけ解き、時間制御や影では解かない", () => {
     expect(isFirstRequiredMemoryGroup("wave")).toBe(true);
     expect(isFirstRequiredMemoryGroup("time")).toBe(false);
     expect(isFirstRequiredMemoryGroup("shadow")).toBe(false);
     expect(isFirstRequiredMemoryGroup("sae")).toBe(false);
   });
-});
-describe("鍵マークの記憶を見る前のセーブ", () => {
   it("動けない間はセーブできず、記憶を見た後はできる", () => {
     const scene = createChapter3Scene();
     expect(canSaveNow(scene)).toBe(false);
@@ -125,12 +118,6 @@ describe("チャプター3でセーブが1つもないとき", () => {
     setGamePhase(chapter1, "chapter1_morning");
     captureIfChapter3HasNoSave(chapter1, 0, 0);
     expect(hasSaveSnapshot(chapter1)).toBe(false);
-  });
-});
-describe("プレイヤー向けの説明の行", () => {
-  it("話し手のいない行だけを説明として扱う", () => {
-    expect(isNarrationLine({ speakerName: "" })).toBe(true);
-    expect(isNarrationLine({ speakerName: "ミライ" })).toBe(false);
   });
 });
 describe("サエの依頼", () => {

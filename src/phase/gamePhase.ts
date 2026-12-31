@@ -19,11 +19,6 @@ import { TIME_MACHINE_WAVE_THRESHOLD } from "../systems/distortionWaveThresholds
 //   北廊下へ戻って様子を見ている状態。開発室での報告会話の前半が終わったタイミングで進み、
 //   北廊下に着いたら「……何もいません」から続く会話を自動再生し、開発室へ戻る
 //   （chapter1YujiReport.ts参照）。この間、ユウジはミライに同行中（phase/characterPresence.ts参照）。
-// "chapter1_yuji_checking_corridor_done"：北廊下での確認を終えて開発室に戻ってきた直後、
-//   残りの報告会話（ヒカリに呼ばれていたことを思い出す）を再生している状態。
-//   この時点ではまだユウジは開発室にいる体なので、DevRoomSceneに実在させる
-//   （chapter1_yuji_checking_corridorのまま同行扱いにすると、開発室でユウジの姿が消えてしまう
-//   不具合が起きるため、専用のフェーズとして分けている）。
 // "chapter1_yuji_report_done"：chapter1.mdシーン5「ユウジへの報告」を開発室で見終えた状態。
 //   ユウジと共に時間研究室へ向かう途中（フリー移動中）。ヒカリはまだ時間研究室で待っており、
 //   ユウジは同行中（phase/characterPresence.ts参照）のため開発室には表示されない。
@@ -68,7 +63,6 @@ export type GamePhase =
   | "chapter1_timelab_done"
   | "chapter1_corridor_encounter_done"
   | "chapter1_yuji_checking_corridor"
-  | "chapter1_yuji_checking_corridor_done"
   | "chapter1_yuji_report_done"
   | "chapter1_investigation_in_progress"
   | "chapter1_investigation_waiting_for_save"
@@ -106,7 +100,6 @@ const OBJECTIVE_BY_PHASE: Record<GamePhase, string> = {
   chapter1_timelab_done: "開発室にいるユウジを呼んでこよう",
   chapter1_corridor_encounter_done: "ユウジに影のことを伝えよう",
   chapter1_yuji_checking_corridor: "",
-  chapter1_yuji_checking_corridor_done: "",
   chapter1_yuji_report_done: "ヒカリの時間研究室に戻ろう",
   chapter1_investigation_in_progress: "",
   chapter1_investigation_waiting_for_save: "",

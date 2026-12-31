@@ -1,147 +1,63 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createTestScene } from "../../systems/tests/testScene";
+import { CHARACTER_PRESENCE_BY_PHASE } from "../characterPresence";
 import {
+  getCalendarDateLabel,
+  getDefaultLoopNo,
   getGamePhase,
   getMovementLockedGuideText,
   getObjectiveForPhase,
+  isAutoplayPhase,
   isDistortionWaveCounterVisible,
+  isDoorLocked,
   isEnemySpawningEnabled,
   isMovementLocked,
   setGamePhase,
+  type GamePhase,
 } from "../gamePhase";
-
-describe("gamePhase", () => {
-  test("初期値はopening", () => {
+const ALL_PHASES = Object.keys(CHARACTER_PRESENCE_BY_PHASE) as GamePhase[];
+describe("ゲームの進行フェーズ", () => {
+  it("最初はopeningで、シーンごとのregistryに記録する", () => {
     const scene = createTestScene();
     expect(getGamePhase(scene)).toBe("opening");
-  });
-
-  test("setGamePhaseで値が変わる", () => {
-    const scene = createTestScene();
     setGamePhase(scene, "chapter1_morning");
-
     expect(getGamePhase(scene)).toBe("chapter1_morning");
+    expect(getGamePhase(createTestScene())).toBe("opening");
   });
-
-  test("chapter1_morning_meeting_doneまで進められる", () => {
-    const scene = createTestScene();
-    setGamePhase(scene, "chapter1_morning");
-    setGamePhase(scene, "chapter1_morning_meeting_done");
-
-    expect(getGamePhase(scene)).toBe("chapter1_morning_meeting_done");
+  it("移動を止めるフェーズでは、目的欄の代わりに操作の案内を出す（自動進行は案内も出さない）", () => {
+    for (const phase of ALL_PHASES.filter(isMovementLocked)) {
+      expect(getObjectiveForPhase(phase), phase).toBe("");
+      expect(getMovementLockedGuideText(phase) !== "", phase).toBe(!isAutoplayPhase(phase));
+    }
+    expect(getMovementLockedGuideText("chapter1_timelab_waiting_for_save")).toContain("「セーブ」");
+    expect(getMovementLockedGuideText("chapter1_cornered")).toContain("「タイムマシン起動」");
   });
-
-  test("シーンインスタンスが異なれば値は独立している", () => {
-    const sceneA = createTestScene();
-    const sceneB = createTestScene();
-    setGamePhase(sceneA, "chapter1_morning");
-
-    expect(getGamePhase(sceneA)).toBe("chapter1_morning");
-    expect(getGamePhase(sceneB)).toBe("opening");
+  it("自動進行の間は移動できず、チャプター3からは自由に動ける", () => {
+    for (const phase of ["chapter2_morning_meeting_done", "chapter2_evening_meeting", "chapter2_bedtime", "chapter2_next_morning"] as const) {
+      expect(isAutoplayPhase(phase), phase).toBe(true);
+    }
+    expect(isMovementLocked("chapter3_morning")).toBe(false);
   });
-
-  describe("getObjectiveForPhase", () => {
-    test("openingでは目的は空文字（まだ自由行動が始まっていないため）", () => {
-      expect(getObjectiveForPhase("opening")).toBe("");
-    });
-
-    test("chapter1_morningでは共有スペースへの挨拶が目的になる", () => {
-      expect(getObjectiveForPhase("chapter1_morning")).toBe("共有スペースに行って、みんなに挨拶しよう");
-    });
-
-    test("chapter1_morning_meeting_doneでは時間研究室へ行くことが目的になる", () => {
-      expect(getObjectiveForPhase("chapter1_morning_meeting_done")).toBe("ヒカリの時間研究室に行こう");
-    });
-
-    test("chapter1_timelab_doneではユウジを呼んでくることが目的になる", () => {
-      expect(getObjectiveForPhase("chapter1_timelab_done")).toBe("開発室にいるユウジを呼んでこよう");
-    });
-
-    test("chapter1_timelab_waiting_for_saveでは目的は空文字（代わりに操作ガイドを表示するため）", () => {
-      expect(getObjectiveForPhase("chapter1_timelab_waiting_for_save")).toBe("");
-    });
-
-    test("chapter1_investigation_waiting_for_saveでは目的は空文字（代わりに操作ガイドを表示するため）", () => {
-      expect(getObjectiveForPhase("chapter1_investigation_waiting_for_save")).toBe("");
-    });
-
-    test("chapter1_corneredでは目的は空文字（詰んでいる状態のため）", () => {
-      expect(getObjectiveForPhase("chapter1_cornered")).toBe("");
-    });
+  it("歪曲波の表示はチャプター3から（チャプター2シーン13で計測パーツを付けた後）", () => {
+    for (const phase of ALL_PHASES) {
+      expect(isDistortionWaveCounterVisible(phase), phase).toBe(phase.startsWith("chapter3"));
+    }
   });
-
-  describe("isMovementLocked", () => {
-    test("セーブ必須待ち・chapter1_corneredは移動ロック状態である", () => {
-      expect(isMovementLocked("chapter1_timelab_waiting_for_save")).toBe(true);
-      expect(isMovementLocked("chapter1_investigation_waiting_for_save")).toBe(true);
-      expect(isMovementLocked("chapter1_cornered")).toBe(true);
-    });
-
-    test("それ以外のフェーズは移動ロック状態ではない", () => {
-      expect(isMovementLocked("opening")).toBe(false);
-      expect(isMovementLocked("chapter1_morning")).toBe(false);
-      expect(isMovementLocked("chapter1_morning_meeting_done")).toBe(false);
-      expect(isMovementLocked("chapter1_timelab_done")).toBe(false);
-      expect(isMovementLocked("chapter1_investigation_done")).toBe(false);
-    });
+  it("影が自然に出るのは、チャプター1で追い詰められた後と、チャプター3の自由行動だけ", () => {
+    expect(ALL_PHASES.filter(isEnemySpawningEnabled)).toEqual(["chapter1_cornered", "chapter3_morning"]);
   });
-
-  describe("getMovementLockedGuideText", () => {
-    test("セーブ必須待ちのフェーズでは「セーブ」を案内する", () => {
-      expect(getMovementLockedGuideText("chapter1_timelab_waiting_for_save")).toBe(
-        "Enterキーでメニューを開き、「セーブ」を選ぼう",
-      );
-      expect(getMovementLockedGuideText("chapter1_investigation_waiting_for_save")).toBe(
-        "Enterキーでメニューを開き、「セーブ」を選ぼう",
-      );
-    });
-
-    test("chapter1_corneredでは「タイムマシン起動」を案内する", () => {
-      expect(getMovementLockedGuideText("chapter1_cornered")).toBe(
-        "Enterキーでメニューを開き、「タイムマシン起動」を選ぼう",
-      );
-    });
-
-    test("移動ロックされていないフェーズでは空文字を返す", () => {
-      expect(getMovementLockedGuideText("opening")).toBe("");
-      expect(getMovementLockedGuideText("chapter1_morning")).toBe("");
-    });
+  it("日付はチャプター2の就寝の後から3月3日、周回はチャプター2から2周目", () => {
+    expect(getCalendarDateLabel("chapter2_bedtime")).toBe("2445.03.02");
+    expect(getCalendarDateLabel("chapter2_next_morning")).toBe("2445.03.03");
+    expect(getCalendarDateLabel("chapter3_morning")).toBe("2445.03.03");
+    expect(getDefaultLoopNo("chapter1_cornered")).toBe(1);
+    expect(getDefaultLoopNo("chapter2_morning")).toBe(2);
+    expect(getDefaultLoopNo("chapter3_morning")).toBe(2);
   });
-
-  describe("isDistortionWaveCounterVisible", () => {
-    test("チャプター1は全フェーズを通して非表示（ミライ自身はまだ計測する手段を持っていないため）", () => {
-      expect(isDistortionWaveCounterVisible("opening")).toBe(false);
-      expect(isDistortionWaveCounterVisible("chapter1_morning")).toBe(false);
-      expect(isDistortionWaveCounterVisible("chapter1_morning_meeting_done")).toBe(false);
-      expect(isDistortionWaveCounterVisible("chapter1_timelab_waiting_for_save")).toBe(false);
-      expect(isDistortionWaveCounterVisible("chapter1_timelab_done")).toBe(false);
-      expect(isDistortionWaveCounterVisible("chapter1_corridor_encounter_done")).toBe(false);
-      expect(isDistortionWaveCounterVisible("chapter1_cornered")).toBe(false);
-    });
+  it("チャプター1の間だけ、空間研究室の扉に鍵がかかる", () => {
+    expect(isDoorLocked("SpaceLabScene", "chapter1_morning")).toBe(true);
+    expect(isDoorLocked("SpaceLabScene", "chapter1_cornered")).toBe(true);
+    expect(isDoorLocked("SpaceLabScene", "chapter3_morning")).toBe(false);
+    expect(isDoorLocked("TimeLabScene", "chapter1_morning")).toBe(false);
   });
-
-  describe("isEnemySpawningEnabled", () => {
-    test("chapter1.mdのシーン4〜9（一連のチュートリアルイベント中）は自然出現を許可しない", () => {
-      expect(isEnemySpawningEnabled("chapter1_timelab_done")).toBe(false);
-      expect(isEnemySpawningEnabled("chapter1_corridor_encounter_done")).toBe(false);
-      expect(isEnemySpawningEnabled("chapter1_yuji_checking_corridor")).toBe(false);
-      expect(isEnemySpawningEnabled("chapter1_yuji_report_done")).toBe(false);
-      expect(isEnemySpawningEnabled("chapter1_investigation_in_progress")).toBe(false);
-      expect(isEnemySpawningEnabled("chapter1_investigation_waiting_for_save")).toBe(false);
-      expect(isEnemySpawningEnabled("chapter1_investigation_done")).toBe(false);
-      expect(isEnemySpawningEnabled("chapter1_hikari_change_noticed")).toBe(false);
-    });
-
-    test("chapter1_corneredに達した以降は自然出現を許可する", () => {
-      expect(isEnemySpawningEnabled("chapter1_cornered")).toBe(true);
-    });
-
-    test("チャプター1序盤（opening〜chapter1_morning系）も自然出現を許可しない", () => {
-      expect(isEnemySpawningEnabled("opening")).toBe(false);
-      expect(isEnemySpawningEnabled("chapter1_morning")).toBe(false);
-      expect(isEnemySpawningEnabled("chapter1_morning_meeting_done")).toBe(false);
-      expect(isEnemySpawningEnabled("chapter1_timelab_waiting_for_save")).toBe(false);
-    });
-  });
-
 });

@@ -38,4 +38,8 @@ const config: Phaser.Types.Core.GameConfig = {
   ],
 };
 
-new Phaser.Game(config);
+const game = new Phaser.Game(config);
+// 通しのテスト（e2e/）から、ゲームの状態を読み書きできるようにする。開発サーバーのときだけ。
+if (import.meta.env.DEV) {
+  (window as unknown as { game: Phaser.Game }).game = game;
+}
