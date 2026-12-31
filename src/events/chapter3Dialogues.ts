@@ -4,7 +4,7 @@ import { TIME_MACHINE_WAVE_THRESHOLD } from "../systems/distortionWaveThresholds
 // docs/scenario/chapter3.md のイベント会話。研究員に話しかけたときに条件がそろっていれば、
 // 通常の会話の代わりにこちらを再生して記憶を解放する（chapter3Loop.ts参照）。
 
-// 必須の記憶1（sae-8）：歪曲波がSAE_TALK_WAVE_THRESHOLD以上の状態でサエと話す。
+// 必須の記憶1（wave-2）：歪曲波がSAE_TALK_WAVE_THRESHOLD以上の状態でサエと話す。
 export const SAE_WAVE_PATTERN_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "サエさん、歪曲波をずっと見てて気づいたんだけど……動き方に、法則っぽいものがある気がするの" },
   { speakerName: "サエ", portraitKey: "sae", text: "あら、気づいた？ そうね……ミライが動いたり、何かしたりすると増えることが多いみたい" },
@@ -23,7 +23,7 @@ export const SAE_REQUEST_LINES: DialogueLine[] = [
 export const SAE_AFTER_REQUEST_LINES: DialogueLine[] = [
   { speakerName: "サエ", portraitKey: "sae", text: "ナオキの様子、見てきてくれた？ 空間研究室にいるはずよ" },
 ];
-// サエの記憶を解放した後の周で、まだ最初の影を見ていないとき。短い依頼だけにする。
+// 歪曲波の鍵マークの記憶（wave-2）を解放した後の周で、まだ最初の影を見ていないとき。短い依頼だけにする。
 export const SAE_REPEAT_REQUEST_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "サエさん、歪曲波の様子はどう？" },
   { speakerName: "サエ", portraitKey: "sae", text: "今のところ、大きな変化はないわね。……それより、ナオキがぼやいてたわ。空間研究室の装置の数値が、今朝からずっと落ち着かないって" },
@@ -31,7 +31,7 @@ export const SAE_REPEAT_REQUEST_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "うん、行ってみる" },
 ];
 
-// 必須の記憶2（naoki-7）：歪曲波が多い状態で影に追われ、ミライが影の増え方に気づいた後にナオキと話す。
+// 必須の記憶2（shadow-3）：歪曲波が多い状態で影に追われ、ミライが影の増え方に気づいた後にナオキと話す。
 export const NAOKI_SHADOW_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "ナオキ、さっき影に追いかけられたの" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "影に！？ 大丈夫だったのか！？" },
@@ -86,7 +86,7 @@ export const MIRAI_NOTICES_TIME_MACHINE_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "今なら、タイムマシンを動かせるかもしれない" },
 ];
 
-// 任意の記憶（research-24）：ミライが気づいた後にヒカリと話す。
+// 任意の記憶（time-4）：ミライが気づいた後にヒカリと話す。
 export const HIKARI_CAPTURE_RAISES_WAVE_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "ヒカリ、状態キャプチャのことなんだけど……キャプチャをすると、歪曲波が増えてる気がするの" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "キャプチャで……？ ちょっと待ってね" },
@@ -94,7 +94,7 @@ export const HIKARI_CAPTURE_RAISES_WAVE_LINES: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "考えてみれば、キャプチャもミライの状態に手を加える操作だもんね。歪曲波を増やすきっかけになってるのかも" },
 ];
 
-// 任意の記憶（research-25）：世界崩壊を経験した後、崩壊していない周でヒカリと話す。
+// 任意の記憶（anomaly-2）：世界崩壊を経験した後、崩壊していない周でヒカリと話す。
 export const HIKARI_CAPTURE_DANGER_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "ヒカリ、ちょっと聞きたいんだけど……状態キャプチャのこと" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "キャプチャ？ どうしたの" },
@@ -136,26 +136,26 @@ export const SHARE_OPENING_LINES: DialogueLine[] = [
 ];
 
 export const SHARE_LINES_BY_MEMORY_ID: Record<string, DialogueLine[]> = {
-  "sae-8": [
+  "wave-2": [
     { speakerName: "ミライ", portraitKey: "mirai", text: "前の朝に、サエさんが気づいてくれたことがあるの。歪曲波は、私が動き回ったり何かしたりすると増えることが多いんだって。会議みたいに、話してるだけのときは増えにくいみたい" },
     { speakerName: "サエ", portraitKey: "sae", text: "私が……？ ごめんなさい、私は覚えてないの" },
     { speakerName: "サエ", portraitKey: "sae", text: "でも、言われてみると、3月2日の記録の動き方とも合いそうね。あとで一緒に、もう一度見てみましょう" },
     { speakerName: "サエ", portraitKey: "sae", text: "教えてくれてありがとう、ミライ。前の私の分まで、ちゃんと受け取ったわ" },
   ],
-  "naoki-7": [
+  "shadow-3": [
     { speakerName: "ミライ", portraitKey: "mirai", text: "前の朝に、ナオキと話して分かったんだけど……歪曲波が多いと、影も増えやすいみたい" },
     { speakerName: "ナオキ", portraitKey: "naoki", text: "俺と……？ 全然覚えてねえけど、空間制御の理屈で考えると筋は通るな" },
     { speakerName: "ナオキ", portraitKey: "naoki", text: "一緒に調べようぜ。ありがとな、ミライ" },
   ],
-  "mirai-7": [
+  "time-3": [
     { speakerName: "ミライ", portraitKey: "mirai", text: `歪曲波が${TIME_MACHINE_WAVE_THRESHOLD}溜まると、タイムマシンを動かせるの。それで、この朝に戻ってこられる` },
     { speakerName: "ユウジ", portraitKey: "yuji", text: "起動の条件が分かったのは大きいですね。記録しておきます" },
   ],
-  "research-24": [
+  "time-4": [
     { speakerName: "ミライ", portraitKey: "mirai", text: "状態キャプチャをすると、歪曲波が増えてる気がするの" },
     { speakerName: "ヒカリ", portraitKey: "hikari", text: "キャプチャで……？ 確かに、あれもミライの状態に手を加える操作だもんね。気をつけて使おう" },
   ],
-  "research-25": [
+  "anomaly-2": [
     { speakerName: "ミライ", portraitKey: "mirai", text: "キャプチャを何回も続けたら、みんなの顔がおかしくなって……話も通じなくなったの" },
     { speakerName: "ヒカリ", portraitKey: "hikari", text: "え……それ、本当？ ……あの機能、まだ用途がちゃんと見えてないんだよね。あまり多用しない方がいいかも" },
   ],
@@ -187,7 +187,7 @@ export const MEETING_CLOSING_LINES: DialogueLine[] = [
 export const CHAPTER3_TUTORIAL_LINES: DialogueLine[] = [
   { speakerName: "", portraitKey: "", text: "メニューの「記憶を確認」には、鍵マークの付いた記憶があります" },
   { speakerName: "", portraitKey: "", text: "鍵マークの記憶は、チャプターを進めるために必要な記憶です。すべて解放して、朝の会議で研究員たちに共有すると、物語が先へ進みます" },
-  { speakerName: "", portraitKey: "", text: "未解放の記憶を選ぶと、解放の条件を確認できます。まずは、サエの記憶を見てみましょう" },
+  { speakerName: "", portraitKey: "", text: "未解放の記憶を選ぶと、解放の条件を確認できます。まずは、研究内容の「歪曲波」を見てみましょう" },
 ];
 
 // チャプター3の最初の影（空間研究室の固定イベント）。影が現れた瞬間、ナオキの姿が消える（帳）。
@@ -213,7 +213,7 @@ export const FIRST_SHADOW_REPORT_LINES: DialogueLine[] = [
   { speakerName: "ナオキ", portraitKey: "naoki", text: "とにかく、無事でよかった。……悔しいけど、今の俺にはミライの話が頼りだ。原因は、俺が必ず突き止める" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "だから、無理に確かめようとはするなよ。もしまた出ちまったら、そのときの様子を教えてくれ" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……うん。分かった" },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "……（あの影、足は私よりずっと遅かった。部屋を出たら、もう追ってこなかった）" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……（あの影、足は私よりずっと遅かった。十分に離れたら、もう追ってこなかった）" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……（走れば、きっと逃げ切れる。でも、いつどこに出てくるか分からないのは……怖いな）" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……（今の私にできるのは、逃げることと、見たことをナオキに伝えること）" },
   { speakerName: "", portraitKey: "", text: "X キーを押している間は、走って移動できます。影から逃げるときに使いましょう" },

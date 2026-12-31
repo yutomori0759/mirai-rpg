@@ -20,7 +20,6 @@ import {
   corruptEligibleMemoriesOnRewind,
   getMemoryUnlockToastText,
   isMemoryUnlocked,
-  MemoryCategory,
   unlockMemory,
 } from "../systems/memory";
 import { getNpcVisitCount, incrementNpcVisitCount, resetAllNpcVisits } from "../systems/npcVisits";
@@ -36,7 +35,7 @@ import {
 import { setTimeOfDay } from "../phase/timeOfDay";
 import { getMiraiFollowers } from "../phase/characterPresence";
 import { getExamineMessages } from "../phase/examineMessages";
-import { canSaveNow, captureIfChapter3HasNoSave, isSpeechGarbledThisLoop, isWaitingForSaeMemoryCheck, isWorldCollapsedThisLoop, recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
+import { canSaveNow, captureIfChapter3HasNoSave, isSpeechGarbledThisLoop, isWaitingForRequiredMemoryCheck, isWorldCollapsedThisLoop, recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
 import { checkChapter3AfterCapture, checkChapter3AfterGarbledTalk, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
 import { garbleText, isGarbleTargetLine } from "../systems/dialogueGarble";
 import {
@@ -132,7 +131,7 @@ export type Npc = {
   name: string;
   npcKey: string;
   lineSets: DialogueLine[][];
-  unlocksMemory?: { category: MemoryCategory; entryId: string };
+  unlocksMemory?: string;
 };
 
 // 扉：マス座標と、触れたときに遷移するシーンのキー・プレイヤーの出現位置を持つ
@@ -289,7 +288,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 敵が1体以上いる間はtrue。「影に追われているモード」として、NPCに話しかけられなくする
   // （調べる物は許可する。逃げ場所を探して調べる、という自然な行動は妨げない）。
   private get isControlLocked(): boolean {
-    return isMovementLocked(getGamePhase(this)) || isWaitingForSaeMemoryCheck(this);
+    return isMovementLocked(getGamePhase(this)) || isWaitingForRequiredMemoryCheck(this);
   }
   private get isBeingChased(): boolean {
     return this.enemies.length > 0;
@@ -1357,7 +1356,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     textureKey: string,
     name: string,
     lines: DialogueLine[] | DialogueLine[][],
-    unlocksMemory?: { category: MemoryCategory; entryId: string },
+    unlocksMemory?: string,
   ): void {
     const sprite = this.add.sprite(
       this.gridToPx(gridX),
@@ -1537,11 +1536,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     } else {
       // 会話が最後まで進んだタイミングで、そのNPCに紐づく記憶を解放する
       if (this.activeDialogueNpc?.unlocksMemory) {
-        const { category, entryId } = this.activeDialogueNpc.unlocksMemory;
-        const wasAlreadyUnlocked = isMemoryUnlocked(this, category, entryId);
-        unlockMemory(this, category, entryId);
+        const entryId = this.activeDialogueNpc.unlocksMemory;
+        const wasAlreadyUnlocked = isMemoryUnlocked(this, entryId);
+        unlockMemory(this, entryId);
         if (!wasAlreadyUnlocked) {
-          this.showMemoryUnlockToast(getMemoryUnlockToastText(category, entryId));
+          this.showMemoryUnlockToast(getMemoryUnlockToastText(entryId));
         }
       }
       // NPCとの通常会話（調べる物・イベント会話ではない）が終わったタイミングで、
@@ -1660,7 +1659,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   }
 
   // 帳が解除され、NPC・画面の明るさを元に戻す。敵が1体もいなくなったときに呼ぶ。
-  // 「影」カテゴリの最初の記憶（shadow-1）は、ここでは解放しない。初遭遇イベントでは
+  // 影の最初の記憶（shadow-1）は、ここでは解放しない。初遭遇イベントでは
   // 逃げ切った直後に何度も部屋を移動するため、ここで解放すると「ユウジに報告する前に
   // 影の記憶が見える」という台本と食い違う体験になる。実際の解放は、初遭遇後ユウジへの
   // 報告会話を終えたタイミングで行う（chapter1YujiReport.ts参照）。
@@ -1672,13 +1671,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.chaseOverlay.setVisible(false);
   }
 
-  // 「影」カテゴリの指定した記憶が未解放なら解放し、トーストを表示する。初めて解放する記憶のみ
-  // 通知する（既に解放済みの場合は何もしない）。chapter1YujiReport.ts等、ストーリー進行の節目で
-  // 影の記憶を解放するイベント側から呼ぶ想定。
-  public unlockShadowMemoryIfNeeded(entryId: string): void {
-    if (!isMemoryUnlocked(this, "shadow", entryId)) {
-      unlockMemory(this, "shadow", entryId);
-      this.showMemoryUnlockToast(getMemoryUnlockToastText("shadow", entryId));
+  // 記憶が未解放なら解放し、トーストを表示する。既に解放済みの場合は何もしない。
+  public unlockMemoryIfNeeded(entryId: string): void {
+    if (!isMemoryUnlocked(this, entryId)) {
+      unlockMemory(this, entryId);
+      this.showMemoryUnlockToast(getMemoryUnlockToastText(entryId));
     }
   }
 

@@ -9,26 +9,31 @@ describe("観測端末", () => {
   it("未解放分も一枠ずつ確保し、タイトルと本文は渡さない", () => {
     const scene = createTestScene();
     const archive = readArchive(scene);
-    const hikari = archive.staff.find(person => person.label === "ヒカリ")!;
+    const hikari = archive.categories[0].groups.find(person => person.label === "ヒカリ")!;
     expect(hikari.entries).toHaveLength(STAFF_MEMORIES.hikari.length);
     expect(hikari.entries[0]?.id).toBe("hikari-1");
     expect(hikari.entries.slice(1).every(entry => entry === null)).toBe(true);
-    expect(archive.shadowVisible).toBe(false);
-    unlockMemory(scene, "shadow", "shadow-1");
-    expect(readArchive(scene).shadowVisible).toBe(true);
+  });
+  it("メンバー以外のグループとカテゴリは、解放済みの記憶ができるまで表示しない", () => {
+    const scene = createTestScene();
+    const labels = () => readArchive(scene).categories.map(category => category.label + ":" + category.groups.map(group => group.label).join(","));
+    expect(labels()).toEqual(["メンバー:博士,タダユキ,サエ,ユウジ,ナオキ,ヒカリ,ミライ", "この世界:歴史"]);
+    unlockMemory(scene, "wave-1");
+    unlockMemory(scene, "shadow-1");
+    expect(labels()).toEqual(["メンバー:博士,タダユキ,サエ,ユウジ,ナオキ,ヒカリ,ミライ", "研究内容:歪曲波", "この世界:歴史,影"]);
   });
 
   it("カーソルを合わせた一件だけが既読になる", () => {
     const scene = createTestScene();
-    unlockMemory(scene, "staff", "hikari-2");
-    unlockMemory(scene, "staff", "hikari-3");
+    unlockMemory(scene, "hikari-2");
+    unlockMemory(scene, "hikari-3");
     const archive = readArchive(scene);
-    const hikari = archive.staff.find(person => person.label === "ヒカリ")!;
+    const hikari = archive.categories[0].groups.find(person => person.label === "ヒカリ")!;
     expect(archive.fresh.has("hikari-2")).toBe(true);
     hikari.entries[1]!.markRead();
-    expect(isMemoryNew(scene, "staff", "hikari-2")).toBe(false);
+    expect(isMemoryNew(scene, "hikari-2")).toBe(false);
     expect(archive.fresh.has("hikari-2")).toBe(false);
-    expect(isMemoryNew(scene, "staff", "hikari-3")).toBe(true);
+    expect(isMemoryNew(scene, "hikari-3")).toBe(true);
   });
 
   it("ロード時に周回数を復元する", () => {

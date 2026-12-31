@@ -6,10 +6,11 @@ import { SAE_AFTER_REQUEST_LINES, SAE_REPEAT_REQUEST_LINES, SAE_REQUEST_LINES, S
 import {
   getChapter3Hint,
   getFirstShadowStage,
-  isWaitingForSaeMemoryCheck,
+  isWaitingForRequiredMemoryCheck,
+  isFirstRequiredMemoryGroup,
   canSaveNow,
   captureIfChapter3HasNoSave,
-  markSaeMemoryChecked,
+  markRequiredMemoryChecked,
   hasSaeRequestedThisLoop,
   markSaeRequested,
   resetChaseAfterLoad,
@@ -68,24 +69,32 @@ describe("最初の影（空間研究室の固定イベント）", () => {
   });
 });
 describe("チャプター3の最初の記憶の確認", () => {
-  it("サエの記憶を見るまで動けず、見た後や記憶を解放済みなら動ける", () => {
+  it("鍵マークの記憶を見るまで動けず、見た後や記憶を解放済みなら動ける", () => {
     const scene = createChapter3Scene();
-    expect(isWaitingForSaeMemoryCheck(scene)).toBe(true);
-    markSaeMemoryChecked(scene);
-    expect(isWaitingForSaeMemoryCheck(scene)).toBe(false);
+    expect(isWaitingForRequiredMemoryCheck(scene)).toBe(true);
+    markRequiredMemoryChecked(scene);
+    expect(isWaitingForRequiredMemoryCheck(scene)).toBe(false);
     const unlocked = createChapter3Scene();
-    unlockMemory(unlocked, "staff", "sae-8");
-    expect(isWaitingForSaeMemoryCheck(unlocked)).toBe(false);
+    unlockMemory(unlocked, "wave-2");
+    expect(isWaitingForRequiredMemoryCheck(unlocked)).toBe(false);
     const chapter2 = createTestScene();
     setGamePhase(chapter2, "chapter2_next_morning");
-    expect(isWaitingForSaeMemoryCheck(chapter2)).toBe(false);
+    expect(isWaitingForRequiredMemoryCheck(chapter2)).toBe(false);
   });
 });
-describe("サエの記憶を見る前のセーブ", () => {
+describe("最初の移動ロックを解くグループ", () => {
+  it("研究内容の歪曲波を開いたときだけ解き、時間制御や影では解かない", () => {
+    expect(isFirstRequiredMemoryGroup("wave")).toBe(true);
+    expect(isFirstRequiredMemoryGroup("time")).toBe(false);
+    expect(isFirstRequiredMemoryGroup("shadow")).toBe(false);
+    expect(isFirstRequiredMemoryGroup("sae")).toBe(false);
+  });
+});
+describe("鍵マークの記憶を見る前のセーブ", () => {
   it("動けない間はセーブできず、記憶を見た後はできる", () => {
     const scene = createChapter3Scene();
     expect(canSaveNow(scene)).toBe(false);
-    markSaeMemoryChecked(scene);
+    markRequiredMemoryChecked(scene);
     expect(canSaveNow(scene)).toBe(true);
   });
 });
@@ -126,7 +135,7 @@ describe("サエの依頼", () => {
   it("記憶を解放した後の周では、短い依頼を1周に1回だけ流し、頼んだ後は様子を見てきたかを聞く", () => {
     const scene = createChapter3Scene();
     setDistortionWave(scene, 150);
-    unlockMemory(scene, "staff", "sae-8");
+    unlockMemory(scene, "wave-2");
     expect(talk(scene, "サエ")?.lines).toBe(SAE_REPEAT_REQUEST_LINES);
     markSaeRequested(scene);
     expect(talk(scene, "サエ")?.lines).toBe(SAE_AFTER_REQUEST_LINES);
@@ -169,8 +178,8 @@ describe("目的の出し方", () => {
   it("影から逃げている間と戻る途中は、目的を書き換えない", async () => {
     const { getCurrentObjective } = await import("../objective");
     const scene = createChapter3Scene();
-    markSaeMemoryChecked(scene);
-    unlockMemory(scene, "staff", "sae-8");
+    markRequiredMemoryChecked(scene);
+    unlockMemory(scene, "wave-2");
     markSaeRequested(scene);
     const before = getCurrentObjective(scene).text;
     for (const stage of ["chasing", "returning"] as const) {
@@ -182,15 +191,15 @@ describe("目的の出し方", () => {
     const { getCurrentObjective } = await import("../objective");
     const scene = createChapter3Scene();
     expect(getCurrentObjective(scene).isMilestone).toBe(true);
-    markSaeMemoryChecked(scene);
+    markRequiredMemoryChecked(scene);
     expect(getCurrentObjective(scene).isMilestone).toBe(false);
-    unlockMemory(scene, "staff", "sae-8");
+    unlockMemory(scene, "wave-2");
     expect(getCurrentObjective(scene).isMilestone).toBe(false);
     scene.registry.set("savesThisLoop", 10);
     expect(getCurrentObjective(scene).isMilestone).toBe(true);
     scene.registry.set("savesThisLoop", 0);
-    unlockMemory(scene, "staff", "naoki-7");
-    unlockMemory(scene, "staff", "mirai-7");
+    unlockMemory(scene, "shadow-3");
+    unlockMemory(scene, "time-3");
     expect(getCurrentObjective(scene).isMilestone).toBe(true);
   });
   it("チャプター1の自動の演出の最中は、直前の目的を残す", async () => {

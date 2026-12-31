@@ -63,10 +63,10 @@ export function continueChapter1TimeLabStateCaptureAfterSave(scene: TimeLabScene
   // （ゲームオーバー→ロードで同じセーブ待ちに戻ってしまうのを防ぐ。BaseGameplayScene参照）。
   scene.refreshSaveSnapshotAfterMandatoryEvent();
   scene.startEventDialogue(TIME_LAB_STATE_CAPTURE_LINES, () => {
-    const wasAlreadyUnlocked = isMemoryUnlocked(scene, "research", "research-4");
-    unlockMemory(scene, "research", "research-4");
+    const wasAlreadyUnlocked = isMemoryUnlocked(scene, "wave-1");
+    unlockMemory(scene, "wave-1");
     if (!wasAlreadyUnlocked) {
-      scene.showMemoryUnlockToast(getMemoryUnlockToastText("research", "research-4"));
+      scene.showMemoryUnlockToast(getMemoryUnlockToastText("wave-1"));
     }
   });
 }

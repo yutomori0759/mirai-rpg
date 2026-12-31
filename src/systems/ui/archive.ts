@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { getGamePhase } from "../../phase/gamePhase";
-import { ALL_STAFF_MEMBERS, ALL_MEMORY_CATEGORIES, STAFF_MEMBER_LABELS, STAFF_MEMORIES, getMemoriesInCategory, isMemoryUnlocked, isMemoryNew, isMemoryCorrupted, markMemoryViewed, type MemoryCategory, type MemoryEntry, } from "../memory";
+import { MEMORY_CATEGORIES, isMemoryUnlocked, isMemoryNew, isMemoryCorrupted, markMemoryViewed, type MemoryEntry, type MemoryGroup } from "../memory";
 // メニューで鍵マークと解放条件を見せるのは、その記憶が必要になるチャプターに入ってから。
 function readGuides(scene: Phaser.Scene, entries: MemoryEntry[]) {
   const isChapter3 = getGamePhase(scene).startsWith("chapter3");
@@ -9,37 +9,37 @@ function readGuides(scene: Phaser.Scene, entries: MemoryEntry[]) {
     clue: isChapter3 ? entry.unlockHint : undefined,
   }));
 }
-
+// メニューの「記憶を確認」に出す内容。メンバー以外のグループと、メンバー以外のカテゴリは、
+// 解放済みの記憶（または今のチャプターで必要な記憶）が1つもない間は表示しない。
 export function readArchive(scene: Phaser.Scene) {
   const fresh = new Set<string>();
-
-  function read(category: MemoryCategory, entries: MemoryEntry[]) {
+  function read(entries: MemoryEntry[]) {
     return entries.map(entry => {
-      if (!isMemoryUnlocked(scene, category, entry.id))
+      if (!isMemoryUnlocked(scene, entry.id))
         return null;
-      if (isMemoryNew(scene, category, entry.id))
+      if (isMemoryNew(scene, entry.id))
         fresh.add(entry.id);
       return {
         id: entry.id,
         title: entry.title,
         body: entry.content.replace(/^（仮）/, ""),
-        corrupted: isMemoryCorrupted(scene, category, entry.id),
+        corrupted: isMemoryCorrupted(scene, entry.id),
         markRead() {
-          markMemoryViewed(scene, category, entry.id);
+          markMemoryViewed(scene, entry.id);
           fresh.delete(entry.id);
         },
       };
     });
   }
-  const staff = ALL_STAFF_MEMBERS.map(id => ({
-    label: STAFF_MEMBER_LABELS[id],
-    id,
-    entries: read("staff", STAFF_MEMORIES[id]),
-    guides: readGuides(scene, STAFF_MEMORIES[id]),
-  }));
-  const categories = ALL_MEMORY_CATEGORIES.map(category => ({
-    entries: category === "staff" ? [] : read(category, getMemoriesInCategory(category)),
-    guides: category === "staff" ? [] : readGuides(scene, getMemoriesInCategory(category)),
-  }));
-  return { staff, categories, fresh, shadowVisible: categories[3].entries.some(Boolean) };
+  function readGroup(group: MemoryGroup) {
+    return { id: group.id, label: group.label, glyph: group.glyph, description: group.description ?? "", entries: read(group.entries), guides: readGuides(scene, group.entries) };
+  }
+  const categories = MEMORY_CATEGORIES.map(category => ({
+    id: category.id,
+    label: category.label,
+    glyph: category.glyph,
+    groups: category.groups.map(readGroup).filter(group =>
+      category.id === "staff" || group.entries.some(Boolean) || group.guides.some(guide => guide.required)),
+  })).filter(category => category.groups.length > 0);
+  return { categories, fresh };
 }

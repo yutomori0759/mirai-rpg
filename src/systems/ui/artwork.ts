@@ -239,6 +239,7 @@ export function createArtwork(g: CanvasRenderingContext2D, pics: Record<string, 
     check: 'M3 12L9 18L21 5', person: 'M16 7A4 4 0 1 0 8 7A4 4 0 1 0 16 7 M4 21V19C4 11 20 11 20 19V21Z',
     lab: 'M8 2H16 M10 2V9L3 20Q3 22 5 22H19Q21 22 21 20L14 9V2 M7 14H17',
     world: 'M22 12A10 10 0 1 0 2 12A10 10 0 1 0 22 12 M2 12H22 M12 2Q3 12 12 22Q21 12 12 2',
+    eye: 'M2 12C5 7 9 5 12 5S19 7 22 12C19 17 15 19 12 19S5 17 2 12Z M12 9A3 3 0 1 1 12 15A3 3 0 1 1 12 9',
     shadow: 'M2 16L6 16L9 4L13 21L16 10L19 16H22'
   };
 

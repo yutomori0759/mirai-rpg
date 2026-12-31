@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STAFF_MEMORIES } from "../memory";
+import { ALL_MEMORY_IDS, findMemoryEntry } from "../memory";
 // 台詞データ（events/・phase/・scenes/のソース）を文字列として読み、シナリオ上の決まりごとを確かめる。
 // 定数に入っていない（関数の中に直接書いた）台詞も対象にするため、モジュールを読み込まずに文字列から取り出す。
 type SourceLine = { file: string; speakerName: string; portraitKey: string; text: string };
@@ -41,11 +41,18 @@ describe("台詞データの決まりごと", () => {
     expect(metaLines.map(describeLine)).toEqual([]);
   });
   it("記憶の解放条件に、歩数や数値などの細かいゴールを書かない", () => {
-    const hints = Object.values(STAFF_MEMORIES).flat().map((entry) => entry.unlockHint ?? "");
+    const hints = ALL_MEMORY_IDS.map((id) => findMemoryEntry(id)?.unlockHint ?? "");
     expect(hints.filter((hint) => /[0-9０-９]/.test(hint))).toEqual([]);
   });
   it("歪曲波の値は台詞に直接書かず、distortionWaveThresholds.tsの定数から作る", () => {
     const hardCoded = lines.filter((line) => line.text.includes("歪曲波") && /[0-9０-９]/.test(line.text.replace(/\$\{[^}]*\}/g, "")));
     expect(hardCoded.map(describeLine)).toEqual([]);
+  });
+});
+describe("影から逃げ切る条件の書き方", () => {
+  it("台詞と記憶に「部屋を出る・移ると逃げ切れる」と書かない（docs/enemies.md）", () => {
+    const pattern = /部屋を(出|移)/;
+    const memories = ALL_MEMORY_IDS.map((id) => findMemoryEntry(id)?.content ?? "").filter((content) => pattern.test(content));
+    expect([...lines.filter((line) => pattern.test(line.text)).map(describeLine), ...memories]).toEqual([]);
   });
 });

@@ -91,9 +91,9 @@ const MEETING_LINES_ROLES: DialogueLine[] = [
 
 // 会議中に初めて解放される記憶を、重複して解放・通知しないようにするヘルパー。
 function unlockMemoryIfNeeded(scene: SharedSpaceScene, entryId: string): void {
-  if (!isMemoryUnlocked(scene, "research", entryId)) {
-    unlockMemory(scene, "research", entryId);
-    scene.showMemoryUnlockToast(getMemoryUnlockToastText("research", entryId));
+  if (!isMemoryUnlocked(scene, entryId)) {
+    unlockMemory(scene, entryId);
+    scene.showMemoryUnlockToast(getMemoryUnlockToastText(entryId));
   }
 }
 
@@ -115,9 +115,9 @@ export function runChapter2EmergencyMeeting(
         // 画面への表示は、シーン13で計測パーツを取り付けた後から始まる。
         setDistortionWave(scene, 50);
         scene.startEventDialogue(MEETING_LINES_TIME_LEAP, () => {
-          unlockMemoryIfNeeded(scene, "research-10"); // タイムリープの定義
+          unlockMemoryIfNeeded(scene, "time-1"); // タイムリープの定義
           scene.startEventDialogue(MEETING_LINES_PROMISE, () => {
-            unlockMemoryIfNeeded(scene, "research-19"); // ループ知識共有会議
+            unlockMemoryIfNeeded(scene, "time-2"); // ループ知識共有会議
             scene.startEventDialogue(MEETING_LINES_ROLES, () => {
               // シーン10の自動進行へ。白フラッシュの間に最初の部屋（博士の旧研究室）へ移る。
               scene.playWhiteFlash(() => startChapter2Daytime(scene));

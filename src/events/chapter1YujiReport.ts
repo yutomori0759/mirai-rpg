@@ -59,8 +59,8 @@ export function continueChapter1YujiReportInCorridor(scene: NorthCorridorScene):
 function finishYujiReport(scene: NorthCorridorScene | DevRoomScene): void {
   setGamePhase(scene, "chapter1_yuji_report_done");
   scene.updateGamePhaseText();
-  // 初めて影に遭遇し、ユウジへの報告を終えた直後に「影」カテゴリの最初の記憶を解放する。
-  scene.unlockShadowMemoryIfNeeded("shadow-1");
+  // 初めて影に遭遇し、ユウジへの報告を終えた直後にこの世界／影の最初の記憶を解放する。
+  scene.unlockMemoryIfNeeded("shadow-1");
 }
 // 旧バージョンのセーブ（開発室に戻ってから続きを話していた頃）を読み込んだときのためだけに残している。
 export function continueChapter1YujiReportBackInDevRoom(scene: DevRoomScene): void {

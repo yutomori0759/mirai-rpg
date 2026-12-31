@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createTestScene } from "./testScene";
 import {
   getChapter3Hint,
-  markSaeMemoryChecked,
+  markRequiredMemoryChecked,
   getWorldCollapseCount,
   hasNoticedCaptureRaisesWave,
   isWorldCollapsedThisLoop,
@@ -75,12 +75,12 @@ describe("チャプター3の状態キャプチャ", () => {
 });
 
 describe("チャプター3のヒント", () => {
-  it("最初はサエの記憶の確認を促し、その後は残りの必須の記憶を1つずつ勧める", () => {
+  it("最初は鍵マークの記憶の確認を促し、その後は残りの必須の記憶を1つずつ勧める", () => {
     const scene = createTestScene();
-    expect(getChapter3Hint(scene)).toContain("「記憶を確認」でサエを見てみよう");
-    markSaeMemoryChecked(scene);
-    expect(getChapter3Hint(scene)).toBe("目標：サエの鍵マークの記憶を解放しよう");
-    unlockMemory(scene, "staff", "sae-8");
+    expect(getChapter3Hint(scene)).toContain("研究内容から「歪曲波」を見てみよう");
+    markRequiredMemoryChecked(scene);
+    expect(getChapter3Hint(scene)).toBe("目標：歪曲波の鍵マークの記憶を解放しよう");
+    unlockMemory(scene, "wave-2");
     expect(getChapter3Hint(scene)).toBe("おすすめ：歪曲波が溜まってきたら、サエに話しかけてみよう");
     setDistortionWave(scene, 150);
     expect(getChapter3Hint(scene)).toBe("おすすめ：サエに話しかけてみよう");
@@ -91,9 +91,9 @@ describe("チャプター3のヒント", () => {
     recordChaseStart(scene, 2);
     noticeShadowIncreaseIfPending(scene);
     expect(getChapter3Hint(scene)).toBe("おすすめ：影が増えていたことを、ナオキに伝えよう");
-    unlockMemory(scene, "staff", "naoki-7");
+    unlockMemory(scene, "shadow-3");
     expect(getChapter3Hint(scene)).toBe("おすすめ：タイムマシンを起動してみよう");
-    unlockMemory(scene, "staff", "mirai-7");
+    unlockMemory(scene, "time-3");
     expect(getChapter3Hint(scene)).toBe("おすすめ：タイムマシンで朝に戻り、会議で記憶を共有しよう");
   });
 });

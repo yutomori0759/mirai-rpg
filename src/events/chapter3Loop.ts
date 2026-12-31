@@ -31,7 +31,7 @@ import { FIRST_SHADOW_WAVE_THRESHOLD } from "../systems/distortionWaveThresholds
 import { SPACE_LAB } from "../scenes/roomLayouts";
 import { getArrival, LINKS, MAPS, type MapId } from "../scenes/mapLinks";
 import type { Direction } from "../systems/interaction";
-import { getMemoryUnlockToastText, isMemoryUnlocked, unlockMemory, type MemoryCategory } from "../systems/memory";
+import { getMemoryUnlockToastText, isMemoryUnlocked, unlockMemory } from "../systems/memory";
 import { getGamePhase, setGamePhase } from "../phase/gamePhase";
 import { getMiraiMeetingSeat, gatherAtMeetingTable } from "./chapter1MorningMeeting";
 import {
@@ -70,20 +70,17 @@ import {
 
 const OPTIONAL_MEMORY_IDS = [CAPTURE_RAISES_WAVE_MEMORY_ID, CAPTURE_DANGER_MEMORY_ID];
 
-function unlockMemoryWithToast(scene: BaseGameplayScene, category: MemoryCategory, entryId: string): void {
-  if (!isMemoryUnlocked(scene, category, entryId)) {
-    unlockMemory(scene, category, entryId);
-    scene.showMemoryUnlockToast(getMemoryUnlockToastText(category, entryId));
+function unlockMemoryWithToast(scene: BaseGameplayScene, entryId: string): void {
+  if (!isMemoryUnlocked(scene, entryId)) {
+    unlockMemory(scene, entryId);
+    scene.showMemoryUnlockToast(getMemoryUnlockToastText(entryId));
   }
 }
-
-const unlockResearchMemory = (scene: BaseGameplayScene, entryId: string) => unlockMemoryWithToast(scene, "research", entryId);
-const unlockRequiredMemory = (scene: BaseGameplayScene, entryId: string) => unlockMemoryWithToast(scene, "staff", entryId);
 
 // 任意の記憶のうち、ミライが経験済みで、まだ記憶として残していないもの。
 function getPendingOptionalMemoryIds(scene: BaseGameplayScene): string[] {
   return OPTIONAL_MEMORY_IDS.filter((id) => {
-    if (isMemoryUnlocked(scene, "research", id)) return false;
+    if (isMemoryUnlocked(scene, id)) return false;
     return id === CAPTURE_RAISES_WAVE_MEMORY_ID ? hasNoticedCaptureRaisesWave(scene) : getWorldCollapseCount(scene) > 0;
   });
 }
@@ -105,7 +102,7 @@ export function getChapter3TalkEvent(
         lines: asksToCheckNaoki ? [...SAE_WAVE_PATTERN_LINES, ...SAE_REQUEST_LINES] : SAE_WAVE_PATTERN_LINES,
         onEnd: () => {
           if (asksToCheckNaoki) markSaeRequested(scene);
-          unlockRequiredMemory(scene, SAE_REQUIRED_MEMORY_ID);
+          unlockMemoryWithToast(scene, SAE_REQUIRED_MEMORY_ID);
         },
       };
     }
@@ -114,29 +111,29 @@ export function getChapter3TalkEvent(
     }
   }
   if (npcName === "ナオキ" && hasNoticedShadowIncrease(scene) && !isRequiredMemoryUnlocked(scene, NAOKI_REQUIRED_MEMORY_ID)) {
-    return { lines: NAOKI_SHADOW_LINES, onEnd: () => unlockRequiredMemory(scene, NAOKI_REQUIRED_MEMORY_ID) };
+    return { lines: NAOKI_SHADOW_LINES, onEnd: () => unlockMemoryWithToast(scene, NAOKI_REQUIRED_MEMORY_ID) };
   }
   if (npcName === "ヒカリ") {
     const [pending] = getPendingOptionalMemoryIds(scene);
     if (pending) {
       const lines = pending === CAPTURE_RAISES_WAVE_MEMORY_ID ? HIKARI_CAPTURE_RAISES_WAVE_LINES : HIKARI_CAPTURE_DANGER_LINES;
-      return { lines, onEnd: () => unlockResearchMemory(scene, pending) };
+      return { lines, onEnd: () => unlockMemoryWithToast(scene, pending) };
     }
   }
   return null;
 }
 
 // 世界が崩壊した世界で、言葉が届かないと初めて気づいたときに解放する記憶。
-const UNREACHABLE_WORLD_MEMORY_ID = "world-7";
+const UNREACHABLE_WORLD_MEMORY_ID = "anomaly-1";
 
 // 世界崩壊の最中に話しかけたときの会話。初めてのときだけ長くし、記憶を解放する。
 function getCollapsedTalk(scene: BaseGameplayScene, firstLines: DialogueLine[] = []): { lines: DialogueLine[]; onEnd?: () => void } {
-  if (isMemoryUnlocked(scene, "world", UNREACHABLE_WORLD_MEMORY_ID)) {
+  if (isMemoryUnlocked(scene, UNREACHABLE_WORLD_MEMORY_ID)) {
     return { lines: firstLines.length ? firstLines : COLLAPSED_STAFF_LINES };
   }
   return {
     lines: [...firstLines, ...FIRST_COLLAPSED_TALK_LINES],
-    onEnd: () => unlockMemoryWithToast(scene, "world", UNREACHABLE_WORLD_MEMORY_ID),
+    onEnd: () => unlockMemoryWithToast(scene, UNREACHABLE_WORLD_MEMORY_ID),
   };
 }
 
@@ -178,7 +175,7 @@ function getWakeUpLines(isFirstReturn: boolean, isFirstReturnFromCollapse: boole
 export function runChapter3WakeUp(scene: MiraisRoomScene, isFirstReturn: boolean, isFirstReturnFromCollapse: boolean): void {
   scene.fadeOutWhiteFlash(() => {
     scene.startEventDialogue(getWakeUpLines(isFirstReturn, isFirstReturnFromCollapse), () => {
-      unlockRequiredMemory(scene, TIME_MACHINE_REQUIRED_MEMORY_ID);
+      unlockMemoryWithToast(scene, TIME_MACHINE_REQUIRED_MEMORY_ID);
       scene.playWhiteFlash(() => {
         scene.scene.start("SharedSpaceScene", { startWithWhiteFlash: true });
       });
@@ -189,7 +186,7 @@ export function runChapter3WakeUp(scene: MiraisRoomScene, isFirstReturn: boolean
 // ループ知識共有会議。共有を選ぶと、解放済みの必須の記憶と、経験済みの任意の記憶をまとめて話す。
 export function runChapter3LoopMeeting(scene: SharedSpaceScene, deskGridX: number, deskGridY: number): void {
   const required = CHAPTER3_REQUIRED_MEMORIES.map(({ id }) => id).filter((id) => isRequiredMemoryUnlocked(scene, id));
-  const optional = OPTIONAL_MEMORY_IDS.filter((id) => isMemoryUnlocked(scene, "research", id));
+  const optional = OPTIONAL_MEMORY_IDS.filter((id) => isMemoryUnlocked(scene, id));
   const pending = getPendingOptionalMemoryIds(scene);
   const topics = [...required, ...optional, ...pending];
   const isComplete = required.length === CHAPTER3_REQUIRED_MEMORIES.length;
@@ -213,7 +210,7 @@ export function runChapter3LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
           lines: shareLines,
           onSelect: () => {
             setSharedRequiredCount(scene, required.length);
-            pending.forEach((id) => unlockResearchMemory(scene, id));
+            pending.forEach((id) => unlockMemoryWithToast(scene, id));
             if (isComplete) markReachedChapter4(scene);
           },
         },

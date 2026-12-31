@@ -2,22 +2,23 @@ import Phaser from "phaser";
 import { getDistortionWave } from "./distortionWave";
 import { CHAPTER3_KEYS } from "./progressKeys";
 import { CAPTURE_BREAKDOWN_STAGE_COUNTS, SAE_TALK_WAVE_THRESHOLD, SHADOW_COUNT_FOR_NAOKI_NOTICE, TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
-import { findStaffMemoryEntry, isMemoryUnlocked, type StaffMember } from "./memory";
+import { findMemoryEntry, findMemoryGroup, isMemoryUnlocked } from "./memory";
 import { hasSaveSnapshot, saveSnapshot, savesThisLoop } from "./saveData";
 import { getGamePhase } from "../phase/gamePhase";
 
 // チャプター3（docs/scenario/chapter3.md）の進行状況。巻き戻しをまたいで残るもの（ミライが覚えている
 // 経験）と、1周ごとに戻るもの（その朝の会議で共有した内容など）を分けて、registryに持つ。
 
-// チャプター4へ進むための必須の記憶（研究所メンバーカテゴリ）。並び順がヒントで案内する順番になる。
-export const CHAPTER3_REQUIRED_MEMORIES: readonly { member: StaffMember; id: string }[] = [
-  { member: "sae", id: "sae-8" },
-  { member: "naoki", id: "naoki-7" },
-  { member: "mirai", id: "mirai-7" },
+// チャプター4へ進むための必須の記憶。並び順がヒントで案内する順番になる。
+// サエから聞く歪曲波の記憶、ナオキから聞く影の記憶、ミライ自身が確かめるタイムマシンの記憶。
+export const CHAPTER3_REQUIRED_MEMORIES: readonly { id: string }[] = [
+  { id: "wave-2" },
+  { id: "shadow-3" },
+  { id: "time-3" },
 ];
 export const [SAE_REQUIRED_MEMORY_ID, NAOKI_REQUIRED_MEMORY_ID, TIME_MACHINE_REQUIRED_MEMORY_ID] = CHAPTER3_REQUIRED_MEMORIES.map(({ id }) => id);
-export const CAPTURE_RAISES_WAVE_MEMORY_ID = "research-24";
-export const CAPTURE_DANGER_MEMORY_ID = "research-25";
+export const CAPTURE_RAISES_WAVE_MEMORY_ID = "time-4";
+export const CAPTURE_DANGER_MEMORY_ID = "anomaly-2";
 
 export { SAE_TALK_WAVE_THRESHOLD } from "./distortionWaveThresholds";
 export const CAPTURES_UNTIL_MIRAI_NOTICES = 3;
@@ -34,7 +35,7 @@ function getFlag(scene: Phaser.Scene, key: string): boolean {
 }
 
 export function isRequiredMemoryUnlocked(scene: Phaser.Scene, id: string): boolean {
-  return isMemoryUnlocked(scene, "staff", id);
+  return isMemoryUnlocked(scene, id);
 }
 
 export function getUnlockedRequiredCount(scene: Phaser.Scene): number {
@@ -68,15 +69,15 @@ export function resetChaseAfterLoad(scene: Phaser.Scene): void {
   }
 }
 
-// チャプター3の最初は、メニューの「記憶を確認」でサエの記憶を見るまで動けない（チャプター1の最初の状態キャプチャと同じ扱い）。
-export const SAE_MEMORY_CHECK_GUIDE_TEXT = "Enterキーでメニューを開き、「記憶を確認」でサエの記憶を見てみよう";
-export function isWaitingForSaeMemoryCheck(scene: Phaser.Scene): boolean {
-  return getGamePhase(scene) === "chapter3_morning" && !getFlag(scene, KEYS.checkedSaeMemory) &&
+// チャプター3の最初は、メニューの「記憶を確認」で鍵マークの記憶を見るまで動けない（チャプター1の最初の状態キャプチャと同じ扱い）。
+export const REQUIRED_MEMORY_CHECK_GUIDE_TEXT = "Enterキーでメニューを開き、「記憶を確認」の研究内容から「歪曲波」を見てみよう";
+export function isWaitingForRequiredMemoryCheck(scene: Phaser.Scene): boolean {
+  return getGamePhase(scene) === "chapter3_morning" && !getFlag(scene, KEYS.checkedRequiredMemory) &&
     !isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID);
 }
-// サエの記憶を見るまでの間は、メニューも「記憶を確認」しか選べない（セーブを繰り返して世界を崩壊させられないようにする）。
+// 鍵マークの記憶を見るまでの間は、メニューも「記憶を確認」しか選べない（セーブを繰り返して世界を崩壊させられないようにする）。
 export function canSaveNow(scene: Phaser.Scene): boolean {
-  return !isWaitingForSaeMemoryCheck(scene);
+  return !isWaitingForRequiredMemoryCheck(scene);
 }
 // チャプター3の自由行動に入った時点でセーブが1つもない場合（デバッグ起動など）に、その場の状態を
 // 記録しておく。影に捕まったときに、ゲームの最初からやり直しにならないようにする。
@@ -85,9 +86,13 @@ export function captureIfChapter3HasNoSave(scene: Phaser.Scene, gridX: number, g
     saveSnapshot(scene, gridX, gridY, "eventRefresh");
   }
 }
-// メニューの「記憶を確認」でサエの記憶を開いたときに呼ぶ。最初のヒントをここで切り替える。
-export function markSaeMemoryChecked(scene: Phaser.Scene): void {
-  scene.registry.set(KEYS.checkedSaeMemory, true);
+// チャプター3の最初の移動ロックを解くグループ。案内文どおり、研究内容の「歪曲波」を開いたときだけ解く。
+export function isFirstRequiredMemoryGroup(groupId: string): boolean {
+  return findMemoryGroup(SAE_REQUIRED_MEMORY_ID)?.id === groupId;
+}
+// メニューの「記憶を確認」で、最初の鍵マークの記憶（歪曲波）のグループを開いたときに呼ぶ。最初のヒントをここで切り替える。
+export function markRequiredMemoryChecked(scene: Phaser.Scene): void {
+  scene.registry.set(KEYS.checkedRequiredMemory, true);
 }
 
 // 状態キャプチャを1回行ったときに呼ぶ。この回で新しく起きたこと（ミライが歪曲波の増加に気づいた、
@@ -217,10 +222,10 @@ export function hasReachedChapter4(scene: Phaser.Scene): boolean {
 // このときだけトーストで知らせる。それ以外の「次の一手」は、目的欄を静かに書き換えるだけにする。
 export function isChapter3HintMilestone(scene: Phaser.Scene): boolean {
   if (hasReachedChapter4(scene) || isWorldCollapsedThisLoop(scene)) return true;
-  if (!isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) return !getFlag(scene, KEYS.checkedSaeMemory);
+  if (!isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) return !getFlag(scene, KEYS.checkedRequiredMemory);
   return CHAPTER3_REQUIRED_MEMORIES.every(({ id }) => isRequiredMemoryUnlocked(scene, id));
 }
-// チャプター3の画面下に表示するヒント。最初はサエの記憶を確認するよう案内し、
+// チャプター3の画面下に表示するヒント。最初は鍵マークの記憶を確認するよう案内し、
 // その後は、まだ解放していない必須の記憶のうち最初の1つの解放条件を「おすすめ」として出す。
 export function getChapter3Hint(scene: Phaser.Scene): string {
   if (hasReachedChapter4(scene)) {
@@ -233,9 +238,9 @@ export function getChapter3Hint(scene: Phaser.Scene): string {
       : "目標：何かがおかしい……。歪曲波を溜めて、朝に戻らないと";
   }
   if (!isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) {
-    return getFlag(scene, KEYS.checkedSaeMemory)
-      ? "目標：サエの鍵マークの記憶を解放しよう"
-      : "目標：サエの鍵マークの記憶を解放しよう。まずはメニューの「記憶を確認」でサエを見てみよう";
+    return getFlag(scene, KEYS.checkedRequiredMemory)
+      ? "目標：歪曲波の鍵マークの記憶を解放しよう"
+      : "目標：鍵マークの記憶を解放しよう。まずはメニューの「記憶を確認」の研究内容から「歪曲波」を見てみよう";
   }
   if (firstShadow !== "done") {
     if (hasSaeRequestedThisLoop(scene)) {
@@ -252,7 +257,7 @@ export function getChapter3Hint(scene: Phaser.Scene): string {
   }
   const next = CHAPTER3_REQUIRED_MEMORIES.find(({ id }) => !isRequiredMemoryUnlocked(scene, id));
   if (next) {
-    return "おすすめ：" + (findStaffMemoryEntry(next.id)?.unlockHint ?? "");
+    return "おすすめ：" + (findMemoryEntry(next.id)?.unlockHint ?? "");
   }
   return "おすすめ：タイムマシンで朝に戻り、会議で記憶を共有しよう";
 }

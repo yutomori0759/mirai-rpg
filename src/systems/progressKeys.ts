@@ -9,7 +9,7 @@ export const CHAPTER3_KEYS = {
   noticedTimeMachineThisLoop: "chapter3:noticedTimeMachineThisLoop",
   sharedRequiredCountThisLoop: "chapter3:sharedRequiredCountThisLoop",
   reachedChapter4: "chapter3:reachedChapter4",
-  checkedSaeMemory: "chapter3:checkedSaeMemory",
+  checkedRequiredMemory: "chapter3:checkedRequiredMemory",
   firstShadowStage: "chapter3:firstShadowStage",
   noticedGarbledSpeech: "chapter3:noticedGarbledSpeech",
   hasReturnedFromCollapse: "chapter3:hasReturnedFromCollapse",

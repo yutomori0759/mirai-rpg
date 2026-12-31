@@ -68,15 +68,15 @@ describe("saveData", () => {
 
   test("セーブ時点の記憶の解放状態がロードで復元される", () => {
     const scene = createTestScene();
-    unlockMemory(scene, "staff", "tadayuki-2");
+    unlockMemory(scene, "tadayuki-2");
     saveSnapshot(scene, 0, 0);
 
     // セーブ後にさらに別の記憶を解放しても、ロードするとセーブ時点の状態に戻る
-    unlockMemory(scene, "staff", "sae-2");
+    unlockMemory(scene, "sae-2");
     loadSnapshot(scene, 0);
 
-    expect(isMemoryUnlocked(scene, "staff", "tadayuki-2")).toBe(true);
-    expect(isMemoryUnlocked(scene, "staff", "sae-2")).toBe(false);
+    expect(isMemoryUnlocked(scene, "tadayuki-2")).toBe(true);
+    expect(isMemoryUnlocked(scene, "sae-2")).toBe(false);
   });
 
   test("セーブ時点のgamePhaseがロードで復元される（ゲームオーバー→ロードでイベント進行が巻き戻るのを防ぐ）", () => {

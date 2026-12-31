@@ -1,5 +1,4 @@
 import { DialogueLine } from "../systems/dialogue";
-import { MemoryCategory } from "../systems/memory";
 import {
   AFTER_DAY02_MEETING_NAOKI_LINE_SETS,
   AFTER_DAY02_MEETING_SAE_LINE_SETS,
@@ -56,14 +55,14 @@ export type CharacterPresence =
       type: "room";
       sceneKey: string;
       lineSets: DialogueLine[][];
-      unlocksMemory?: { category: MemoryCategory; entryId: string };
+      unlocksMemory?: string;
     }
   | { type: "accompanyingMirai" };
 
 function inRoom(
   sceneKey: string,
   lineSets: DialogueLine[][],
-  unlocksMemory?: { category: MemoryCategory; entryId: string },
+  unlocksMemory?: string,
 ): CharacterPresence {
   return { type: "room", sceneKey, lineSets, unlocksMemory };
 }
@@ -111,11 +110,11 @@ export const CHARACTER_PRESENCE_BY_PHASE: Record<GamePhase, Record<StaffCharacte
     hikari: inRoom("SharedSpaceScene", MORNING_HIKARI_LINE_SETS),
   },
   chapter1_morning: {
-    tadayuki: inRoom("SharedSpaceScene", MORNING_TADAYUKI_LINE_SETS, { category: "staff", entryId: "tadayuki-2" }),
-    sae: inRoom("SharedSpaceScene", MORNING_SAE_LINE_SETS, { category: "staff", entryId: "sae-2" }),
-    yuji: inRoom("SharedSpaceScene", MORNING_YUJI_LINE_SETS, { category: "staff", entryId: "yuji-2" }),
-    naoki: inRoom("SharedSpaceScene", MORNING_NAOKI_LINE_SETS, { category: "staff", entryId: "naoki-2" }),
-    hikari: inRoom("SharedSpaceScene", MORNING_HIKARI_LINE_SETS, { category: "staff", entryId: "hikari-2" }),
+    tadayuki: inRoom("SharedSpaceScene", MORNING_TADAYUKI_LINE_SETS, "tadayuki-2"),
+    sae: inRoom("SharedSpaceScene", MORNING_SAE_LINE_SETS, "sae-2"),
+    yuji: inRoom("SharedSpaceScene", MORNING_YUJI_LINE_SETS, "yuji-2"),
+    naoki: inRoom("SharedSpaceScene", MORNING_NAOKI_LINE_SETS, "naoki-2"),
+    hikari: inRoom("SharedSpaceScene", MORNING_HIKARI_LINE_SETS, "hikari-2"),
   },
   chapter1_morning_meeting_done: {
     tadayuki: inRoom("OldLabScene", AFTER_MEETING_TADAYUKI_LINE_SETS),

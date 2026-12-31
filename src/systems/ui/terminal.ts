@@ -8,7 +8,7 @@ import { notifications, noticeTypes, durationMs, type NoticeKind } from "./notif
 import { hasSaveSnapshot, savesThisLoop } from "../saveData";
 import { createArtwork } from "./artwork";
 import { getCurrentObjective } from "../objective";
-import { isWaitingForSaeMemoryCheck, markSaeMemoryChecked, SAE_MEMORY_CHECK_GUIDE_TEXT } from "../chapter3Progress";
+import { isFirstRequiredMemoryGroup, isWaitingForRequiredMemoryCheck, markRequiredMemoryChecked, REQUIRED_MEMORY_CHECK_GUIDE_TEXT } from "../chapter3Progress";
 type Button = {
   x: number;
   y: number;
@@ -61,15 +61,16 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   let lastNotice: object | undefined;
   let prompt = '';
   let mode = 'field', pos = 0, cat = 0, inside = false, slot = 0, time = 0, canTravel = false, dirty = true;
-  let db = readArchive(scene), fresh = db.fresh, late = db.shadowVisible;
-  const positions = [0, 0, 0, 0], targets: Button[] = [];
+  let db = readArchive(scene), fresh = db.fresh;
+  const positions: Record<string, number> = {}, targets: Button[] = [];
+  let catId = 'staff';
   let speech: DialogueLine | null = null, partner = '', page = 0;
   let pages: string[][] = [];
   const render = () => { dirty = true; };
   const open = () => {
     db = readArchive(scene);
     fresh = db.fresh;
-    late = db.shadowVisible;
+    cat = Math.max(0, db.categories.findIndex(category => category.id === catId));
     canTravel = isTimeTravelMenuItemVisible(getGamePhase(scene), getDistortionWave(scene));
     mode = 'main';
     pos = 0;
@@ -96,7 +97,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   }
 
   function rowsMain() {
-    if (isWaitingForSaeMemoryCheck(scene))
+    if (isWaitingForRequiredMemoryCheck(scene))
       return [['記憶を確認', 'memory', '周回を越えて残った記憶を読み返します。']];
     return [['セーブ', 'save', '現在の状態を記録します。'], ['記憶を確認', 'memory', '周回を越えて残った記憶を読み返します。'], ...(canTravel ? [['タイムマシン起動', 'rewind', '記憶を残し、今日の朝へ戻ります。']] : []), ['設定', 'settings', '端末の表示と操作を調整します。']];
   }
@@ -238,7 +239,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     g.restore();
   }
 
-  function unread(i: number) { return i === 1 && db.categories.slice(0, late ? 4 : 3).some((_, idx) => records(idx).some(hasNew)); }
+  function unread(i: number) { return i === 1 && db.categories.some((_, idx) => records(idx).some(hasNew)); }
 
   function badge(x: number, y: number) { {
     rect(x, y - 9, 44, 18, amber);
@@ -252,9 +253,8 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   }
   const role = ['研究所の創設者', '56歳　研究者', '56歳　技術者', '37歳　エンジニア', '25歳　研究者', '23歳　研究者・技術者', '少女型アンドロイド'];
   const codes = staffIds.map(id => id.toUpperCase());
-  const tabs = ['研究所メンバー', '研究内容', 'この世界について', '影'], glyphs = ['person', 'lab', 'world', 'shadow'];
-
-  function records(i = cat) { return i === 0 ? db.staff.map(o => ({ label: o.label, items: o.entries.filter(Boolean), count: o.entries.length })) : db.categories[i].entries.map(e => ({ label: e?.title || '未解放', items: e ? [e] : [] })); }
+  function group(i = pos) { return db.categories[cat].groups[i]; }
+  function records(i = cat) { return db.categories[i].groups.map(o => ({ label: o.label, items: o.entries.filter(Boolean), count: o.entries.length })); }
 
   function hasNew(o: {
     items: ({
@@ -264,49 +264,50 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
 
   function tab(n: number) {
     inside = false;
-    let len = late ? 4 : 3;
+    let len = db.categories.length;
     cat = (n + len) % len;
-    select(positions[cat]);
+    catId = db.categories[cat].id;
+    select(positions[catId] ?? 0);
   }
 
   function select(i: number) {
-    let n = inside ? db.staff[pos].entries.length : records().length;
+    let n = inside ? group().entries.length : records().length;
     if (inside)
       slot = (i + n) % n;
     else
-      pos = positions[cat] = (i + n) % n;
+      pos = positions[catId] = (i + n) % n;
     readFocused();
     render();
   }
 
   function readFocused() {
-    if (!cat && !inside)
+    if (!inside)
       return;
-    (cat ? db.categories[cat].entries[pos] : db.staff[pos].entries[slot])?.markRead();
+    group().entries[slot]?.markRead();
   }
 
   function enterMember(i: number, j?: number) {
-    pos = positions[0] = i;
+    pos = positions[catId] = i;
     inside = true;
-    const member = db.staff[i];
+    const member = group(i);
     const firstFresh = member.entries.findIndex(e => e && fresh.has(e.id));
     const firstClue = member.entries.findIndex((e, k) => !e && member.guides[k].required);
     slot = j ?? Math.max(0, firstFresh >= 0 ? firstFresh : firstClue);
-    if (member.id === 'sae' && member.guides.some(guide => guide.required))
-      markSaeMemoryChecked(scene);
+    if (isFirstRequiredMemoryGroup(member.id))
+      markRequiredMemoryChecked(scene);
     readFocused();
     render();
   }
 
   function markRead() {
-    if (!cat && !inside)
+    if (!inside)
       return enterMember(pos);
   }
 
   function counter(n: number, max: number) { return String(n).padStart(2, '0') + ' / ' + String(max).padStart(2, '0'); }
 
   function archive() {
-    let list = records(), o = list[pos], staff = cat === 0, dim = '#93b3c9', hair = '#30556b', overview = staff && !inside, a = staff ? db.staff[pos].entries : db.categories[cat].entries, guides = staff ? db.staff[pos].guides : db.categories[cat].guides, idx = inside ? slot : pos, e = a[overview ? 0 : idx], unreadNow = e && fresh.has(e.id), got = a.filter(Boolean).length, slots = a.length, hint = inside && pos === 5 && slot === 2 && !!a[1];
+    let list = records(), o = list[pos], current = group(), staff = db.categories[cat].id === 'staff', dim = '#93b3c9', hair = '#30556b', overview = !inside, a = current.entries, guides = current.guides, idx = inside ? slot : pos, e = a[overview ? 0 : idx], unreadNow = e && fresh.has(e.id), got = a.filter(Boolean).length, slots = a.length, hint = staff && inside && pos === 5 && slot === 2 && !!a[1];
     const guide = overview ? undefined : guides[idx];
     rect(0, 0, 800, 600, '#0613266b');
     icon('memory', 40, 40, 31, ice);
@@ -316,12 +317,12 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     cut(735, 21, 40, 40, '#10293e', hair, 8);
     icon('close', 755, 41, 20, white);
     hit(725, 12, 64, 55, back);
-    let n = late ? 4 : 3, tw = 752 / n;
-    tabs.slice(0, n).forEach((title, i) => {
-      let l = 24 + tw * i, on = i === cat, c = on ? ice : '#b0c4d6', f = late ? 16 : 17;
+    let n = db.categories.length, tw = 752 / n;
+    db.categories.forEach(({ label: title, glyph }, i) => {
+      let l = 24 + tw * i, on = i === cat, c = on ? ice : '#b0c4d6', f = 17;
       frame(l + 5, 80, tw - 10, 42, on ? '#17495c' : '#0d2337', on ? '#6ccdcf' : '#335770', 4);
       let xx = l + (tw - title.length * f - 29) / 2;
-      icon(glyphs[i], xx + 7, 102, 18, c);
+      icon(glyph, xx + 7, 102, 18, c);
       text(title, xx + 23, 102, f, c, on ? 700 : 500);
       if (records(i).some(hasNew))
         sprite('gem', l + tw - 14, 91, 10, amber);
@@ -330,15 +331,15 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     let start = Math.floor(idx / 7) * 7;
     if (inside) {
       icon('back', 38, 155, 17, ice);
-      text('メンバー一覧', 55, 155, 14, ice);
+      text(staff ? 'メンバー一覧' : '一覧へ', 55, 155, 14, ice);
       hit(21, 132, 145, 40, back);
     }
     else
-      text(staff ? 'メンバー' : '解放済み', 28, 155, 14, dim);
+      text(db.categories[cat].label, 28, 155, 14, dim);
     label(overview ? counter(pos + 1, list.length) : counter(got, slots), 265, 156, 14, dim, 'right');
     let visibleRows = overview ? list : a;
     visibleRows.slice(start, start + 7).forEach((_, k) => {
-      let i = start + k, yy = slots > 7 ? 167 + 48 * k : 177 + 50 * k, sel = idx === i, fc = sel ? navy : white;
+      let i = start + k, yy = 177 + 50 * k, sel = idx === i, fc = sel ? navy : white;
       if (sel) {
         cut(24, yy, 246, 44, grad(yy, 44, '#a4fbf3', '#74d9db'), ice, 7);
         sprite('cursor', 12, yy + 22, 13, ice);
@@ -349,7 +350,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       }
       if (overview) {
         let r = list[i];
-        let src = pics[staffIds[i] === 'mirai' ? 'down-idle' : staffIds[i]];
+        let src = staff && pics[staffIds[i] === 'mirai' ? 'down-idle' : staffIds[i]];
         if (src) {
           g.save();
           g.beginPath();
@@ -360,9 +361,9 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
           g.restore();
         }
         else
-          icon('lab', 49, yy + 22, 20, sel ? navy : ice);
+          icon(group(i).glyph, 49, yy + 22, 20, sel ? navy : ice);
         text(r.label, 77, yy + 22, settings[0] ? 19 : 17, fc, sel ? 700 : 550);
-        if (db.staff[i].guides.some((guideItem, k) => guideItem.required && !db.staff[i].entries[k]))
+        if (group(i).guides.some((guideItem, k) => guideItem.required && !group(i).entries[k]))
           sprite('key', 172, yy + 22, 15, sel ? '#8a4b0f' : amber);
         if (hasNew(r))
           badge(194, yy + 22);
@@ -381,7 +382,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
             path([[207 + j * 6, yy + 28], [213 + j * 6, yy + 16]], '', sel ? '#428898' : '#345269', 2);
         }
         else {
-          let title = inside && i === 0 ? 'プロフィール' : r.title;
+          let title = staff && i === 0 ? 'プロフィール' : r.title;
           text(title.length > 12 ? title.slice(0, 11) + '…' : title, 68, yy + 22, title.length > 10 ? 14 : 16, r.corrupted ? '#d56365' : fc, sel ? 700 : 500);
           if (fresh.has(r.id))
             circle(253, yy + 22, 4, sel ? '#ae520d' : amber);
@@ -389,15 +390,10 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       }
       hit(23, yy - 2, 248, 47, () => overview ? enterMember(i) : select(i));
     });
-    if (!staff && slots > 7) {
-      let py = 506;
-      for (let j = 0; j < Math.ceil(slots / 7); j++) {
-        let xx = 24 + j * 84;
-        cut(xx, py, 75, 30, start === j * 7 ? '#255665' : '#112b41', hair, 4);
-        label((j * 7 + 1) + '–' + Math.min(j * 7 + 7, slots), xx + 37, py + 16, 14, start === j * 7 ? ice : dim, 'center');
-        hit(xx, py, 75, 31, () => select(j * 7));
-      }
-    }
+    if (start > 0)
+      label('▲', 147, 166, 11, ice, 'center');
+    if (start + 7 < visibleRows.length)
+      label('▼', 147, 533, 11, ice, 'center');
     cut(288, 144, 488, 385, '#0a1e32f5', '#44778a', 13);
     g.save();
     g.beginPath();
@@ -418,20 +414,20 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     else if (staff)
       drawResearcher(staffIds[pos], 675, 141, 263, true);
     else
-      icon(glyphs[cat], 681, 211, 54, ice);
+      icon(current.glyph, 681, 211, 54, ice);
     g.restore();
-    label(staff ? codes[pos] : (e?.id || 'LOCKED · ' + (idx + 1)).toUpperCase(), 314, 171, 13, ice);
+    label(staff ? codes[pos] : current.id.toUpperCase(), 314, 171, 13, ice);
     text(o.label, 313, 205, Math.min(26, Math.floor(288 / o.label.length)), white, 700);
     if (staff)
       text(role[pos], 315, 240, 15, '#c3dce9', 500);
     else
-      text(tabs[cat], 315, 240, 15, gray, 500);
+      text(db.categories[cat].label, 315, 240, 15, gray, 500);
     rect(289, 262, 486, 1, '#6395a3');
     trim();
     if (overview) {
       icon('book', 325, 291, 18, ice);
-      text('プロフィール', 345, 291, 17, ice);
-      wrap(e?.body ?? "", 315, 320, 430, settings[0] ? 19 : 17, 26, white);
+      text(staff ? 'プロフィール' : '概要', 345, 291, 17, ice);
+      wrap(staff ? e?.body ?? "" : current.description, 315, 320, 430, settings[0] ? 19 : 17, 26, white);
       text('記憶の解放状況', 315, 398, 15, dim);
       label(counter(got, slots), 747, 398, 15, ice, 'right');
       const step = Math.min(63, 441 / slots), size = step - 9;
@@ -463,33 +459,32 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
         if (e.corrupted)
           text("メモリ破損", 510, 294, 15, "#ff858e");
         if (inside)
-          text(idx === 0 ? 'プロフィール' : e.title, 315, 331, Math.min(21, Math.floor(428 / e.title.length)), white, 700);
+          text(staff && idx === 0 ? 'プロフィール' : e.title, 315, 331, Math.min(21, Math.floor(400 / e.title.length)), white, 700);
         let size = settings[0] ? 19 : 17;
         const top = inside ? 368 : 332;
-        while (size > 12 && splitText(e.body, 435, size).length * (size + 5) > 479 - top)
+        while (size > 12 && splitText(e.body, 405, size).length * (size + 5) > 505 - top)
           size--;
-        wrap(e.body, 315, top, 435, size, size + 5, white);
+        wrap(e.body, 315, top, 405, size, size + 5, white);
       }
       else if (guide?.clue) {
-        icon('lock', 531, 345, 38, amber);
-        text('解放条件', 531, 385, 17, amber, 600, 'center');
-        splitText(guide.clue, 400, 16).forEach((row, i) => text(row, 531, 418 + i * 24, 16, white, 500, 'center'));
+        icon('lock', 520, 345, 38, amber);
+        text('解放条件', 520, 385, 17, amber, 600, 'center');
+        splitText(guide.clue, 380, 16).forEach((row, i) => text(row, 520, 418 + i * 24, 16, white, 500, 'center'));
       }
       else {
-        icon('lock', 531, 351, 43, hint ? amber : dim);
-        text(hint ? '手がかり' : 'この記憶はまだ開けません', 531, 398, 17, hint ? amber : dim, 600, 'center');
+        icon('lock', 520, 351, 43, hint ? amber : dim);
+        text(hint ? '手がかり' : 'この記憶はまだ開けません', 520, 398, 17, hint ? amber : dim, 600, 'center');
         if (hint)
-          text('ヒカリは、どんなお菓子が好きなのかな。', 531, 434, 16, white, 500, 'center');
+          text('ヒカリは、どんなお菓子が好きなのかな。', 520, 434, 16, white, 500, 'center');
       }
-      rect(314, 475, 436, 1, hair);
-      label('MEMORY', 315, 502, 13, dim);
-      let w = Math.min(32, 258 / slots);
+      rect(736, 284, 1, 212, hair);
+      let h = Math.min(30, 196 / slots);
       a.forEach((r, j) => {
-        rect(392 + j * w, 498, w - 4, 7, r ? ice : '#29465a', 1);
+        rect(750, 290 + j * h, 7, h - 5, r ? ice : '#29465a', 1);
         if (j === idx)
-          rect(392 + j * w, 509, w - 4, 2, amber);
+          rect(743, 290 + j * h, 3, h - 5, amber);
       });
-      label(counter(got, slots), 747, 502, 15, ice, 'right');
+      label(counter(got, slots), 760, 508, 13, ice, 'right');
     }
     rect(0, 547, 800, 53, '#071427f7');
     rect(0, 547, 800, 1, hair);
@@ -567,9 +562,9 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       text(prompt, 620 - w, 560, 16, white);
       hit(580 - w, 540, w, 40, actions.examine);
     }
-    const waitsForSaeMemory = isWaitingForSaeMemoryCheck(scene);
+    const waitsForSaeMemory = isWaitingForRequiredMemoryCheck(scene);
     const guide = isMovementLocked(phase) ? getMovementLockedGuideText(phase)
-      : waitsForSaeMemory ? SAE_MEMORY_CHECK_GUIDE_TEXT : getCurrentObjective(scene).text;
+      : waitsForSaeMemory ? REQUIRED_MEMORY_CHECK_GUIDE_TEXT : getCurrentObjective(scene).text;
     if (guide) {
       const lines = splitText(guide, prompt ? 310 : 540, 15);
       cut(18, 561 - 21 * lines.length, prompt ? 340 : 560, 21 * lines.length + 20, '#0b1c32ee', line);
