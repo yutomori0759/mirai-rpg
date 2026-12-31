@@ -35,28 +35,29 @@ async function startWithQuery(page: Page, query: string): Promise<void> {
   await page.waitForTimeout(800);
 }
 
-// 部屋の切り替えの最中は動いているシーンがないので、次のシーンが用意できるまで待ってから読む。
+// 部屋の切り替えの最中は動いているシーンがないので、次のシーンが用意できるまで待ち、用意できたその場で読む（待つのと読むのを分けると、間に部屋が切り替わることがある）。
 export async function state(page: Page): Promise<GameState> {
-  await page.waitForFunction(() => (window as any).game.scene.getScenes(true)[0]?.player !== undefined, undefined, { timeout: 15_000 });
-  return page.evaluate(() => {
+  const handle = await page.waitForFunction(() => {
     const game = (window as any).game;
     const scene = game.scene.getScenes(true)[0];
+    if (scene?.player === undefined) return null;
     const registry = game.registry;
     return {
-      sceneKey: scene?.scene.key ?? "",
+      sceneKey: scene.scene.key,
       phase: registry.get("gamePhase"),
-      gridX: scene?.playerGridX ?? -1,
-      gridY: scene?.playerGridY ?? -1,
-      dialogue: scene?.activeDialogue?.currentLine.text ?? null,
-      isControlLocked: scene?.isControlLocked ?? false,
-      isMenuOpen: scene?.terminal?.menuOpen ?? false,
-      isGameOver: scene?.isGameOver ?? false,
+      gridX: scene.playerGridX,
+      gridY: scene.playerGridY,
+      dialogue: scene.activeDialogue?.currentLine.text ?? null,
+      isControlLocked: scene.isControlLocked,
+      isMenuOpen: scene.terminal?.menuOpen ?? false,
+      isGameOver: scene.isGameOver,
       distortionWave: registry.get("distortionWave") ?? 0,
       savesThisLoop: registry.get("savesThisLoop") ?? 0,
       hasSave: registry.get("saveSnapshot") != null,
       loopNo: registry.get("loopNo") ?? 0,
     };
-  });
+  }, undefined, { timeout: 15_000 });
+  return (await handle.jsonValue()) as GameState;
 }
 
 export function registry<T = unknown>(page: Page, key: string): Promise<T> {
