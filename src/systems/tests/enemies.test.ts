@@ -8,6 +8,7 @@ import {
   updateEnemyPosition,
 } from "../enemies";
 import { addDistortionWave } from "../distortionWave";
+import { ENEMY_COUNT_WAVE_THRESHOLDS } from "../gameBalance";
 import { setGamePhase } from "../../phase/gamePhase";
 
 // 敵の自然出現は、chapter1.mdの一連のチュートリアルイベントを終えたフェーズ（chapter1_cornered以降）
@@ -21,25 +22,18 @@ function createSceneWithEnemySpawningEnabled(): ReturnType<typeof createTestScen
 
 describe("enemies", () => {
   describe("getTargetEnemyCount", () => {
-    // 境界値を1つずつ明示することで、閾値の数式を変更したときに壊れる場所がすぐ分かるようにする。
-    test.each([
-      [0, 0],
-      [149, 0],
-      [150, 1],
-      [299, 1],
-      [300, 2],
-      [450, 3],
-      [600, 4],
-      [750, 5],
-      [900, 6],
-      [1499, 9],
-      [1500, 10],
-      [5000, 10],
-    ])("歪曲波%iのとき、目標の敵数は%i体", (distortionWave, expectedCount) => {
-      const scene = createSceneWithEnemySpawningEnabled();
-      addDistortionWave(scene, distortionWave);
-
-      expect(getTargetEnemyCount(scene)).toBe(expectedCount);
+    test("影は境目の値に達するたびに1体ずつ増え、最大の体数で止まる", () => {
+      const countAt = (wave: number) => {
+        const scene = createSceneWithEnemySpawningEnabled();
+        addDistortionWave(scene, wave);
+        return getTargetEnemyCount(scene);
+      };
+      expect(countAt(0)).toBe(0);
+      ENEMY_COUNT_WAVE_THRESHOLDS.forEach((threshold, i) => {
+        expect(countAt(threshold - 1), `${threshold}の手前`).toBe(i);
+        expect(countAt(threshold), `${threshold}`).toBe(i + 1);
+      });
+      expect(countAt(ENEMY_COUNT_WAVE_THRESHOLDS[ENEMY_COUNT_WAVE_THRESHOLDS.length - 1] * 10)).toBe(ENEMY_COUNT_WAVE_THRESHOLDS.length);
     });
 
     test("自然出現が無効なフェーズでは、歪曲波の値に関わらず常に0体になる", () => {

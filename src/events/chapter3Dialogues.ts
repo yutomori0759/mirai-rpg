@@ -1,5 +1,5 @@
 import { DialogueLine } from "../systems/dialogue";
-import { TIME_MACHINE_WAVE_THRESHOLD } from "../systems/distortionWaveThresholds";
+import { TIME_MACHINE_WAVE_THRESHOLD } from "../systems/gameBalance";
 
 // docs/scenario/chapter3.md のイベント会話。研究員に話しかけたときに条件がそろっていれば、
 // 通常の会話の代わりにこちらを再生して記憶を解放する（chapter3Loop.ts参照）。

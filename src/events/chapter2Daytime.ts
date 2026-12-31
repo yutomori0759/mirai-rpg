@@ -4,6 +4,7 @@ import { face, type Tile } from "../systems/eventWalk";
 import type { Direction } from "../systems/interaction";
 import { DialogueLine } from "../systems/dialogue";
 import { addDistortionWave } from "../systems/distortionWave";
+import { WAVE_INCREMENT_PER_DAYTIME_STOP } from "../systems/gameBalance";
 import { setGamePhase } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
 
@@ -68,7 +69,6 @@ const DAYTIME_STOPS: DaytimeStop[] = [
 ];
 
 // 操作がなくても観測は続くため、歪曲波はごくわずかに増える（chapter2.mdシーン10の作者注）。
-const DISTORTION_WAVE_INCREMENT_PER_STOP = 1;
 
 // 廊下を歩いている途中かどうかと、次に入る部屋。廊下のシーンはこれを見て、歩く場面を再生する。
 const TRANSIT_KEY = "chapter2:daytimeTransit";
@@ -141,7 +141,7 @@ export function continueChapter2Daytime(scene: BaseGameplayScene, mapId: MapId):
   scene.showCompanionSprite("ヒカリ", "hikari", room.x + hikariX, room.y + hikariY);
   scene.fadeOutWhiteFlash(() => {
     scene.startEventDialogue(stop.lines, () => {
-      addDistortionWave(scene, DISTORTION_WAVE_INCREMENT_PER_STOP);
+      addDistortionWave(scene, WAVE_INCREMENT_PER_DAYTIME_STOP);
       if (index + 1 < DAYTIME_STOPS.length) {
         scene.playWhiteFlash(() => goThroughCorridor(scene, mapId, index + 1));
         return;

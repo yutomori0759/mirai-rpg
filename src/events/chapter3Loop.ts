@@ -29,7 +29,7 @@ import {
 } from "../systems/chapter3Progress";
 import { DialogueLine } from "../systems/dialogue";
 import { getDistortionWave } from "../systems/distortionWave";
-import { FIRST_SHADOW_WAVE_THRESHOLD } from "../systems/distortionWaveThresholds";
+import { FIRST_SHADOW_DISTANCE_TILES, FIRST_SHADOW_STEPS_AFTER_ENTERING, FIRST_SHADOW_WAVE_THRESHOLD } from "../systems/gameBalance";
 import { SPACE_LAB } from "../scenes/roomLayouts";
 import { getArrival, LINKS, MAPS, type MapId } from "../scenes/mapLinks";
 import type { Direction } from "../systems/interaction";
@@ -242,8 +242,6 @@ export function runChapter3LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
 }
 // チャプター3の最初の影。歪曲波がFIRST_SHADOW_WAVE_THRESHOLD以上で空間研究室に入り、数歩歩くと現れる。
 // 影は、ミライから部屋の中央（装置）の方へ4マス離れた位置に出す。画面内に見えて、入ってきた扉の側が空く。
-const FIRST_SHADOW_STEPS_AFTER_ENTERING = 3;
-const FIRST_SHADOW_DISTANCE_TILES = 4;
 let stepsInSpaceLab = 0;
 function checkFirstShadowAfterMove(scene: BaseGameplayScene): boolean {
   const stage = getFirstShadowStage(scene);

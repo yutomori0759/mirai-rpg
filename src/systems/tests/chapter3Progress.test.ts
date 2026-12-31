@@ -17,34 +17,38 @@ import {
   setFirstShadowStage,
 } from "../chapter3Progress";
 import { setDistortionWave } from "../distortionWave";
+import { CAPTURE_BREAKDOWN_STAGE_COUNTS, CAPTURES_UNTIL_MIRAI_NOTICES, SAE_TALK_WAVE_THRESHOLD, SHADOW_COUNT_FOR_NAOKI_NOTICE, TIME_MACHINE_WAVE_THRESHOLD } from "../gameBalance";
 import { unlockMemory } from "../memory";
 import { getRoomPresenceIfPresent } from "../../phase/characterPresence";
 import { isTimeTravelMenuItemVisible } from "../../phase/gamePhase";
 
+const [, GARBLED_SPEECH_CAPTURES, WORLD_COLLAPSE_CAPTURES] = CAPTURE_BREAKDOWN_STAGE_COUNTS;
 function capture(scene: ReturnType<typeof createTestScene>) {
   scene.registry.set("savesThisLoop", (scene.registry.get("savesThisLoop") ?? 0) + 1);
   return recordChapter3Capture(scene);
 }
 
 describe("チャプター3の状態キャプチャ", () => {
-  it("チャプター3に入ってから3回目のキャプチャで、ミライが歪曲波の増加に気づく", () => {
+  it("チャプター3に入ってから決まった回数目のキャプチャで、ミライが歪曲波の増加に気づく（周回をまたいで数える）", () => {
     const scene = createTestScene();
-    expect(capture(scene).miraiNoticed).toBe(false);
-    capture(scene);
-    startNextChapter3Loop(scene, false);
-    scene.registry.set("savesThisLoop", 0);
+    for (let i = 1; i < CAPTURES_UNTIL_MIRAI_NOTICES; i++) {
+      expect(capture(scene).miraiNoticed).toBe(false);
+      startNextChapter3Loop(scene, false);
+      scene.registry.set("savesThisLoop", 0);
+    }
     expect(capture(scene).miraiNoticed).toBe(true);
     expect(capture(scene).miraiNoticed).toBe(false);
     expect(hasNoticedCaptureRaisesWave(scene)).toBe(true);
   });
 
-  it("1周で9回キャプチャすると台詞が聞き取れなくなり、世界崩壊で終わる。気づきは1回だけ", () => {
+  it("崩壊の手前の回数から台詞が聞き取れなくなり、世界崩壊で終わる。気づきは1回だけ", () => {
     const scene = createTestScene();
-    const garbled = Array.from({ length: 11 }, () => {
+    const garbled = Array.from({ length: WORLD_COLLAPSE_CAPTURES + 1 }, (_, i) => {
       capture(scene);
-      return isSpeechGarbledThisLoop(scene);
+      return [i + 1, isSpeechGarbledThisLoop(scene)] as const;
     });
-    expect(garbled).toEqual([false, false, false, false, false, false, false, false, true, false, false]);
+    expect(garbled.filter(([, isGarbled]) => isGarbled).map(([count]) => count))
+      .toEqual(Array.from({ length: WORLD_COLLAPSE_CAPTURES - GARBLED_SPEECH_CAPTURES }, (_, i) => GARBLED_SPEECH_CAPTURES + i));
     expect(noticeGarbledSpeechIfFirst(scene)).toBe(true);
     expect(noticeGarbledSpeechIfFirst(scene)).toBe(false);
   });
@@ -54,10 +58,10 @@ describe("チャプター3の状態キャプチャ", () => {
     expect(startNextChapter3Loop(scene, true)).toEqual({ isFirstReturn: false, isFirstReturnFromCollapse: true });
     expect(startNextChapter3Loop(scene, true).isFirstReturnFromCollapse).toBe(false);
   });
-  it("1周で10回キャプチャすると世界崩壊になり、累積回数は巻き戻しをまたいで残る", () => {
+  it("1周のキャプチャが崩壊の回数に達すると世界崩壊になり、累積回数は巻き戻しをまたいで残る", () => {
     const scene = createTestScene();
-    const results = Array.from({ length: 11 }, () => capture(scene).worldCollapsed);
-    expect(results.indexOf(true)).toBe(9);
+    const results = Array.from({ length: WORLD_COLLAPSE_CAPTURES + 1 }, () => capture(scene).worldCollapsed);
+    expect(results.indexOf(true) + 1).toBe(WORLD_COLLAPSE_CAPTURES);
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(isWorldCollapsedThisLoop(scene)).toBe(true);
     // 朝に戻ると1周のセーブ回数が0になり、崩壊も解ける（BaseGameplayScene.rewindTime）。
@@ -69,7 +73,7 @@ describe("チャプター3の状態キャプチャ", () => {
 
   it("崩壊した後のセーブをロードすると、崩壊した状態に戻る", () => {
     const scene = createTestScene();
-    scene.registry.set("savesThisLoop", 10);
+    scene.registry.set("savesThisLoop", WORLD_COLLAPSE_CAPTURES);
     expect(isWorldCollapsedThisLoop(scene)).toBe(true);
   });
 });
@@ -82,13 +86,13 @@ describe("チャプター3のヒント", () => {
     expect(getChapter3Hint(scene)).toBe("目標：歪曲波の鍵マークの記憶を解放しよう");
     unlockMemory(scene, "wave-2");
     expect(getChapter3Hint(scene)).toBe("おすすめ：歪曲波が溜まってきたら、サエに話しかけてみよう");
-    setDistortionWave(scene, 150);
+    setDistortionWave(scene, SAE_TALK_WAVE_THRESHOLD);
     expect(getChapter3Hint(scene)).toBe("おすすめ：サエに話しかけてみよう");
     markSaeRequested(scene);
     expect(getChapter3Hint(scene)).toBe("おすすめ：サエに頼まれたとおり、空間研究室のナオキの様子を見に行こう");
     setFirstShadowStage(scene, "done");
     expect(getChapter3Hint(scene)).toBe("おすすめ：また影が出たら、ナオキに様子を伝えよう");
-    recordChaseStart(scene, 2);
+    recordChaseStart(scene, SHADOW_COUNT_FOR_NAOKI_NOTICE);
     noticeShadowIncreaseIfPending(scene);
     expect(getChapter3Hint(scene)).toBe("おすすめ：影が増えていたことを、ナオキに伝えよう");
     unlockMemory(scene, "shadow-3");
@@ -99,26 +103,26 @@ describe("チャプター3のヒント", () => {
 });
 
 describe("ナオキと話す条件", () => {
-  it("影2体以上に追われ、逃げ切った後に1回だけ気づく", () => {
+  it("決まった体数以上の影に追われ、逃げ切った後に1回だけ気づく（追ってきた数を覚えている）", () => {
     const scene = createTestScene();
-    recordChaseStart(scene, 1);
+    recordChaseStart(scene, SHADOW_COUNT_FOR_NAOKI_NOTICE - 1);
     expect(noticeShadowIncreaseIfPending(scene)).toBe(0);
-    recordChaseStart(scene, 3);
-    expect(noticeShadowIncreaseIfPending(scene)).toBe(3);
+    recordChaseStart(scene, SHADOW_COUNT_FOR_NAOKI_NOTICE + 1);
+    expect(noticeShadowIncreaseIfPending(scene)).toBe(SHADOW_COUNT_FOR_NAOKI_NOTICE + 1);
     expect(noticeShadowIncreaseIfPending(scene)).toBe(0);
-    recordChaseStart(scene, 2);
+    recordChaseStart(scene, SHADOW_COUNT_FOR_NAOKI_NOTICE);
     expect(noticeShadowIncreaseIfPending(scene)).toBe(0);
   });
 });
 
 describe("チャプター3のタイムマシン", () => {
-  it("歪曲波が450に達したときだけ、メニューに出してミライが1回気づく", () => {
+  it("タイムマシンを起動できる量に達したときだけ、メニューに出してミライが1回気づく", () => {
     const scene = createTestScene();
-    setDistortionWave(scene, 449);
-    expect(isTimeTravelMenuItemVisible("chapter3_morning", 449)).toBe(false);
+    setDistortionWave(scene, TIME_MACHINE_WAVE_THRESHOLD - 1);
+    expect(isTimeTravelMenuItemVisible("chapter3_morning", TIME_MACHINE_WAVE_THRESHOLD - 1)).toBe(false);
     expect(noticeTimeMachineIfReady(scene)).toBe(false);
-    setDistortionWave(scene, 450);
-    expect(isTimeTravelMenuItemVisible("chapter3_morning", 450)).toBe(true);
+    setDistortionWave(scene, TIME_MACHINE_WAVE_THRESHOLD);
+    expect(isTimeTravelMenuItemVisible("chapter3_morning", TIME_MACHINE_WAVE_THRESHOLD)).toBe(true);
     expect(noticeTimeMachineIfReady(scene)).toBe(true);
     expect(noticeTimeMachineIfReady(scene)).toBe(false);
   });

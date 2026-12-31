@@ -11,9 +11,7 @@ import { getDoors, MapId, MAPS } from "./mapLinks";
 import { getRoomTextureKey, RoomLayout, RoomName } from "./roomAssets";
 import {
   addDistortionWave,
-  MOVE_INCREMENT,
   resetDistortionWave,
-  SAVE_INCREMENT,
 } from "../systems/distortionWave";
 import { DialogueLine, DialogueSession, resolveLineSetIndex } from "../systems/dialogue";
 import {
@@ -34,6 +32,8 @@ import {
 } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
 import { getMiraiFollowers } from "../phase/characterPresence";
+import { TILE_SIZE_PX } from "./roomLayouts";
+import { DASH_MOVE_DURATION_MS, ENEMY_MOVE_SPEED_PX_PER_SEC, MOVE_DURATION_MS, WAVE_INCREMENT_PER_LOAD, WAVE_INCREMENT_PER_MOVE, WAVE_INCREMENT_PER_SAVE } from "../systems/gameBalance";
 import { getExamineMessages } from "../phase/examineMessages";
 import { canSaveNow, captureIfChapter3HasNoSave, isSpeechGarbledThisLoop, isWaitingForRequiredMemoryCheck, isWorldCollapsedThisLoop, recordChaseStart, resetChaseAfterLoad, startNextChapter3Loop } from "../systems/chapter3Progress";
 import { checkChapter3AfterCapture, checkChapter3AfterGarbledTalk, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
@@ -49,8 +49,6 @@ import { createTerminal, preloadTerminal } from "../systems/ui/terminal";
 import { notifications } from "../systems/ui/notifications";
 import { hasSaveSnapshot, loadSnapshot, resetLoopSaves, saveSnapshot } from "../systems/saveData";
 
-// 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
-export const TILE_SIZE_PX = 32;
 
 // キャラクター（プレイヤー・NPC）の表示サイズ。
 // 当たり判定・移動は1マス(32x32)のままだが、見た目は人間らしい縦長の比率にするため
@@ -65,10 +63,6 @@ const CAMERA_ZOOM = 1.5;
 const WORLD_DEPTH_PER_PX = 1 / 10000;
 const NAME_TEXT_DEPTH = 1;
 
-// 1マス移動が完了するまでの時間（ミリ秒）
-const MOVE_DURATION_MS = 150;
-// Xキーを押しながら移動したとき（ダッシュ）の、1マス移動にかかる時間（ミリ秒）。歪曲波の増え方は歩きと同じ。
-const DASH_MOVE_DURATION_MS = 90;
 
 // ダッシュのXキーが押されているか。部屋を移るとシーンのキー入力は作り直され、押しっぱなしのキーが
 // 押されていない扱いになるため、シーンをまたいで残るようにウィンドウ全体で押下状態を覚えておく。
@@ -89,14 +83,7 @@ const ENEMY_SIZE_PX = TILE_SIZE_PX * 0.8;
 // 敵の表示色。背景が暗い部屋や、帳の暗転オーバーレイと重なっても見やすいよう赤系にしている。
 const ENEMY_COLOR = 0xcc1a1a;
 
-// 敵がプレイヤーに近づく速さ（ピクセル/秒）。プレイヤーの移動速度より遅くする
-// （docs/enemies.mdの「単体ではミライより遅く」という確定仕様）。
-const ENEMY_MOVE_SPEED_PX_PER_SEC = 40;
 
-// ゲームオーバー画面で「ロード」したときに加算される歪曲波。セーブ（SAVE_INCREMENT）より
-// かなり軽くする想定（ロードのたびに詰んでいくバランスを避けるため）。
-// TODO: バランス調整が済んだら適切な値に変更する。
-const LOAD_DISTORTION_WAVE_INCREMENT = 5;
 // チャプター3で巻き戻したとき、初めて3月3日の朝に戻ったかどうか（起床の独り言を変えるため）。
 export const CHAPTER3_FIRST_RETURN_KEY = "chapter3:isFirstReturn";
 export const CHAPTER3_FIRST_COLLAPSE_RETURN_KEY = "chapter3:isFirstReturnFromCollapse";
@@ -722,7 +709,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // ロード時の歪曲波の増加量。セーブよりかなり軽くする（docs/mechanics.mdの「ゲームオーバー自体に
     // 特別なペナルティはない」という設計意図を踏まえつつ、ロードという干渉自体のコストは残す）。
     // TODO: バランス調整が済んだら適切な値に変更する。
-    const loaded = loadSnapshot(this, LOAD_DISTORTION_WAVE_INCREMENT);
+    const loaded = loadSnapshot(this, WAVE_INCREMENT_PER_LOAD);
     resetChaseAfterLoad(this);
     notifications(this, true);
 
@@ -1581,7 +1568,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 干渉として歪曲波を増やすため、増えた後の値を保存するのが正しい＝docs/mechanics.md 1章）。
   private save(): void {
     if (!canSaveNow(this)) return;
-    addDistortionWave(this, SAVE_INCREMENT);
+    addDistortionWave(this, WAVE_INCREMENT_PER_SAVE);
     this.terminal.refresh();
     saveSnapshot(this, this.playerGridX, this.playerGridY);
     this.terminal.notify("save", "現在の状態を記録しました");
@@ -1777,7 +1764,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.playerGridX = targetGridX;
     this.playerGridY = targetGridY;
 
-    addDistortionWave(this, MOVE_INCREMENT);
+    addDistortionWave(this, WAVE_INCREMENT_PER_MOVE);
     this.terminal.refresh();
 
     // 歪曲波が閾値を超えている間、移動するたびに一定確率で敵（黒い影）の出現イベントが起きる。

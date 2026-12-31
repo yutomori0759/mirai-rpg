@@ -18,7 +18,8 @@ import {
   startNextChapter3Loop,
 } from "../chapter3Progress";
 import { setDistortionWave } from "../distortionWave";
-import { TIME_MACHINE_WAVE_THRESHOLD } from "../distortionWaveThresholds";
+import { CAPTURE_BREAKDOWN_STAGE_COUNTS, ENEMY_COUNT_WAVE_THRESHOLDS, SAE_TALK_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "../gameBalance";
+const WORLD_COLLAPSE_CAPTURES = CAPTURE_BREAKDOWN_STAGE_COUNTS[2];
 import { getTargetEnemyCount, shouldSpawnEnemyOnMove } from "../enemies";
 import { unlockMemory } from "../memory";
 import { hasSaveSnapshot, loadSnapshot, saveSnapshot, savesThisLoop } from "../saveData";
@@ -33,7 +34,7 @@ const talk = (scene: ReturnType<typeof createTestScene>, npcName: string) =>
 describe("最初の影（空間研究室の固定イベント）", () => {
   it("報告を終えるまでは、影が自然には出ない", () => {
     const scene = createChapter3Scene();
-    setDistortionWave(scene, 300);
+    setDistortionWave(scene, ENEMY_COUNT_WAVE_THRESHOLDS[1]);
     for (const stage of ["none", "chasing", "returning", "unreported"] as const) {
       setFirstShadowStage(scene, stage);
       expect(getTargetEnemyCount(scene)).toBe(0);
@@ -123,20 +124,20 @@ describe("チャプター3でセーブが1つもないとき", () => {
 describe("サエの依頼", () => {
   it("最初の影をまだ見ていなければ、サエの会話の最後に空間研究室への依頼を付ける", () => {
     const scene = createChapter3Scene();
-    setDistortionWave(scene, 149);
+    setDistortionWave(scene, SAE_TALK_WAVE_THRESHOLD - 1);
     expect(talk(scene, "サエ")).toBeNull();
-    setDistortionWave(scene, 150);
+    setDistortionWave(scene, SAE_TALK_WAVE_THRESHOLD);
     expect(talk(scene, "サエ")?.lines).toEqual([...SAE_WAVE_PATTERN_LINES, ...SAE_REQUEST_LINES]);
   });
   it("サエより先に最初の影を見ていたら、依頼は付けない", () => {
     const scene = createChapter3Scene();
-    setDistortionWave(scene, 150);
+    setDistortionWave(scene, SAE_TALK_WAVE_THRESHOLD);
     setFirstShadowStage(scene, "done");
     expect(talk(scene, "サエ")?.lines).toEqual(SAE_WAVE_PATTERN_LINES);
   });
   it("記憶を解放した後の周では、短い依頼を1周に1回だけ流し、頼んだ後は様子を見てきたかを聞く", () => {
     const scene = createChapter3Scene();
-    setDistortionWave(scene, 150);
+    setDistortionWave(scene, SAE_TALK_WAVE_THRESHOLD);
     unlockMemory(scene, "wave-2");
     expect(talk(scene, "サエ")?.lines).toBe(SAE_REPEAT_REQUEST_LINES);
     markSaeRequested(scene);
@@ -151,15 +152,15 @@ describe("サエの依頼", () => {
 describe("世界崩壊中の会話と目的", () => {
   it("必須の記憶の会話は起きず、言葉が届かない会話になる", () => {
     const scene = createChapter3Scene();
-    setDistortionWave(scene, 200);
-    scene.registry.set("savesThisLoop", 10);
+    setDistortionWave(scene, SAE_TALK_WAVE_THRESHOLD);
+    scene.registry.set("savesThisLoop", WORLD_COLLAPSE_CAPTURES);
     const saeTalk = talk(scene, "サエ");
     expect(saeTalk?.lines).not.toContain(SAE_WAVE_PATTERN_LINES[0]);
     expect(saeTalk?.lines.every((line) => line.speakerName === "ミライ")).toBe(true);
   });
   it("目的欄は、タイムマシンを起動できる量の前後で文が変わる", () => {
     const scene = createChapter3Scene();
-    scene.registry.set("savesThisLoop", 10);
+    scene.registry.set("savesThisLoop", WORLD_COLLAPSE_CAPTURES);
     setDistortionWave(scene, TIME_MACHINE_WAVE_THRESHOLD - 1);
     expect(getChapter3Hint(scene)).toContain("歪曲波を溜めて、朝に戻らないと");
     setDistortionWave(scene, TIME_MACHINE_WAVE_THRESHOLD);
@@ -197,7 +198,7 @@ describe("目的の出し方", () => {
     expect(getCurrentObjective(scene).isMilestone).toBe(false);
     unlockMemory(scene, "wave-2");
     expect(getCurrentObjective(scene).isMilestone).toBe(false);
-    scene.registry.set("savesThisLoop", 10);
+    scene.registry.set("savesThisLoop", WORLD_COLLAPSE_CAPTURES);
     expect(getCurrentObjective(scene).isMilestone).toBe(true);
     scene.registry.set("savesThisLoop", 0);
     unlockMemory(scene, "shadow-3");

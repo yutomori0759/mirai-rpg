@@ -1,0 +1,6 @@
+#!/bin/sh
+# push前に、型チェック・単体テスト・ビルドと、チャプターごとの通しのテストを回す（docs/testing.md 6章）。
+# 急ぎで飛ばすときは git push --no-verify。
+set -e
+npm run check
+npm run e2e

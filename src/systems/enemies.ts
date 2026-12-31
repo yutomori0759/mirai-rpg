@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { getDistortionWave } from "./distortionWave";
-import { ENEMY_COUNT_WAVE_THRESHOLDS, ENEMY_SPAWN_CHANCE_PER_MOVE } from "./distortionWaveThresholds";
+import { ENEMY_COUNT_WAVE_THRESHOLDS, ENEMY_SPAWN_CHANCE_PER_MOVE } from "./gameBalance";
 import { getGamePhase, isEnemySpawningEnabled } from "../phase/gamePhase";
 import { getFirstShadowStage } from "./chapter3Progress";
 
@@ -11,7 +11,7 @@ export const ENEMY_SPAWN_DISTORTION_THRESHOLD = ENEMY_COUNT_WAVE_THRESHOLDS[0];
 // 1マス移動するたびに敵が出現する確率（0〜1）。値は仮。小さいほど「たまに出る」感覚になる。
 /**
  * 歪曲波の蓄積量から、同時に出現させるべき敵の数（目標数）を決める。
- * ENEMY_COUNT_WAVE_THRESHOLDS（distortionWaveThresholds.ts）の値を超えるごとに1体ずつ増える。
+ * ENEMY_COUNT_WAVE_THRESHOLDS（gameBalance.ts）の値を超えるごとに1体ずつ増える。
  */
 export function getTargetEnemyCount(scene: Phaser.Scene): number {
   if (!isEnemySpawningEnabled(getGamePhase(scene)) || isWaitingForFirstShadow(scene)) {

@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { getDistortionWave } from "./distortionWave";
 import { CHAPTER3_KEYS } from "./progressKeys";
-import { CAPTURE_BREAKDOWN_STAGE_COUNTS, SAE_TALK_WAVE_THRESHOLD, SHADOW_COUNT_FOR_NAOKI_NOTICE, TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
+import { CAPTURE_BREAKDOWN_STAGE_COUNTS, CAPTURES_UNTIL_MIRAI_NOTICES, SAE_TALK_WAVE_THRESHOLD, SHADOW_COUNT_FOR_NAOKI_NOTICE, TIME_MACHINE_WAVE_THRESHOLD } from "./gameBalance";
 import { findMemoryEntry, findMemoryGroup, isMemoryUnlocked } from "./memory";
 import { hasSaveSnapshot, saveSnapshot, savesThisLoop } from "./saveData";
 import { getGamePhase } from "../phase/gamePhase";
@@ -20,8 +20,8 @@ export const [SAE_REQUIRED_MEMORY_ID, NAOKI_REQUIRED_MEMORY_ID, TIME_MACHINE_REQ
 export const CAPTURE_RAISES_WAVE_MEMORY_ID = "time-4";
 export const CAPTURE_DANGER_MEMORY_ID = "anomaly-2";
 
-export { SAE_TALK_WAVE_THRESHOLD } from "./distortionWaveThresholds";
-export const CAPTURES_UNTIL_MIRAI_NOTICES = 3;
+export { SAE_TALK_WAVE_THRESHOLD } from "./gameBalance";
+export { CAPTURES_UNTIL_MIRAI_NOTICES } from "./gameBalance";
 export const WORLD_COLLAPSE_CAPTURES_PER_LOOP = CAPTURE_BREAKDOWN_STAGE_COUNTS[2];
 
 const KEYS = CHAPTER3_KEYS;

@@ -1,6 +1,6 @@
 import Phaser from "phaser";
-import { TIME_MACHINE_WAVE_THRESHOLD } from "./distortionWaveThresholds";
-// メニューの「記憶を確認」の構成（docs/guidance.md 4章）。カテゴリ → 中の項目（グループ）→ 記憶の3段階。
+import { TIME_MACHINE_WAVE_THRESHOLD } from "./gameBalance";
+// メニューの「記憶を確認」の構成（docs/memory.md）。カテゴリ → 中の項目（グループ）→ 記憶の3段階。
 // 記憶はどれもちょうど1つのグループに入る。グループは「何についての記憶か」で決め、話した人では決めない
 // （話した人は本文に書く）。グループの中は、ストーリーで解放される順番に並べる。
 // idは記憶の名前で、並び順の意味は持たない。後から足す記憶は、同じグループの次の番号を使う。

@@ -28,13 +28,10 @@ npm run dev
 終了するには、ターミナルで `Ctrl + C` を押す。
 
 ## テスト
-ロジックのテスト（`src/**/*.test.ts`）は次で実行する。
+テストの決まりは [docs/testing.md](docs/testing.md) にまとめている。
 ```bash
-npm test
-```
-チャプターを実際のブラウザで通しで流すテスト（`e2e/*.spec.ts`）は次で実行する。インストール済みのGoogle Chromeを使い、開発サーバーは自動で立ち上がる。1回あたり2分ほどかかる。
-```bash
-npm run e2e
+npm run check   # 型チェック・単体テスト・ビルド
+npm run e2e     # チャプターごとの通しのテストを実際のブラウザで流す（インストール済みのChromeを使う。push前に自動で回る）
 ```
 
 ## ビルド

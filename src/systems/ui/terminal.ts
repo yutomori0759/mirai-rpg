@@ -1,7 +1,8 @@
 import type Phaser from "phaser";
 import { readArchive } from "./archive";
 import { isNarrationLine, type DialogueLine } from "../dialogue";
-import { getDistortionWave, CRITICAL_THRESHOLD, isDistortionWaveGaugeVisible } from "../distortionWave";
+import { getDistortionWave, isDistortionWaveGaugeVisible } from "../distortionWave";
+import { TIME_MACHINE_WAVE_THRESHOLD } from "../gameBalance";
 import { getCalendarDateLabel, getDefaultLoopNo, getGamePhase, isDistortionWaveCounterVisible, isTimeTravelMenuItemVisible, getMovementLockedGuideText, isMovementLocked } from "../../phase/gamePhase";
 import { breakdownStage, createBreakdown } from "./breakdown";
 import { notifications, noticeTypes, durationMs, type NoticeKind } from "./notifications";
@@ -538,7 +539,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       rect(178, 30, 1, 40, line);
       text('歪曲波', 193, 38, 14, ice);
       label(String(wave), 336, 39, 20, ice, 'right');
-      signal(193, 54, 141, 8, ice, Math.min(wave, CRITICAL_THRESHOLD));
+      signal(193, 54, 141, 8, ice, Math.min(wave, TIME_MACHINE_WAVE_THRESHOLD));
       if (stage) rect(266, 29, 30, 2, '#ff3547');
       if (stage >= 2) {
         for (let i = 0; i < 10; i++) {
@@ -548,7 +549,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
         rect(248, 49, 6, 12, '#170316');
       }
       for (let i = 0; i < 24; i++)
-        rect(194 + i * 6, 67, 4, 5, i < Math.round(wave * 24 / CRITICAL_THRESHOLD) ? ice : '#415168');
+        rect(194 + i * 6, 67, 4, 5, i < Math.round(wave * 24 / TIME_MACHINE_WAVE_THRESHOLD) ? ice : '#415168');
     }
     if (mode !== 'field')
       return;

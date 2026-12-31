@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-// チャプター1〜3を実際のブラウザで通しで流すテスト（npm run e2e）。インストール済みのChromeを使う。
+// チャプターごとの流れを実際のブラウザで通しで流すテスト（npm run e2e）。インストール済みのChromeを使う。
 export default defineConfig({
   testDir: "e2e",
   timeout: 240_000,

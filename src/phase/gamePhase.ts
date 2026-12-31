@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { TIME_MACHINE_WAVE_THRESHOLD } from "../systems/distortionWaveThresholds";
+import { TIME_MACHINE_WAVE_THRESHOLD } from "../systems/gameBalance";
 
 // ゲーム全体の進行状況（フェーズ）を表す。
 // "opening"：オープニングナレーションを見ている最中。まだ自由行動はできない。

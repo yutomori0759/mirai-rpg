@@ -1,4 +1,4 @@
-import { CAPTURE_BREAKDOWN_STAGE_COUNTS } from "../distortionWaveThresholds";
+import { CAPTURE_BREAKDOWN_STAGE_COUNTS } from "../gameBalance";
 export function breakdownStage(count: number) {
   return CAPTURE_BREAKDOWN_STAGE_COUNTS.filter((threshold) => count >= threshold).length;
 }

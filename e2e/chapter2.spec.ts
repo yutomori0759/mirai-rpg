@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { SAE_TALK_WAVE_THRESHOLD } from "../src/systems/gameBalance";
 import { enterRoom, isMemoryUnlocked, mainMenuLabels, readDialogues, registry, startAt, state, tap, waitForPhase } from "./helpers";
 
 // chapter2.md：緊急会議から、日中の自動進行、夜の会議、翌朝の報告を経て、チャプター3の自由行動に入るまで。
@@ -25,7 +26,7 @@ test("チャプター2を通して、チャプター3の始まりで止まる", 
   const start = await state(page);
   expect(start.hasSave).toBe(true);
   expect(start.savesThisLoop).toBe(0);
-  expect(start.distortionWave).toBeLessThan(150);
+  expect(start.distortionWave).toBeLessThan(SAE_TALK_WAVE_THRESHOLD);
   expect(start.isControlLocked).toBe(true);
   expect(await registry(page, "distortionWaveGaugeAttached")).toBe(true);
   expect(await mainMenuLabels(page)).toEqual(["記憶を確認"]);

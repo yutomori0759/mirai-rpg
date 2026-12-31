@@ -124,12 +124,12 @@ export async function waitForScene(page: Page, sceneKey: string, timeoutMs = 20_
 // 部屋と部屋の移動は、扉まで歩かせる代わりに、扉から入ったときと同じ位置で部屋を始める。
 export async function enterRoom(page: Page, map: string, from: string): Promise<void> {
   await page.evaluate(async ([to, origin]) => {
-    const { MAPS, getArrival } = await import("/src/scenes/mapLinks.ts");
+    const { MAPS, getArrival } = await import("/src/scenes/mapLinks.ts" as string);
     const scene = (window as any).game.scene.getScenes(true)[0];
     scene.scene.start((MAPS as any)[to].sceneKey, getArrival(to as any, origin as any));
   }, [map, from]);
   await waitForScene(page, await page.evaluate(async (to) => {
-    const { MAPS } = await import("/src/scenes/mapLinks.ts");
+    const { MAPS } = await import("/src/scenes/mapLinks.ts" as string);
     return (MAPS as any)[to].sceneKey as string;
   }, map));
 }
@@ -175,6 +175,17 @@ export async function setDistortionWave(page: Page, value: number): Promise<void
   await setRegistry(page, { distortionWave: value });
 }
 
+// 1マスだけ歩く。押している間にフレームを取りこぼすことがあるので、位置が変わるまで押し続ける。
 export async function stepOnce(page: Page, key: string): Promise<void> {
-  await hold(page, key, 120);
+  const before = await state(page);
+  await page.keyboard.down(key);
+  try {
+    await page.waitForFunction(([x, y]) => {
+      const scene = (window as any).game.scene.getScenes(true)[0];
+      return scene && (scene.playerGridX !== x || scene.playerGridY !== y);
+    }, [before.gridX, before.gridY], { timeout: 3_000 });
+  } finally {
+    await page.keyboard.up(key);
+  }
+  await page.waitForTimeout(400);
 }

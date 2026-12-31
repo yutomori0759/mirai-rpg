@@ -103,7 +103,7 @@ describe("memory", () => {
     expect(isMemoryNew(scene, "wave-1")).toBe(true);
   });
 });
-describe("記憶の配置の決まり（docs/guidance.md 4章）", () => {
+describe("記憶の配置の決まり（docs/memory.md）", () => {
   test("カテゴリはメンバー・研究内容・この世界の3つで、記憶のidは全体で重ならない", () => {
     expect(MEMORY_CATEGORIES.map((category) => category.label)).toEqual(["メンバー", "研究内容", "この世界"]);
     expect(new Set(ALL_MEMORY_IDS).size).toBe(ALL_MEMORY_IDS.length);

@@ -44,7 +44,7 @@ describe("台詞データの決まりごと", () => {
     const hints = ALL_MEMORY_IDS.map((id) => findMemoryEntry(id)?.unlockHint ?? "");
     expect(hints.filter((hint) => /[0-9０-９]/.test(hint))).toEqual([]);
   });
-  it("歪曲波の値は台詞に直接書かず、distortionWaveThresholds.tsの定数から作る", () => {
+  it("歪曲波の値は台詞に直接書かず、gameBalance.tsの定数から作る", () => {
     const hardCoded = lines.filter((line) => line.text.includes("歪曲波") && /[0-9０-９]/.test(line.text.replace(/\$\{[^}]*\}/g, "")));
     expect(hardCoded.map(describeLine)).toEqual([]);
   });

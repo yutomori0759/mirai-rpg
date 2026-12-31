@@ -14,6 +14,8 @@
 //
 // 各部屋は独立したシーン（それぞれ別のピクセル座標系）。
 
+// 1マスのサイズ（ピクセル）。ドット絵RPGで一般的なサイズ。
+export const TILE_SIZE_PX = 32;
 export const MIRAIS_ROOM = { x: 3, y: 3, widthInTiles: 15, heightInTiles: 12 };
 export const SHARED_SPACE = { x: 3, y: 3, widthInTiles: 19, heightInTiles: 15 };
 export const DEV_ROOM = { x: 3, y: 3, widthInTiles: 17, heightInTiles: 13 };
