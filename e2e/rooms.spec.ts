@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { enterRoom, readDialogues, startAt, startFrom, state, stepOnce, tap, waitForScene } from "./helpers";
+import { enterRoom, hold, readDialogues, startAt, startFrom, state, stepOnce, tap, waitForScene } from "./helpers";
 // 部屋の移動そのもの。ほかの通しのテストはenterRoomで部屋を始めるので、ここで扉を実際に歩いて通る。
 type DoorStep = { from: string; to: string; key: string; toSceneKey: string; arrival: { spawnGridX: number; spawnGridY: number } };
 const KEY_BY_DELTA: Record<string, string> = { "1,0": "ArrowRight", "-1,0": "ArrowLeft", "0,1": "ArrowDown", "0,-1": "ArrowUp" };
@@ -43,7 +43,7 @@ test("チャプター1の間は、空間研究室の扉に鍵がかかってい�
   await readDialogues(page);
   await enterRoom(page, "north", "spaceLab");
   const before = await state(page);
-  await tap(page, "ArrowRight");
+  await hold(page, "ArrowRight", 400);
   const message = await readDialogues(page);
   expect(message.join("")).toContain("鍵がかかってる");
   const after = await state(page);

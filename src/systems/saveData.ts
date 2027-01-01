@@ -58,7 +58,7 @@ export function setSavesThisLoop(scene: Phaser.Scene, count: number): void {
 // 歪曲波の計測パーツを付けるまで（チャプター1〜チャプター2シーン13）は、セーブしても世界崩壊の回数
 // （1周のセーブ回数）に数えない。
 function countsTowardWorldCollapse(scene: Phaser.Scene): boolean {
-  return getGamePhase(scene).startsWith("chapter3") || isDistortionWaveGaugeAttached(scene);
+  return /^chapter[34]/.test(getGamePhase(scene)) || isDistortionWaveGaugeAttached(scene);
 }
 
 export function saveSnapshot(

@@ -3,13 +3,15 @@ import { readArchive } from "./archive";
 import { isNarrationLine, type DialogueLine } from "../dialogue";
 import { getDistortionWave, isDistortionWaveGaugeVisible } from "../distortionWave";
 import { TIME_MACHINE_WAVE_THRESHOLD } from "../gameBalance";
-import { getCalendarDateLabel, getDefaultLoopNo, getGamePhase, isDistortionWaveCounterVisible, isTimeTravelMenuItemVisible, getMovementLockedGuideText, isMovementLocked } from "../../phase/gamePhase";
+import { getCalendarDateLabel, getDefaultLoopNo, getGamePhase, isOnMarch3, isDistortionWaveCounterVisible, isTimeTravelMenuItemVisible, getMovementLockedGuideText, isMovementLocked } from "../../phase/gamePhase";
 import { breakdownStage, createBreakdown } from "./breakdown";
 import { notifications, noticeTypes, durationMs, type NoticeKind } from "./notifications";
 import { hasSaveSnapshot, savesThisLoop } from "../saveData";
 import { createArtwork } from "./artwork";
 import { getCurrentObjective } from "../objective";
 import { isFirstRequiredMemoryGroup, isWaitingForRequiredMemoryCheck, markRequiredMemoryChecked, REQUIRED_MEMORY_CHECK_GUIDE_TEXT } from "../chapter3Progress";
+import { isCorruptionCheckGroup } from "../chapter4Progress";
+import { PROGRESS_KEYS } from "../progressKeys";
 type Button = {
   x: number;
   y: number;
@@ -98,7 +100,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   }
 
   function rowsMain() {
-    if (isWaitingForRequiredMemoryCheck(scene))
+    if (isWaitingForRequiredMemoryCheck(scene) || getGamePhase(scene) === 'chapter4_corruption_check')
       return [['記憶を確認', 'memory', '周回を越えて残った記憶を読み返します。']];
     return [['セーブ', 'save', '現在の状態を記録します。'], ['記憶を確認', 'memory', '周回を越えて残った記憶を読み返します。'], ...(canTravel ? [['タイムマシン起動', 'rewind', '記憶を残し、今日の朝へ戻ります。']] : []), ['設定', 'settings', '端末の表示と操作を調整します。']];
   }
@@ -296,6 +298,8 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     slot = j ?? Math.max(0, firstFresh >= 0 ? firstFresh : firstClue);
     if (isFirstRequiredMemoryGroup(member.id))
       markRequiredMemoryChecked(scene);
+    if (getGamePhase(scene) === 'chapter4_corruption_check' && isCorruptionCheckGroup(member.id))
+      scene.registry.set(PROGRESS_KEYS.corruptionChecked, true);
     readFocused();
     render();
   }
@@ -433,12 +437,16 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
       label(counter(got, slots), 747, 398, 15, ice, 'right');
       const step = Math.min(63, 441 / slots), size = step - 9;
       a.forEach((r, j) => {
-        let xx = 315 + j * step, required = guides[j]?.required, c = r ? ice : required ? amber : dim;
-        cut(xx, 420, size, 50, r ? '#154454' : '#10283e', required ? amber : r ? '#63c8c6' : hair, 6);
+        const broken = r?.corrupted;
+        let xx = 315 + j * step, required = guides[j]?.required, c = broken ? '#ff858e' : r ? ice : required ? amber : dim;
+        cut(xx, 420, size, 50, broken ? '#3a1622' : r ? '#154454' : '#10283e', broken ? '#d56365' : required ? amber : r ? '#63c8c6' : hair, 6);
         if (required && !r)
           sprite('key', xx + size / 2, 445, 20, amber);
         else
           icon(r ? 'book' : 'lock', xx + size / 2, 445, 23, c);
+        // 破損した記憶は、赤いひび割れを重ねる。
+        if (broken)
+          path([[xx + 8, 424], [xx + size / 2 - 2, 440], [xx + size / 2 + 4, 446], [xx + size - 10, 466]], '', '#ff5a67', 2);
         if (r && fresh.has(r.id))
           sprite('star', xx + 46, 428, 10, amber);
         hit(xx, 414, 61, 62, () => enterMember(pos, j));
@@ -681,10 +689,12 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     answers.slice(start, start + 4).forEach((item, k) => {
       const i = k + start, y = 251 - 36 * Math.min(answers.length, 4) + k * 72, on = pos === i;
       const w = Math.min(680, Math.max(322, item.label.length * 21 + 100)), x = 400 - w / 2;
-      cut(x, y, w, 56, on ? ice : '#0c1a32f0', on ? ice : line);
+      // 紫の選択肢：ミライの記憶になく、観測者だけが知っている答え。
+      const accent = item.tone === 'observer' ? '#c48bff' : ice;
+      cut(x, y, w, 56, on ? accent : item.tone === 'observer' ? '#21123af0' : '#0c1a32f0', on ? accent : item.tone === 'observer' ? '#8e5fd0' : line);
       if (on)
-        sprite('cursor', x - 12, y + 28, 16, ice);
-      label(String(i + 1).padStart(2, '0'), x + 20, y + 28, 15, on ? navy : ice);
+        sprite('cursor', x - 12, y + 28, 16, accent);
+      label(String(i + 1).padStart(2, '0'), x + 20, y + 28, 15, on ? navy : accent);
       rect(x + 54, y + 14, 1, 28, line);
       text(item.label, x + 72, y + 28, Math.min(21, Math.floor((w - 85) / item.label.length)), on ? navy : white);
       hit(x, y, w, 56, () => {
@@ -701,7 +711,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     text(save ? 'セーブ' : 'タイムマシン起動', 246, 187, 22, white);
     rect(206, 220, 388, 1, line);
     text(save ? '現在の状態を記録しますか？' : '今日の朝へ戻りますか？', 206, 262, 20, white, 550);
-    text(save && hasSaveSnapshot(scene) ? '前回の記録を上書きします。' : save ? roomName + '　／　' + getCalendarDateLabel(getGamePhase(scene)) : (getGamePhase(scene).startsWith('chapter3') ? '2445年3月3日　朝' : '2445年3月2日　朝'), 206, 305, 16, gray, 500);
+    text(save && hasSaveSnapshot(scene) ? '前回の記録を上書きします。' : save ? roomName + '　／　' + getCalendarDateLabel(getGamePhase(scene)) : (isOnMarch3(getGamePhase(scene)) ? '2445年3月3日　朝' : '2445年3月2日　朝'), 206, 305, 16, gray, 500);
     rows().forEach(([name], i) => {
       let x = 206 + i * 201, on = i === pos;
       cut(x, 371, 187, 53, on ? ice : '#142b43', on ? ice : line);

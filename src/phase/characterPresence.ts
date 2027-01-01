@@ -22,6 +22,10 @@ import {
   CHAPTER3_SHARED_TWO_SAE_LINE_SETS,
   CHAPTER3_SHARED_TWO_TADAYUKI_LINE_SETS,
   CHAPTER3_SHARED_TWO_YUJI_LINE_SETS,
+  CHAPTER4_NAOKI_LINE_SETS,
+  CHAPTER4_SAE_LINE_SETS,
+  CHAPTER4_TADAYUKI_LINE_SETS,
+  CHAPTER4_YUJI_LINE_SETS,
   DAY02_MORNING_HIKARI_LINE_SETS,
   DAY02_MORNING_NAOKI_LINE_SETS,
   DAY02_MORNING_SAE_LINE_SETS,
@@ -69,6 +73,15 @@ function inRoom(
 
 const ACCOMPANYING: CharacterPresence = { type: "accompanyingMirai" };
 
+// チャプター4の会議（最初の会議、ループの朝の会議、体験版の終わり）は、5人とも共有スペースに集まっている。
+const CHAPTER4_ALL_IN_SHARED_SPACE: Record<StaffCharacter, CharacterPresence> = {
+  tadayuki: inRoom("SharedSpaceScene", CHAPTER4_TADAYUKI_LINE_SETS),
+  sae: inRoom("SharedSpaceScene", CHAPTER4_SAE_LINE_SETS),
+  yuji: inRoom("SharedSpaceScene", CHAPTER4_YUJI_LINE_SETS),
+  naoki: inRoom("SharedSpaceScene", CHAPTER4_NAOKI_LINE_SETS),
+  hikari: inRoom("SharedSpaceScene", CHAPTER3_MORNING_HIKARI_LINE_SETS),
+};
+
 // chapter1.mdのシナリオに基づく、各フェーズでの5人の居場所。
 // Record<GamePhase, ...>にしているため、GamePhaseに新しい値を追加すると、
 // このテーブルに居場所を書き忘れた場合はTypeScriptの型チェックでエラーになる
@@ -98,6 +111,8 @@ const ACCOMPANYING: CharacterPresence = { type: "accompanyingMirai" };
 // - chapter2_bedtime：シーン12。夜の会議の後、5人はそれぞれの持ち場に戻っている。
 // - chapter3_morning：シーン13の後、各自の持ち場で1日を始める。計測パーツを取り付けたため、
 //   ヒカリは同行をやめて時間研究室に戻る。
+// - chapter4_morning：chapter4.md 2.1。タダユキ・サエは共有スペースで計測データの再解析、ユウジは開発室、
+//   ナオキは空間研究室。ヒカリは裏付け探しのヒント役としてミライに同行する。
 export const CHARACTER_PRESENCE_BY_PHASE: Record<GamePhase, Record<StaffCharacter, CharacterPresence>> = {
   opening: {
     tadayuki: inRoom("SharedSpaceScene", MORNING_TADAYUKI_LINE_SETS),
@@ -239,6 +254,17 @@ export const CHARACTER_PRESENCE_BY_PHASE: Record<GamePhase, Record<StaffCharacte
     naoki: inRoom("SharedSpaceScene", AFTER_DAY02_MEETING_NAOKI_LINE_SETS),
     hikari: inRoom("SharedSpaceScene", CHAPTER3_MORNING_HIKARI_LINE_SETS),
   },
+  chapter4_meeting: CHAPTER4_ALL_IN_SHARED_SPACE,
+  chapter4_morning: {
+    tadayuki: inRoom("SharedSpaceScene", CHAPTER4_TADAYUKI_LINE_SETS),
+    sae: inRoom("SharedSpaceScene", CHAPTER4_SAE_LINE_SETS),
+    yuji: inRoom("DevRoomScene", CHAPTER4_YUJI_LINE_SETS),
+    naoki: inRoom("SpaceLabScene", CHAPTER4_NAOKI_LINE_SETS),
+    hikari: ACCOMPANYING,
+  },
+  chapter4_corruption_check: CHAPTER4_ALL_IN_SHARED_SPACE,
+  chapter4_loop_return: CHAPTER4_ALL_IN_SHARED_SPACE,
+  chapter4_demo_end: CHAPTER4_ALL_IN_SHARED_SPACE,
 };
 
 // チャプター3の自由行動では、その朝の会議で共有した必須の記憶の数（1〜2）によって配置と会話を変える。
@@ -305,6 +331,7 @@ export function isCharacterAccompanyingMirai(phase: GamePhase, character: StaffC
 export type Follower = { name: string; textureKey: string };
 const FOLLOWERS_BY_PHASE: Partial<Record<GamePhase, Follower[]>> = {
   chapter1_yuji_report_done: [{ name: "ユウジ", textureKey: "yuji" }],
+  chapter4_morning: [{ name: "ヒカリ", textureKey: "hikari" }],
 };
 export function getMiraiFollowers(phase: GamePhase): Follower[] {
   return FOLLOWERS_BY_PHASE[phase] ?? [];

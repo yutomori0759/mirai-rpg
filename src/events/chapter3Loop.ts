@@ -21,6 +21,7 @@ import {
   noticeGarbledSpeechIfFirst,
   hasNoticedCaptureRaisesWave,
   isWorldCollapsedThisLoop,
+  hasReachedChapter4,
   markReachedChapter4,
   noticeTimeMachineIfReady,
   recordChapter3Capture,
@@ -34,7 +35,8 @@ import { SPACE_LAB } from "../scenes/roomLayouts";
 import { getArrival, LINKS, MAPS, type MapId } from "../scenes/mapLinks";
 import type { Direction } from "../systems/interaction";
 import { getMemoryUnlockToastText, isMemoryUnlocked, unlockMemory } from "../systems/memory";
-import { getGamePhase, setGamePhase } from "../phase/gamePhase";
+import { getGamePhase, isFreeRoamPhase, setGamePhase } from "../phase/gamePhase";
+import { runChapter4OpeningMeeting } from "./chapter4";
 import { getMiraiMeetingSeat, gatherAtMeetingTable } from "./chapter1MorningMeeting";
 import {
   COLLAPSED_STAFF_LINES,
@@ -88,6 +90,19 @@ function getPendingOptionalMemoryIds(scene: BaseGameplayScene): string[] {
   });
 }
 
+// ミライが経験したがまだ記憶になっていない任意の記憶を、ヒカリと話して記憶にする会話。
+// 経験した記録と記憶の解放はチャプターをまたいで残るので、どのチャプターで経験しても、記憶になるのは一度だけ。
+export function getPendingOptionalMemoryTalk(scene: BaseGameplayScene): { lines: DialogueLine[]; onEnd: () => void } | null {
+  const [pending] = getPendingOptionalMemoryIds(scene);
+  if (!pending) return null;
+  const lines = pending === CAPTURE_RAISES_WAVE_MEMORY_ID ? HIKARI_CAPTURE_RAISES_WAVE_LINES : HIKARI_CAPTURE_DANGER_LINES;
+  return { lines, onEnd: () => unlockMemoryWithToast(scene, pending) };
+}
+// ループ知識共有会議で共有したときに呼ぶ。まだ記憶になっていない経験も、話したことで記憶になる。
+export function unlockPendingOptionalMemories(scene: BaseGameplayScene): void {
+  getPendingOptionalMemoryIds(scene).forEach((id) => unlockMemoryWithToast(scene, id));
+}
+
 // チャプター3で研究員に話しかけたとき、条件がそろっていれば通常の会話の代わりに再生するイベント会話。
 export function getChapter3TalkEvent(
   scene: BaseGameplayScene,
@@ -117,11 +132,8 @@ export function getChapter3TalkEvent(
     return { lines: NAOKI_SHADOW_LINES, onEnd: () => unlockMemoryWithToast(scene, NAOKI_REQUIRED_MEMORY_ID) };
   }
   if (npcName === "ヒカリ") {
-    const [pending] = getPendingOptionalMemoryIds(scene);
-    if (pending) {
-      const lines = pending === CAPTURE_RAISES_WAVE_MEMORY_ID ? HIKARI_CAPTURE_RAISES_WAVE_LINES : HIKARI_CAPTURE_DANGER_LINES;
-      return { lines, onEnd: () => unlockMemoryWithToast(scene, pending) };
-    }
+    const pendingTalk = getPendingOptionalMemoryTalk(scene);
+    if (pendingTalk) return pendingTalk;
     if (!hasHeardTimeMachineHint(scene) && !isRequiredMemoryUnlocked(scene, TIME_MACHINE_REQUIRED_MEMORY_ID)) {
       return { lines: HIKARI_TIME_MACHINE_HINT_LINES, onEnd: () => markTimeMachineHintHeard(scene) };
     }
@@ -132,6 +144,10 @@ export function getChapter3TalkEvent(
 // 世界が崩壊した世界で、言葉が届かないと初めて気づいたときに解放する記憶。
 const UNREACHABLE_WORLD_MEMORY_ID = "anomaly-1";
 
+// 世界崩壊の最中に話しかけたときの会話（チャプター4でも使う）。
+export function getCollapsedTalkEvent(scene: BaseGameplayScene): { lines: DialogueLine[]; onEnd?: () => void } {
+  return getCollapsedTalk(scene);
+}
 // 世界崩壊の最中に話しかけたときの会話。初めてのときだけ長くし、記憶を解放する。
 function getCollapsedTalk(scene: BaseGameplayScene, firstLines: DialogueLine[] = []): { lines: DialogueLine[]; onEnd?: () => void } {
   if (isMemoryUnlocked(scene, UNREACHABLE_WORLD_MEMORY_ID)) {
@@ -145,7 +161,7 @@ function getCollapsedTalk(scene: BaseGameplayScene, firstLines: DialogueLine[] =
 
 // 状態キャプチャの直後に呼ぶ。3回目の気づき・世界崩壊の独り言を再生する。
 export function checkChapter3AfterCapture(scene: BaseGameplayScene): void {
-  if (getGamePhase(scene) !== "chapter3_morning") return;
+  if (!isFreeRoamPhase(getGamePhase(scene))) return;
   const { miraiNoticed, worldCollapsed } = recordChapter3Capture(scene);
   const collapseLines = getWorldCollapseCount(scene) === 1 ? MIRAI_FIRST_WORLD_COLLAPSE_LINES : MIRAI_WORLD_COLLAPSE_LINES;
   const lines = [...(miraiNoticed ? MIRAI_NOTICES_CAPTURE_LINES : []), ...(worldCollapsed ? collapseLines : [])];
@@ -200,7 +216,6 @@ export function runChapter3LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
     ? [
       ...SHARE_OPENING_LINES,
       ...topics.flatMap((id) => SHARE_LINES_BY_MEMORY_ID[id]),
-      // TODO: 3つとも共有したときは、chapter4.mdの会議へそのまま続ける。今は会議を締めずに自由行動に戻る。
       ...(isComplete ? SHARE_COMPLETE_LINES : [...SHARE_INCOMPLETE_LINES, ...MEETING_CLOSING_LINES]),
     ]
     : [...NOTHING_TO_SHARE_LINES, ...MEETING_CLOSING_LINES];
@@ -227,6 +242,11 @@ export function runChapter3LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
   gatherAtMeetingTable(scene, deskGridX, deskGridY);
   scene.fadeOutWhiteFlash(() => {
     scene.startEventDialogue(lines, () => {
+      if (hasReachedChapter4(scene)) {
+        // 3つとも共有したときは、会議を締めずにチャプター4の会議へそのまま続ける（chapter4.md 1章）。
+        runChapter4OpeningMeeting(scene, deskGridX, deskGridY);
+        return;
+      }
       const seat = getMiraiMeetingSeat(deskGridX, deskGridY);
       setGamePhase(scene, "chapter3_morning");
       scene.playWhiteFlash(() => {

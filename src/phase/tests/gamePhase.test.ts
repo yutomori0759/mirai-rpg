@@ -40,16 +40,17 @@ describe("ゲームの進行フェーズ", () => {
   });
   it("歪曲波の表示はチャプター3から（チャプター2シーン13で計測パーツを付けた後）", () => {
     for (const phase of ALL_PHASES) {
-      expect(isDistortionWaveCounterVisible(phase), phase).toBe(phase.startsWith("chapter3"));
+      expect(isDistortionWaveCounterVisible(phase), phase).toBe(/^chapter[34]/.test(phase));
     }
   });
-  it("影が自然に出るのは、チャプター1で追い詰められた後と、チャプター3の自由行動だけ", () => {
-    expect(ALL_PHASES.filter(isEnemySpawningEnabled)).toEqual(["chapter1_cornered", "chapter3_morning"]);
+  it("影が自然に出るのは、チャプター1で追い詰められた後と、チャプター3・4の自由行動だけ", () => {
+    expect(ALL_PHASES.filter(isEnemySpawningEnabled)).toEqual(["chapter1_cornered", "chapter3_morning", "chapter4_morning"]);
   });
   it("日付はチャプター2の就寝の後から3月3日、周回はチャプター2から2周目", () => {
     expect(getCalendarDateLabel("chapter2_bedtime")).toBe("2445.03.02");
     expect(getCalendarDateLabel("chapter2_next_morning")).toBe("2445.03.03");
     expect(getCalendarDateLabel("chapter3_morning")).toBe("2445.03.03");
+    expect(getCalendarDateLabel("chapter4_morning")).toBe("2445.03.03");
     expect(getDefaultLoopNo("chapter1_cornered")).toBe(1);
     expect(getDefaultLoopNo("chapter2_morning")).toBe(2);
     expect(getDefaultLoopNo("chapter3_morning")).toBe(2);

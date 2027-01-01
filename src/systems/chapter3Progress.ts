@@ -205,7 +205,7 @@ export function setSharedRequiredCount(scene: Phaser.Scene, count: number): void
   scene.registry.set(KEYS.sharedRequiredCountThisLoop, count);
 }
 
-// TODO: チャプター4は未実装。必須の記憶を3つとも共有した後の進行先が決まったら、この記録を使う。
+// 必須の記憶を3つとも共有した。この会議から、そのままチャプター4の会議へ続く。
 export function markReachedChapter4(scene: Phaser.Scene): void {
   scene.registry.set(KEYS.reachedChapter4, true);
 }
@@ -217,16 +217,13 @@ export function hasReachedChapter4(scene: Phaser.Scene): boolean {
 // 目的のうち、会話だけでは気づけない節目（チャプター3の始まり、世界崩壊、必須の記憶が揃った、など）。
 // このときだけトーストで知らせる。それ以外の「次の一手」は、目的欄を静かに書き換えるだけにする。
 export function isChapter3HintMilestone(scene: Phaser.Scene): boolean {
-  if (hasReachedChapter4(scene) || isWorldCollapsedThisLoop(scene)) return true;
+  if (isWorldCollapsedThisLoop(scene)) return true;
   if (!isRequiredMemoryUnlocked(scene, SAE_REQUIRED_MEMORY_ID)) return !getFlag(scene, KEYS.checkedRequiredMemory);
   return CHAPTER3_REQUIRED_MEMORIES.every(({ id }) => isRequiredMemoryUnlocked(scene, id));
 }
 // チャプター3の画面下に表示するヒント。最初は鍵マークの記憶を確認するよう案内し、
 // その後は、まだ解放していない必須の記憶のうち最初の1つの解放条件を「おすすめ」として出す。
 export function getChapter3Hint(scene: Phaser.Scene): string {
-  if (hasReachedChapter4(scene)) {
-    return "ここから先はチャプター4（準備中）";
-  }
   const firstShadow = getFirstShadowStage(scene);
   if (isWorldCollapsedThisLoop(scene)) {
     return getDistortionWave(scene) >= TIME_MACHINE_WAVE_THRESHOLD

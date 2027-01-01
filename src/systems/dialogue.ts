@@ -7,7 +7,8 @@ export type DialogueLine = {
   speakerName: string;
   portraitKey: string;
   text: string;
-  choices?: readonly { label: string; lines: readonly DialogueLine[]; onSelect?: () => void }[];
+  // tone: "observer"は、ミライの記憶になく観測者（プレイヤー）だけが知っている答え（紫の選択肢。docs/mechanics.md 4.2節）。
+  choices?: readonly { label: string; lines: readonly DialogueLine[]; onSelect?: () => void; tone?: "observer" }[];
 };
 
 /**

@@ -309,3 +309,20 @@ export const CHAPTER3_SHARED_TWO_NAOKI_LINE_SETS: DialogueLine[][] = [
 export const CHAPTER3_SHARED_TWO_HIKARI_LINE_SETS: DialogueLine[][] = [
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "いろいろ分かってきたね。……でも、無理はしないでね" }],
 ];
+
+// チャプター4の自由行動（chapter4.md 2.1）。ヒカリはミライに同行しているので、ここには持たない（events/chapter4.ts）。
+export const CHAPTER4_TADAYUKI_LINE_SETS: DialogueLine[][] = [
+  [
+    { speakerName: "タダユキ", portraitKey: "tadayuki", text: "僕とサエさんは、ここで計測データを見直しているよ。博士の部屋のことは、ミライとヒカリさんに任せるね" },
+  ],
+  [{ speakerName: "タダユキ", portraitKey: "tadayuki", text: "何か見つかったら、教えてくれるかな" }],
+];
+export const CHAPTER4_SAE_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "サエ", portraitKey: "sae", text: "一人で遠くまで行かないでね。ヒカリと一緒なら、少しは安心だけど" }],
+];
+export const CHAPTER4_YUJI_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "ユウジ", portraitKey: "yuji", text: "……すみません、今は手が離せなくて。棚と箱は、好きに見てください" }],
+];
+export const CHAPTER4_NAOKI_LINE_SETS: DialogueLine[][] = [
+  [{ speakerName: "ナオキ", portraitKey: "naoki", text: "影対策の装置、もう少しで形になりそうだ。何か測りたいもんがあったら持ってこいよ" }],
+];

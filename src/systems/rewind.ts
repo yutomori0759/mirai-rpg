@@ -27,6 +27,8 @@ export function rewindWorldToMorning(scene: Phaser.Scene): void {
     const { isFirstReturn, isFirstReturnFromCollapse } = recordReturnToChapter3Morning(scene, wasWorldCollapsed);
     scene.registry.set(PROGRESS_KEYS.isFirstReturn, isFirstReturn);
     scene.registry.set(PROGRESS_KEYS.isFirstReturnFromCollapse, isFirstReturnFromCollapse);
+  } else if (phaseBeforeRewind === "chapter4_morning") {
+    setGamePhase(scene, "chapter4_loop_return");
   } else if (phaseBeforeRewind !== "opening") {
     setGamePhase(scene, "chapter1_morning");
   }

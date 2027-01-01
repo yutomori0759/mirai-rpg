@@ -8,6 +8,7 @@ import { continueChapter2Daytime } from "../events/chapter2Daytime";
 import { runChapter2Bedtime } from "../events/chapter2EveningMeeting";
 import { runChapter2WakeUp } from "../events/chapter2MorningReport";
 import { runChapter3WakeUp } from "../events/chapter3Loop";
+import { runChapter4WakeUp } from "../events/chapter4";
 
 const OUTSIDE_ROOM_COLOR = "#100f1e";
 
@@ -99,6 +100,14 @@ export class MiraisRoomScene extends BaseGameplayScene {
     }
     if (phase === "chapter2_next_morning") {
       runChapter2WakeUp(this);
+      return;
+    }
+    if (phase === "chapter4_loop_return") {
+      runChapter4WakeUp(this);
+      return;
+    }
+    if (phase === "chapter4_corruption_check") {
+      this.fadeOutWhiteFlash();
       return;
     }
     if (phase === "chapter3_loop_return") {

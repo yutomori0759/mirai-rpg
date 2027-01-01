@@ -1,6 +1,9 @@
 import type Phaser from "phaser";
 import { setGamePhase } from "../phase/gamePhase";
 import {
+  markReachedChapter4,
+  setSharedRequiredCount,
+  TIME_MACHINE_REQUIRED_MEMORY_ID,
   NAOKI_REQUIRED_MEMORY_ID,
   recordChapter3Capture,
   SAE_REQUIRED_MEMORY_ID,
@@ -8,12 +11,20 @@ import {
   markRequiredMemoryChecked,
   markSaeRequested,
 } from "./chapter3Progress";
-import { attachDistortionWaveGauge, setDistortionWave } from "./distortionWave";
-import { CAPTURE_BREAKDOWN_STAGE_COUNTS, FIRST_SHADOW_WAVE_THRESHOLD } from "./gameBalance";
+import { addDistortionWave, attachDistortionWaveGauge, setDistortionWave } from "./distortionWave";
+import { CAPTURE_BREAKDOWN_STAGE_COUNTS, FIRST_SHADOW_WAVE_THRESHOLD, WAVE_INCREMENT_FOR_IDLE_EXPERIMENT } from "./gameBalance";
+import {
+  DOCTOR_NOTE_MEMORY_ID,
+  FIRST_UNIT_LOG_MEMORY_ID,
+  IDLE_EXPERIMENT_MEMORY_ID,
+  NAOKI_SECRET_MEMORY_ID,
+  OBSERVATION_THEORY_MEMORY_ID,
+  WAVE_DIRECTION_MEMORY_ID,
+} from "./chapter4Progress";
 import { unlockMemory } from "./memory";
 import { PROGRESS_KEYS } from "./progressKeys";
 import { rewindWorldToMorning } from "./rewind";
-import { setSavesThisLoop } from "./saveData";
+import { saveSnapshot, setSavesThisLoop } from "./saveData";
 export type DebugState = { description: string; sceneKey: string; apply: (scene: Phaser.Scene) => void };
 const CHAPTER1_MEMORY_IDS = ["tadayuki-2", "sae-2", "yuji-2", "naoki-2", "hikari-2", "wave-1", "shadow-1"];
 const CHAPTER2_MEMORY_IDS = ["time-1", "time-2"];
@@ -48,6 +59,26 @@ function chapter3FirstShadowDone(scene: Phaser.Scene): void {
   unlockMemory(scene, SAE_REQUIRED_MEMORY_ID);
   setFirstShadowStage(scene, "done");
   setDistortionWave(scene, FIRST_SHADOW_WAVE_THRESHOLD);
+}
+function chapter3BeforeFullShare(scene: Phaser.Scene): void {
+  chapter3FirstShadowDone(scene);
+  scene.registry.set(PROGRESS_KEYS.noticedShadowIncrease, true);
+  unlockMemory(scene, NAOKI_REQUIRED_MEMORY_ID);
+  rewindWorldToMorning(scene);
+}
+// チャプター3の会議で3つとも共有し、チャプター4の最初の会議（ぐうたら実験まで）を終えたところ。
+// 実際の進行（chapter3Loop.ts・chapter4.ts）と同じ順に記録する。会議の席で状態キャプチャを取る。
+// 共有スペースの会議でミライが座る席（chapter1MorningMeeting.tsのgetMiraiMeetingSeat）。
+const CHAPTER4_START_SEAT = { gridX: 9, gridY: 12 };
+function chapter4Start(scene: Phaser.Scene): void {
+  chapter3BeforeFullShare(scene);
+  unlockMemory(scene, TIME_MACHINE_REQUIRED_MEMORY_ID);
+  setSharedRequiredCount(scene, 3);
+  markReachedChapter4(scene);
+  addDistortionWave(scene, WAVE_INCREMENT_FOR_IDLE_EXPERIMENT);
+  unlockAll(scene, [IDLE_EXPERIMENT_MEMORY_ID, NAOKI_SECRET_MEMORY_ID, OBSERVATION_THEORY_MEMORY_ID]);
+  setGamePhase(scene, "chapter4_morning");
+  saveSnapshot(scene, CHAPTER4_START_SEAT.gridX, CHAPTER4_START_SEAT.gridY, "eventRefresh");
 }
 export const DEBUG_STATES = {
   chapter2_start: {
@@ -89,10 +120,43 @@ export const DEBUG_STATES = {
   chapter3_before_full_share: {
     description: "必須の記憶のうち研究員から聞く2つを集め、初めてタイムマシンで朝に戻ったところ。目覚めると3つ目が解放され、会議で全部共有できる。",
     sceneKey: "MiraisRoomScene",
+    apply: chapter3BeforeFullShare,
+  },
+  chapter4_start: {
+    description: "チャプター4の最初の会議（ぐうたら実験・観測者の仮説）を終え、ヒカリと裏付け探しを始めるところ。",
+    sceneKey: "SharedSpaceScene",
+    apply: chapter4Start,
+  },
+  chapter4_note_found: {
+    description: "博士の旧研究室で、博士のメモを見つけたところ。次は開発室で初号機の記録を探す。",
+    sceneKey: "OldLabScene",
     apply: (scene) => {
-      chapter3FirstShadowDone(scene);
-      scene.registry.set(PROGRESS_KEYS.noticedShadowIncrease, true);
-      unlockMemory(scene, NAOKI_REQUIRED_MEMORY_ID);
+      chapter4Start(scene);
+      unlockMemory(scene, DOCTOR_NOTE_MEMORY_ID);
+    },
+  },
+  chapter4_log_found: {
+    description: "開発室で初号機の記録を見つけたところ。次は空間研究室でナオキに測ってもらう。",
+    sceneKey: "SpaceLabScene",
+    apply: (scene) => {
+      chapter4Start(scene);
+      unlockAll(scene, [DOCTOR_NOTE_MEMORY_ID, FIRST_UNIT_LOG_MEMORY_ID]);
+    },
+  },
+  chapter4_first_rewind: {
+    description: "チャプター4で初めてタイムマシンを起動して朝に戻ったところ。ぐうたら実験の記憶が破損し、案内が出る。",
+    sceneKey: "MiraisRoomScene",
+    apply: (scene) => {
+      chapter4Start(scene);
+      rewindWorldToMorning(scene);
+    },
+  },
+  chapter4_before_full_share: {
+    description: "チャプター4の必須の記憶を3つとも集めて朝に戻ったところ。会議で共有すると、体験版の終わりの場面になる。",
+    sceneKey: "MiraisRoomScene",
+    apply: (scene) => {
+      chapter4Start(scene);
+      unlockAll(scene, [DOCTOR_NOTE_MEMORY_ID, FIRST_UNIT_LOG_MEMORY_ID, WAVE_DIRECTION_MEMORY_ID]);
       rewindWorldToMorning(scene);
     },
   },

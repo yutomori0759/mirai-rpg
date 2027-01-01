@@ -7,9 +7,12 @@ import {
   ENEMY_MOVE_SPEED_PX_PER_SEC,
   FIRST_SHADOW_WAVE_THRESHOLD,
   MOVE_DURATION_MS,
+  REWIND_SUGGEST_WAVE_THRESHOLD,
+  SAFETY_REWIND_WAVE_THRESHOLD,
   SAE_TALK_WAVE_THRESHOLD,
   SHADOW_COUNT_FOR_NAOKI_NOTICE,
   TIME_MACHINE_WAVE_THRESHOLD,
+  WAVE_INCREMENT_FOR_IDLE_EXPERIMENT,
   WAVE_INCREMENT_PER_LOAD,
   WAVE_INCREMENT_PER_SAVE,
 } from "../gameBalance";
@@ -40,5 +43,12 @@ describe("難易度の値どうしの関係", () => {
   it("影はミライより遅く、ダッシュは歩きより速い（docs/enemies.md）", () => {
     expect(DASH_MOVE_DURATION_MS).toBeLessThan(MOVE_DURATION_MS);
     expect(ENEMY_MOVE_SPEED_PX_PER_SEC).toBeLessThan((TILE_SIZE_PX * 1000) / MOVE_DURATION_MS);
+  });
+  it("チャプター4のぐうたら実験の後は、まだ影が出る量に届かない", () => {
+    expect(WAVE_INCREMENT_FOR_IDLE_EXPERIMENT).toBeLessThan(ENEMY_COUNT_WAVE_THRESHOLDS[0]);
+  });
+  it("チャプター4でヒカリが朝に戻ることを勧めるのは、タイムマシンを動かせるようになってから。ミライが自分で起動するのはその後", () => {
+    expect(REWIND_SUGGEST_WAVE_THRESHOLD).toBeGreaterThanOrEqual(TIME_MACHINE_WAVE_THRESHOLD);
+    expect(SAFETY_REWIND_WAVE_THRESHOLD).toBeGreaterThan(REWIND_SUGGEST_WAVE_THRESHOLD);
   });
 });

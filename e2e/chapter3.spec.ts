@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   enterRoom,
+  expectSameProgressAsDebugState,
   hold,
   isMemoryUnlocked,
   mainMenuLabels,
@@ -24,6 +25,7 @@ import {
   SAE_TALK_WAVE_THRESHOLD,
   SHADOW_COUNT_FOR_NAOKI_NOTICE,
   TIME_MACHINE_WAVE_THRESHOLD,
+  WAVE_INCREMENT_FOR_IDLE_EXPERIMENT,
 } from "../src/systems/gameBalance";
 const [, GARBLED_SPEECH_CAPTURES, WORLD_COLLAPSE_CAPTURES] = CAPTURE_BREAKDOWN_STAGE_COUNTS;
 
@@ -173,11 +175,20 @@ test("セーブを重ねると崩壊の手前で台詞が崩れ、さらに重�
   expect((await state(page)).savesThisLoop).toBe(0);
 });
 
-test("研究員から聞く必須の記憶を集めて朝に戻ると、会議で3つとも共有でき、チャプター4へ進む", async ({ page }) => {
+test("研究員から聞く必須の記憶を集めて朝に戻ると、会議で3つとも共有でき、チャプター4の会議へそのまま続く", async ({ page }) => {
   await startFrom(page, "chapter3_before_full_share");
   const meeting = await waitForPhaseOf(page, "chapter3:reachedChapter4", true);
   expect(meeting[0]).toBe("……あ。3月3日の朝に、戻ってこられたんだ");
   expect(await isMemoryUnlocked(page, "time-3")).toBe(true);
+  const chapter4Meeting = [...meeting, ...(await waitForPhase(page, "chapter4_morning"))];
+  expect(chapter4Meeting).toContain("ナオキ、このカセット……全部、恋愛ものじゃない？");
+  expect(chapter4Meeting).toContain("――3時間後――");
+  expect(chapter4Meeting).toContain("博士の勘、ですね。何やら根拠もあったようですが、僕たちは詳しく聞いていません");
+  await waitForScene(page, "SharedSpaceScene");
+  await readDialogues(page);
+  for (const id of ["wave-5", "naoki-7", "wave-3"]) expect(await isMemoryUnlocked(page, id), id).toBe(true);
+  expect((await state(page)).distortionWave).toBe(WAVE_INCREMENT_FOR_IDLE_EXPERIMENT);
+  await expectSameProgressAsDebugState(page, "chapter4_start");
 });
 test("影に捕まっても、ロードでセーブした時点に戻れる", async ({ page }) => {
   await startChapter3Free(page);

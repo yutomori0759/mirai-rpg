@@ -10,6 +10,12 @@ export const WAVE_INCREMENT_PER_SAVE = 15;
 export const WAVE_INCREMENT_PER_LOAD = 5;
 // チャプター2の日中の自動進行で、部屋を1つ回るごと（操作がなくても観測は続く）。
 export const WAVE_INCREMENT_PER_DAYTIME_STOP = 1;
+// 自由行動中に何も操作しないまま、この時間が経つごとに増える量（docs/mechanics.md 1章「放置時の微小な自然蓄積」）。
+// 会話・イベント・メニューの間は時間を数えない。
+export const IDLE_WAVE_INTERVAL_MS = 60_000;
+export const WAVE_INCREMENT_PER_IDLE_INTERVAL = 1;
+// チャプター4のぐうたら実験（3時間ほど大人しく過ごす）で増える量。影が出る量には届かない値にする。
+export const WAVE_INCREMENT_FOR_IDLE_EXPERIMENT = 30;
 
 // ---- 歪曲波の境目 ----
 // チャプター3の必須の記憶の条件。サエはこの値以上で話しかける。
@@ -18,6 +24,11 @@ export const SAE_TALK_WAVE_THRESHOLD = 150;
 export const FIRST_SHADOW_WAVE_THRESHOLD = 150;
 // タイムマシンを起動できる歪曲波の値。画面の歪曲波ゲージは、この値で満タンになる。
 export const TIME_MACHINE_WAVE_THRESHOLD = 450;
+
+// チャプター4で、ヒカリが朝に戻ることを一度だけ勧める量。タイムマシンを動かせるようになってから勧める。
+export const REWIND_SUGGEST_WAVE_THRESHOLD = TIME_MACHINE_WAVE_THRESHOLD;
+// チャプター4で、これ以上は危ないとミライが自分でタイムマシンを起動する量（臨界値では自動発動しないが、この危険域だけ例外）。
+export const SAFETY_REWIND_WAVE_THRESHOLD = 600;
 
 // ---- 影 ----
 // 影の数が1体ずつ増える歪曲波の値。150で1体、300で2体……と増え、配列の長さが最大の体数になる。
@@ -34,6 +45,8 @@ export const FIRST_SHADOW_DISTANCE_TILES = 4;
 // 1マスの移動にかかる時間（歩き・ダッシュ）。ダッシュでも歪曲波の増え方は歩きと同じ。
 // 影はミライより遅くする（docs/enemies.md「単体ではミライより遅く」）。
 export const MOVE_DURATION_MS = 150;
+// 立ち止まった状態で、今向いていない方向のキーを押したときは、まず振り向く。この時間より長く押し続けると、そのまま歩き出す。
+export const TURN_BEFORE_WALK_MS = 120;
 export const DASH_MOVE_DURATION_MS = 90;
 export const ENEMY_MOVE_SPEED_PX_PER_SEC = 40;
 

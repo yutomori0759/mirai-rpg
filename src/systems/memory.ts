@@ -13,9 +13,11 @@ export type MemoryEntry = {
   // ゲーム開始時点でミライが既に知っている情報。最初から解放済みとして扱う。
   initiallyUnlocked?: boolean;
   // このチャプターを進めるために必要な記憶。メニューで鍵マークを付ける。
-  requiredForChapter?: 3;
+  requiredForChapter?: 3 | 4;
   // 未解放のときにメニューで見せる解放の手がかり。
   unlockHint?: string;
+  // 破損している間に見せる本文。肝の部分を伏せ字にする（docs/mechanics.md 4章）。
+  corruptedContent?: string;
 };
 export type MemoryGroup = { id: string; label: string; glyph: string; description?: string; entries: MemoryEntry[] };
 export type MemoryCategoryDefinition = { id: MemoryCategory; label: string; glyph: string; groups: MemoryGroup[] };
@@ -122,6 +124,12 @@ export const STAFF_MEMORIES: Record<StaffMember, MemoryEntry[]> = {
     { id: "naoki-4", title: "ユウジへの尊敬", content: "（仮）いじりながらも尊敬している話。" },
     { id: "naoki-5", title: "空間制御の研究", content: "（仮）専門分野の紹介。博士の死後、タダユキたちに招かれて加入した経緯。" },
     { id: "naoki-6", title: "ミライへの違和感", content: "（仮）パーツに空間制御機能らしきものがあるという気づき。" },
+    {
+      id: "naoki-7",
+      title: "ナオキのゲームカセット",
+      content: "ぐうたら実験でナオキが持ってきたゲームカセットは、恋愛シミュレーションばかりだった。本人は真っ赤になって、誰にも言うなと隠したがっていた。",
+      corruptedContent: "ぐうたら実験でナオキが持ってきたゲームカセットは、■■■■■■■■■■ばかりだった。本人は真っ赤になって、■■■■■■と隠したがっていた。",
+    },
   ],
   hikari: [
     {
@@ -177,7 +185,22 @@ const RESEARCH_GROUPS: MemoryGroup[] = [
         requiredForChapter: 3,
         unlockHint: "歪曲波が溜まってきたら、サエに話しかけてみよう",
       },
-      { id: "wave-3", title: "歪曲波の基礎理論", content: "（仮）観測によって生じるという理論。一方向の観測でも微弱に発生する。" },
+      { id: "wave-5", title: "動かなくても増える", content: "ぐうたら実験で、3時間ほど大人しく過ごした。昼寝をしている間も、歪曲波はゆっくり、でも確実に増えていた。" },
+      { id: "wave-3", title: "歪曲波の基礎理論", content: "歪曲波は、何かに観測されることで生じる。博士の時代からある説（タダユキとサエの話）。観測している『何か』がいると考えた根拠は、博士の勘だったという。" },
+      {
+        id: "wave-6",
+        title: "初号機稼働時の記録",
+        content: "初号機を動かした日（2441年8月31日）にも、ごく微弱な歪曲波が記録されていた。装置の中からではなく、外から一方向に当たっていた。当時はこの量が普通だったが、今のミライに溜まっている量は桁が違う（ユウジの話）。",
+        requiredForChapter: 4,
+        unlockHint: "博士のメモにあった記録を、探してみよう",
+      },
+      {
+        id: "wave-7",
+        title: "歪みの向き",
+        content: "ナオキの測定器で測ると、今のミライの周りの歪みも、初号機の記録と同じ向きに揃っていた。その向きは、壁も天井も指さない、斜め上だった。",
+        requiredForChapter: 4,
+        unlockHint: "記録と今を、比べてみよう",
+      },
       { id: "wave-4", title: "歪曲波増幅の観測", content: "（仮）初号機開発時、無生物より知的存在が近いほうが歪曲波が増幅するという観測結果。" },
     ],
   },
@@ -272,6 +295,13 @@ const WORLD_GROUPS: MemoryGroup[] = [
     entries: [
       { id: "anomaly-1", title: "言葉の届かない世界", content: "（仮）何かのきっかけで、みんなの様子がおかしくなることがある。そうなると、話しかけても言葉が届かない。原因はまだ分からない。" },
       { id: "anomaly-2", title: "状態キャプチャの危険性", content: "（仮）状態キャプチャを繰り返すと、みんなの様子がおかしくなり、話も通じなくなる。あまり多用しない方がいい（ヒカリの懸念）。" },
+      {
+        id: "anomaly-4",
+        title: "博士の直観",
+        content: "博士の旧研究室で、ソファとガラスの装置の間の床に、博士の手書きのメモが置かれていた。動くものを追うように歪みが起きることから、博士は「誰もいないのに、ずっと見られている」と感じていた。確かめられてはいない、とも書いていた。",
+        requiredForChapter: 4,
+        unlockHint: "博士の旧研究室に、手がかりがあるかもしれない",
+      },
       { id: "anomaly-3", title: "観測者の意思", content: "（仮）能動的に干渉できる知的存在だという結論。" },
     ],
   },
@@ -313,8 +343,8 @@ export function unlockMemory(scene: Phaser.Scene, entryId: string): void {
   scene.registry.set(unlockedKey(entryId), true);
   scene.registry.set(corruptedKey(entryId), false);
 }
-// 完全巻き戻しのたびに破損対象になる記憶。固定の3件（docs/mechanics.md 5章の仮実装）。
-export const CORRUPTIBLE_MEMORY_IDS: readonly string[] = ["shadow-1", "hikari-2", "sae-2"];
+// 完全巻き戻しのたびに破損対象になる記憶（docs/mechanics.md 4章）。今はチャプター4のぐうたら実験の記憶だけ。
+export const CORRUPTIBLE_MEMORY_IDS: readonly string[] = ["naoki-7"];
 export function isMemoryCorrupted(scene: Phaser.Scene, entryId: string): boolean {
   return scene.registry.get(corruptedKey(entryId)) === true;
 }

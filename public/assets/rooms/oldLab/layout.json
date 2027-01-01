@@ -70,7 +70,8 @@
     {"key":"cart","interactions":[{"stand":[5,11],"facing":"up"},{"stand":[6,11],"facing":"up"},{"stand":[5,9],"facing":"down"},{"stand":[6,9],"facing":"down"},{"stand":[7,10],"facing":"left"}],"messages":["箱の端にサエさんの字で「確認済み」って書いてある。"]},
     {"key":"fileBox","interactions":[{"stand":[2,6],"facing":"up"},{"stand":[3,5],"facing":"left"},{"stand":[2,4],"facing":"down"}],"messages":["「あとで整理」って書いてある。","……下の箱にも同じことが書いてある。"]},
     {"key":"archiveBoxes","interactions":[{"stand":[10,9],"facing":"up"},{"stand":[11,8],"facing":"left"},{"stand":[10,7],"facing":"down"}],"messages":["ふたの上にまで本を積んでる。","下の本、しおりが何本も出てる。"]},
-    {"key":"mountain","interactions":[{"stand":[8,7],"facing":"up"},{"stand":[7,7],"facing":"up"},{"stand":[7,5],"facing":"down"}],"messages":["この紙の続き、どこだろう……。","あっ、裏にもびっしり書いてある。"]}
+    {"key":"mountain","interactions":[{"stand":[8,7],"facing":"up"},{"stand":[7,7],"facing":"up"},{"stand":[7,5],"facing":"down"}],"messages":["この紙の続き、どこだろう……。","あっ、裏にもびっしり書いてある。"]},
+    {"key":"doctorNote","interactions":[{"stand":[11,7],"facing":"right"},{"stand":[13,7],"facing":"left"},{"stand":[12,8],"facing":"up"},{"stand":[12,7],"facing":"up"},{"stand":[12,7],"facing":"down"},{"stand":[12,7],"facing":"left"},{"stand":[12,7],"facing":"right"}],"messages":[]}
   ],
   "collision": [
     [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],

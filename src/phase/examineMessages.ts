@@ -14,7 +14,13 @@ const BEFORE_FIRST_WAVE: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "chapter1_timelab_waiting_for_save",
 ]);
 
+const isChapter4 = (phase: GamePhase) => phase.startsWith("chapter4");
+
 const VARIANTS: Record<string, Variant[]> = {
+  // チャプター4の博士の旧研究室の謎解き（chapter4.md 2.3）。ソファの走り書きが、メモの置き場所の手がかりになる。
+  "oldLab:sofa": [{ when: isChapter4, messages: ["ソファの肘掛けに、博士の字で走り書きがある。『考え事をするときは、ソファからガラスの装置まで歩く。大事なものは、その途中に置く』"] }],
+  // ソファとガラスの装置の間の床に落ちている書類。チャプター4の間だけ調べられる。
+  "oldLab:doctorNote": [{ when: isChapter4, messages: ["床に書類が散らばってる。どれも博士の字だけど、どれが大事なのか分からない"] }],
   // ナオキはチャプター2の緊急会議から実験を止めている。
   "spaceLab:device": [
     { when: isChapter1, messages: ["空間制御の実験、今日もやってるんだ", "ナオキ、今日も頑張ってるんだなあ"] },

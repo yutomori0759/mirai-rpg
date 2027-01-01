@@ -26,7 +26,7 @@
 
 | 変えたもの | 足す場所 |
 |---|---|
-| 進行の条件・判定（`systems/chapter3Progress.ts`など） | その機能の単体テスト（例：`chapter3Progress.test.ts`） |
+| 進行の条件・判定（`systems/chapter3Progress.ts`・`systems/chapter4Progress.ts`など） | その機能の単体テスト（例：`chapter3Progress.test.ts`・`chapter4Progress.test.ts`） |
 | 進行状況の記録（`progressKeys.ts`） | 宣言を書くだけでよい（`progress.test.ts`が宣言どおりか確かめる）。`onRewind`が関数のものだけ、その決まりを`progress.test.ts`に足す |
 | ユーザーが見つけた例外・不具合 | チャプター3なら`chapter3Exceptions.test.ts`。それ以外は機能ごとの単体テスト。画面の操作でしか起きないものは通しのテスト |
 | 台詞・口調・用語の決まり | `dialogueRules.test.ts`に決まりとして足す（個々の台詞の文面はテストしない） |
@@ -41,6 +41,8 @@
 | ファイル | 中身 |
 |---|---|
 | `systems/tests/chapter3Progress.test.ts` | チャプター3の進行：キャプチャの回数、世界崩壊、ヒント、ナオキと話す条件、タイムマシン、共有した数による配置 |
+| `systems/tests/chapter4Progress.test.ts` | チャプター4の進行：旧研究室の謎解き、ヒカリのヒントの段階、朝に戻る補助、最初の記憶の破損、目的欄 |
+| `systems/tests/idleWave.test.ts` | 自由行動中の放置による歪曲波の増加 |
 | `systems/tests/chapter3Exceptions.test.ts` | チャプター3の例外：最初の影、移動ロック、セーブのない状態、サエの依頼、世界崩壊中の会話、目的の段階、タイムマシンのヒント |
 | `systems/tests/dialogueRules.test.ts` | 台詞の決まり |
 | `systems/tests/memory.test.ts` | 記憶の解放・既読・破損と、配置の決まり |

@@ -23,6 +23,8 @@ import { getNpcVisitCount, incrementNpcVisitCount } from "../systems/npcVisits";
 import {
   getGamePhase,
   isAutoplayPhase,
+  isDistortionWaveCounterVisible,
+  isFreeRoamPhase,
   isDoorLocked,
   isMovementLocked,
   LOCKED_DOOR_MESSAGE,
@@ -30,10 +32,13 @@ import {
 import { getMiraiFollowers } from "../phase/characterPresence";
 import { rewindWorldToMorning } from "../systems/rewind";
 import { TILE_SIZE_PX } from "./roomLayouts";
-import { DASH_MOVE_DURATION_MS, ENEMY_MOVE_SPEED_PX_PER_SEC, MOVE_DURATION_MS, WAVE_INCREMENT_PER_LOAD, WAVE_INCREMENT_PER_MOVE, WAVE_INCREMENT_PER_SAVE } from "../systems/gameBalance";
+import { DASH_MOVE_DURATION_MS, ENEMY_MOVE_SPEED_PX_PER_SEC, MOVE_DURATION_MS, TURN_BEFORE_WALK_MS, WAVE_INCREMENT_PER_LOAD, WAVE_INCREMENT_PER_MOVE, WAVE_INCREMENT_PER_SAVE } from "../systems/gameBalance";
 import { getExamineMessages } from "../phase/examineMessages";
 import { canSaveNow, captureIfChapter3HasNoSave, isSpeechGarbledThisLoop, isWaitingForRequiredMemoryCheck, recordChaseStart, resetChaseAfterLoad } from "../systems/chapter3Progress";
 import { checkChapter3AfterCapture, checkChapter3AfterGarbledTalk, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
+import { canTalkToChapter4Follower, checkChapter4AfterWaveChange, continueAfterCorruptionCheck, getChapter4ExamineEvent, getChapter4FollowerTalk, getChapter4TalkEvent } from "../events/chapter4";
+import { resetIdleTime, tickIdleWave } from "../systems/idleWave";
+import { PROGRESS_KEYS } from "../systems/progressKeys";
 import { garbleText, isGarbleTargetLine } from "../systems/dialogueGarble";
 import {
   calculateEnemySpawnPosition,
@@ -91,6 +96,8 @@ type Examinable = {
   interactions: Interaction[];
   messages: string[];
   visitCount: number;
+  // 部屋の名前と配置データのキー（例：oldLab:sofa）。イベントで特定の物を調べたかを見分けるのに使う。
+  id?: string;
 };
 
 // NPC：調べられる物と似た構造だが、「人物に話しかける」という別の概念として型を分けている。
@@ -233,6 +240,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 現在マス移動中かどうか。trueの間は新しい移動入力を受け付けない。
   private isMoving = false;
 
+  // 立ち止まった状態で振り向いた方向と、その方向のキーを押し続けている時間。TURN_BEFORE_WALK_MSを超えたら歩き出す。
+  private turnOnlyDirection: Direction | null = null;
+  private turnHeldMs = 0;
+  // 方向キーを押したまま歩き続けている間はtrue。歩きながら向きを変えたときは、振り向きで止まらずにそのまま進む。
+  private isWalkingContinuously = false;
+
   protected characterDisplay = {
     widthPx: CHARACTER_DISPLAY_WIDTH_PX,
     heightPx: CHARACTER_DISPLAY_HEIGHT_PX,
@@ -361,6 +374,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.wasBeingChased = false;
     this.isCutsceneLocked = false;
     this.isMoving = false;
+    this.turnOnlyDirection = null;
+    this.turnHeldMs = 0;
+    this.isWalkingContinuously = false;
     this.hasPendingExamine = false;
     // 扉で部屋を移動してきた場合は、移動前に向いていた方向を引き継ぐ。それ以外
     // （部屋の初回表示・デバッグ起動等）はdownを向いた状態から始める。
@@ -454,6 +470,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
 
     this.cursors = this.input.keyboard!.createCursorKeys();
+    this.input.keyboard!.on("keydown", () => resetIdleTime(this));
     this.wasd = {
       up: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W),
       down: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S),
@@ -740,6 +757,50 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     }
   }
 
+  // 会話の中から、メニューを通さずにタイムマシンを起動する（チャプター4で、危なくなったミライが自分で起動するとき）。
+  public startTimeMachine(): void {
+    this.rewindTime();
+  }
+
+  // chapter4.md 2.5：ミライが目線を上げて、画面の手前（観測者）を見つめる間。少し寄って1秒ほど止め、元に戻す。
+  // TODO: 目線を少し上げた下向きのドット絵の差分ができたら、この間だけそれに差し替える。
+  public lookUpAtObserver(done: () => void): void {
+    this.isCutsceneLocked = true;
+    this.facingDirection = "down";
+    this.stopPlayerWalkAnimation();
+    const zoom = this.cameras.main.zoom;
+    this.cameras.main.zoomTo(zoom * 1.25, 500);
+    this.time.delayedCall(1600, () => {
+      this.cameras.main.zoomTo(zoom, 400);
+      this.time.delayedCall(400, () => {
+        this.isCutsceneLocked = false;
+        done();
+      });
+    });
+  }
+
+  // 記憶が破損したときのSE「ピシッ」。
+  // TODO: 効果音の素材ができたら差し替える。今はWeb Audioで短いひび割れの音を作って鳴らす。
+  public playMemoryCrackSound(): void {
+    const context = (this.sound as Phaser.Sound.WebAudioSoundManager).context;
+    if (!context) return;
+    const lengthSamples = Math.floor(context.sampleRate * 0.18);
+    const buffer = context.createBuffer(1, lengthSamples, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < lengthSamples; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / lengthSamples, 6);
+    }
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 2400;
+    const gain = context.createGain();
+    gain.gain.value = 0.5;
+    source.buffer = buffer;
+    source.connect(filter).connect(gain).connect(context.destination);
+    source.start();
+  }
+
   /**
    * 「時間を戻す」の仮実装。docs/mechanics.mdの完全巻き戻しに相当する。
    * 世界側の状態（歪曲波の蓄積、研究員たちの記憶＝NPCの会話の進み具合）はリセットするが、
@@ -833,9 +894,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
     const phase = getGamePhase(this);
     for (const { key, interactions, messages } of layout.targets) {
+      const resolved = getExamineMessages(roomName, key, messages, phase);
+      if (resolved.length === 0) continue;
       this.addExamineTarget(
         interactions.map(({ stand: [x, y], facing }) => ({ gridX: room.x + x, gridY: room.y + y, facing })),
-        getExamineMessages(roomName, key, messages, phase),
+        resolved,
+        `${roomName}:${key}`,
       );
     }
 
@@ -1204,8 +1268,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     return this.registerWorldGameObject(image);
   }
 
-  protected addExamineTarget(interactions: Interaction[], messages: string[]): void {
-    this.examinables.push({ interactions, messages, visitCount: 0 });
+  protected addExamineTarget(interactions: Interaction[], messages: string[], id?: string): void {
+    this.examinables.push({ interactions, messages, visitCount: 0, id });
   }
 
   // 壁を1マス分置き、見た目の表示とblockedTilesへの登録を行う
@@ -1449,6 +1513,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
+    if (getGamePhase(this) === "chapter4_corruption_check" && this.registry.get(PROGRESS_KEYS.corruptionChecked) === true) {
+      this.registry.set(PROGRESS_KEYS.corruptionChecked, false);
+      continueAfterCorruptionCheck(this);
+      return;
+    }
+
     // 会話中（調べる物・NPCのセリフ表示中）は、移動とセーブを止め、
     // 「次の行へ進める」操作だけを受け付ける。会話を読んでいる間にキャラが動いてしまうのを防ぐ。
     if (this.activeDialogue) {
@@ -1473,12 +1543,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
+    this.tickIdleWaveIfIdle(delta);
+
     if (!this.isMoving) {
-      const direction = this.getPressedDirection();
-      if (direction) {
-        this.facingDirection = direction;
-        this.tryMove(direction);
-      }
+      this.handleDirectionInput(delta);
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
@@ -1487,6 +1555,42 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       } else {
         this.examine();
       }
+    }
+  }
+
+  // 方向キーの入力。立ち止まっているときに今向いていない方向を押すと、まず振り向く（短く押せば振り向くだけ）。
+  // そのまま押し続けると歩き出す。歩き続けている途中で向きを変えたときは、止まらずにそのまま進む。
+  private handleDirectionInput(deltaMs: number): void {
+    const direction = this.getPressedDirection();
+    if (!direction) {
+      this.turnOnlyDirection = null;
+      this.isWalkingContinuously = false;
+      return;
+    }
+    if (direction !== this.facingDirection && !this.isWalkingContinuously) {
+      this.facingDirection = direction;
+      this.stopPlayerWalkAnimation();
+      this.turnOnlyDirection = direction;
+      this.turnHeldMs = 0;
+      return;
+    }
+    if (this.turnOnlyDirection === direction) {
+      this.turnHeldMs += deltaMs;
+      if (this.turnHeldMs < TURN_BEFORE_WALK_MS) return;
+    }
+    this.turnOnlyDirection = null;
+    this.facingDirection = direction;
+    this.isWalkingContinuously = true;
+    this.tryMove(direction);
+  }
+
+  // 自由に歩き回れる間、何も操作していなければ歪曲波を少しずつ増やす（docs/mechanics.md 1章）。
+  private tickIdleWaveIfIdle(deltaMs: number): void {
+    const phase = getGamePhase(this);
+    if (!isFreeRoamPhase(phase) || !isDistortionWaveCounterVisible(phase) || this.isMoving || this.isBeingChased) return;
+    if (tickIdleWave(this, deltaMs) > 0) {
+      this.terminal.refresh();
+      checkChapter4AfterWaveChange(this);
     }
   }
 
@@ -1784,6 +1888,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
         if (!hasEnteredDoor && !this.activeDialogue && !this.isGameOver) {
           checkChapter3AfterMove(this, this.isBeingChased);
         }
+        if (!hasEnteredDoor && !this.activeDialogue && !this.isGameOver && !this.isBeingChased) {
+          checkChapter4AfterWaveChange(this);
+        }
       },
     });
   }
@@ -1849,7 +1956,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     const target = findByInteraction(this.examinables, {
       gridX: this.playerGridX, gridY: this.playerGridY, facing: this.facingDirection,
     });
-    return target ? "調べる" : "";
+    if (target) return "調べる";
+    const follower = this.findFollowerAt(this.playerGridX + dx, this.playerGridY + dy);
+    return follower && canTalkToChapter4Follower(this, follower) ? follower + "と話す" : "";
   }
 
   private examine(): void {
@@ -1866,7 +1975,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       (n) => n.gridX === targetGridX && n.gridY === targetGridY,
     );
     if (npc) {
-      const talkEvent = getChapter3TalkEvent(this, npc.name);
+      const talkEvent = getChapter4TalkEvent(this, npc.name) ?? getChapter3TalkEvent(this, npc.name);
       if (talkEvent) {
         // イベントの会話も1回話しかけたものとして数え、次に話しかけたときに最初の会話へ戻らないようにする。
         incrementNpcVisitCount(this, npc.npcKey);
@@ -1894,8 +2003,30 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     if (target) {
       // 配列の末尾まで来たら、以降はずっと最後の文を繰り返す
       const messageIndex = resolveLineSetIndex(target.visitCount, target.messages.length);
-      this.showSingleMessage("ミライ", "mirai", target.messages[messageIndex]);
       target.visitCount += 1;
+      const defaultLines = [{ speakerName: "ミライ", portraitKey: "mirai", text: target.messages[messageIndex] }];
+      const examineEvent = target.id ? getChapter4ExamineEvent(this, target.id, defaultLines) : null;
+      if (examineEvent) {
+        this.startEventDialogue(examineEvent.lines, examineEvent.onEnd);
+        return;
+      }
+      this.startEventDialogue(defaultLines);
+      return;
     }
+
+    const follower = this.findFollowerAt(targetGridX, targetGridY);
+    const followerTalk = follower ? getChapter4FollowerTalk(this, follower) : null;
+    if (follower && followerTalk) {
+      this.companionSprites.get(follower)?.setFrame(walkFrame(face({ gridX: targetGridX, gridY: targetGridY }, { gridX: this.playerGridX, gridY: this.playerGridY })));
+      this.startEventDialogue(followerTalk.lines, followerTalk.onEnd);
+    }
+  }
+
+  // 指定したマスにいる、ミライに同行中のキャラの名前。いなければnull。
+  private findFollowerAt(gridX: number, gridY: number): string | null {
+    for (const [name, grid] of this.companionGrids) {
+      if (grid.gridX === gridX && grid.gridY === gridY && getMiraiFollowers(getGamePhase(this)).some((f) => f.name === name)) return name;
+    }
+    return null;
   }
 }

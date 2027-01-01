@@ -40,6 +40,19 @@ export const PROGRESS_RULES = {
   saeRequestedThisLoop: thisLoop("chapter3:saeRequestedThisLoop", false),
   // 影に追われている途中で朝に戻ったら、その追跡での気づきは持ち越さない。
   pendingShadowIncreaseNotice: thisLoop("chapter3:pendingShadowIncreaseNotice", 0),
+  // ---- チャプター4：ミライの経験として周をまたいで残す ----
+  oldLabClueRead: remembered("chapter4:oldLabClueRead"),
+  oldLabHintStage: remembered("chapter4:oldLabHintStage"),
+  logHintStage: remembered("chapter4:logHintStage"),
+  hasSeenFirstCorruption: remembered("chapter4:hasSeenFirstCorruption"),
+  reachedDemoEnd: remembered("chapter4:reachedDemoEnd"),
+  // ---- チャプター4：その周だけの出来事 ----
+  yujiGreetedThisLoop: thisLoop("chapter4:yujiGreetedThisLoop", false),
+  rewindSuggestedThisLoop: thisLoop("chapter4:rewindSuggestedThisLoop", false),
+  // ---- 自由行動中に何も操作していない時間。部屋をまたいで数えるが、セーブには含めない ----
+  idleElapsedMs: transient("idleWave:elapsedMs"),
+  // 破損した記憶を、メニューで見終えたか。メニューを閉じたら、ループ知識共有会議へ進む。
+  corruptionChecked: transient("chapter4:corruptionChecked"),
   // ---- チャプター3：セーブに含めないもの ----
   // 世界崩壊の累積回数。ロードしても戻さない特別なカウンタ（docs/mechanics.md 3.2節）。
   worldCollapseCount: { key: "chapter3:worldCollapseCount", saved: false, onRewind: "keep" },
