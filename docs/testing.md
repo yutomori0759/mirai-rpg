@@ -43,6 +43,7 @@
 | `systems/tests/chapter3Progress.test.ts` | チャプター3の進行：キャプチャの回数、世界崩壊、ヒント、ナオキと話す条件、タイムマシン、共有した数による配置 |
 | `systems/tests/chapter4Progress.test.ts` | チャプター4の進行：旧研究室の謎解き、ヒカリのヒントの段階、朝に戻る補助、最初の記憶の破損、目的欄 |
 | `systems/tests/idleWave.test.ts` | 自由行動中の放置による歪曲波の増加 |
+| `systems/tests/hints.test.ts` | 段階つきのヒント（進み具合で手順を選び、同じ手順の間は1段ずつ進む） |
 | `systems/tests/chapter3Exceptions.test.ts` | チャプター3の例外：最初の影、移動ロック、セーブのない状態、サエの依頼、世界崩壊中の会話、目的の段階、タイムマシンのヒント |
 | `systems/tests/dialogueRules.test.ts` | 台詞の決まり |
 | `systems/tests/memory.test.ts` | 記憶の解放・既読・破損と、配置の決まり |

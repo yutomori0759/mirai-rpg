@@ -4,7 +4,6 @@ import {
   CHAPTER4_REQUIRED_MEMORIES,
   DOCTOR_NOTE_MEMORY_ID,
   FIRST_UNIT_LOG_MEMORY_ID,
-  HIKARI_HINT_STAGE_COUNT,
   NAOKI_SECRET_MEMORY_ID,
   WAVE_DIRECTION_MEMORY_ID,
   checkRewindAssist,
@@ -13,7 +12,6 @@ import {
   markOldLabClueRead,
   isChapter4HintMilestone,
   takeFirstCorruptionNotice,
-  takeNextHintStage,
   takeYujiGreeting,
 } from "../chapter4Progress";
 import { DEBUG_STATES } from "../debugStates";
@@ -40,12 +38,19 @@ describe("博士の旧研究室の謎解き", () => {
     expect(hasReadOldLabClue(scene)).toBe(true);
   });
 });
+async function followerTalkOf(scene: ReturnType<typeof chapter4Scene>) {
+  const { getChapter4FollowerTalk } = await import("../../events/chapter4");
+  const talkScene = Object.assign(scene, { showMemoryUnlockToast: () => {} }) as unknown as BaseGameplayScene;
+  return getChapter4FollowerTalk(talkScene, "ヒカリ");
+}
 describe("ヒカリのヒント", () => {
-  test("話しかけるたびに1段ずつ進み、最後の段階の後は最後を繰り返す", () => {
+  test("ソファの走り書きを読む前はソファを勧め、読んだ後は途中の床を勧める", async () => {
+    const { OLD_LAB_NOTE_HINT_LINES, OLD_LAB_SOFA_HINT_LINES } = await import("../../events/chapter4Dialogues");
     const scene = chapter4Scene();
-    const stages = Array.from({ length: HIKARI_HINT_STAGE_COUNT + 2 }, () => takeNextHintStage(scene, "oldLab"));
-    expect(stages).toEqual([0, 1, 2, 2, 2]);
-    expect(takeNextHintStage(scene, "log")).toBe(0);
+    expect((await followerTalkOf(scene))?.lines).toEqual(OLD_LAB_SOFA_HINT_LINES[0]);
+    markOldLabClueRead(scene);
+    expect((await followerTalkOf(scene))?.lines).toEqual(OLD_LAB_NOTE_HINT_LINES[0]);
+    expect((await followerTalkOf(scene))?.lines).toEqual(OLD_LAB_NOTE_HINT_LINES[1]);
   });
   test("ユウジのあいさつは、その周で初めて開発室に入ったときだけ", () => {
     const scene = chapter4Scene();
@@ -110,11 +115,7 @@ describe("チャプター4の目的欄", () => {
   });
 });
 describe("チャプターをまたぐ任意の記憶", () => {
-  async function followerTalk(scene: ReturnType<typeof chapter4Scene>) {
-    const { getChapter4FollowerTalk } = await import("../../events/chapter4");
-    const talkScene = Object.assign(scene, { showMemoryUnlockToast: () => {} }) as unknown as BaseGameplayScene;
-    return getChapter4FollowerTalk(talkScene, "ヒカリ");
-  }
+  const followerTalk = followerTalkOf;
   test("状態キャプチャで歪曲波が増えると気づいたのがチャプター4でも、ヒカリに話すと記憶になり、その後は同じ話をしない", async () => {
     const { HIKARI_CAPTURE_RAISES_WAVE_LINES } = await import("../../events/chapter3Dialogues");
     const scene = chapter4Scene();

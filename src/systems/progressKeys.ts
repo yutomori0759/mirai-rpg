@@ -40,10 +40,11 @@ export const PROGRESS_RULES = {
   saeRequestedThisLoop: thisLoop("chapter3:saeRequestedThisLoop", false),
   // 影に追われている途中で朝に戻ったら、その追跡での気づきは持ち越さない。
   pendingShadowIncreaseNotice: thisLoop("chapter3:pendingShadowIncreaseNotice", 0),
+  // ---- 段階つきのヒント（hints.ts）を、手順ごとに何段目まで聞いたか。周をまたいで残す ----
+  hintStagesHeard: remembered("hint:stagesHeard"),
   // ---- チャプター4：ミライの経験として周をまたいで残す ----
   oldLabClueRead: remembered("chapter4:oldLabClueRead"),
-  oldLabHintStage: remembered("chapter4:oldLabHintStage"),
-  logHintStage: remembered("chapter4:logHintStage"),
+  logMachineFound: remembered("chapter4:logMachineFound"),
   hasSeenFirstCorruption: remembered("chapter4:hasSeenFirstCorruption"),
   reachedDemoEnd: remembered("chapter4:reachedDemoEnd"),
   // ---- チャプター4：その周だけの出来事 ----

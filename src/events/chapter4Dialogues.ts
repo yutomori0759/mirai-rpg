@@ -77,10 +77,14 @@ export const OLD_LAB_DOCTOR_NOTE_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "……博士、ずっと、見られてるって感じてたんだ" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "確かめられてないって、自分で書いてるのにね。……でも、今日の結果とは合ってる" },
 ];
-export const OLD_LAB_HINT_LINES: readonly DialogueLine[][] = [
+// 2.3：ヒカリのヒント。ソファの走り書きを読む前と後で変える（events/chapter4.tsのHIKARI_HINT_STEPS）。
+export const OLD_LAB_SOFA_HINT_LINES: readonly DialogueLine[][] = [
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "博士の部屋って、置き場所に意味があるんだよね。散らかって見えても、ばらばらじゃないはず" }],
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "博士がよく座ってたソファ、まだ見てないよね。何か書き残してないかな" }],
-  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "ソファからガラスの装置まで、博士が歩いた途中……ソファのすぐ上の床に落ちてる、青い書類を調べてみて" }],
+];
+export const OLD_LAB_NOTE_HINT_LINES: readonly DialogueLine[][] = [
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "ソファの走り書き、『ソファからガラスの装置まで歩く』って書いてあったよね。その途中に、何か置いてあるのかも" }],
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "ソファのすぐ上の床に落ちてる、青い書類を調べてみて" }],
 ];
 
 // 2.4：開発室。その周で初めて入ったとき。
@@ -105,6 +109,11 @@ export const LOG_WRONG_LINES: Record<string, DialogueLine[]> = {
 };
 export const LOG_CORRECT_LABEL = "2441年8月31日";
 export const LOG_CHOICE_LABELS = ["2441年8月30日", LOG_CORRECT_LABEL, "2441年9月1日", "2444年3月1日"];
+// 2.4：ヒカリのヒント。記録機を見つける前と、ログ照合の間で変える。
+export const LOG_FIND_HINT_LINES: readonly DialogueLine[][] = [
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "博士のメモに、開発室の記録機のことが書いてあったよね。ユウジさんの部屋を見てみよう" }],
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "開発室の『初号機 開発記録』の棚に、記録機があるんじゃないかな" }],
+];
 export const LOG_HINT_LINES: readonly DialogueLine[][] = [
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "博士のメモには、『初号機の日』って書いてあったよね" }],
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "初号機を動かした日って、いつだっけ。ミライの記憶に、日付があったよね" }],

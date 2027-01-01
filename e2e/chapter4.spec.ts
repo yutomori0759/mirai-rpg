@@ -27,7 +27,11 @@ async function examine(page: Page, id: string): Promise<string[]> {
     scene.placePlayerAt(gridX, gridY, facing);
   }, id);
   await page.waitForTimeout(150);
-  await tap(page, "z");
+  // 負荷が高いとキーを押した瞬間をフレームで取りこぼすので、会話が出るまで押し直す。
+  for (let i = 0; i < 3 && (await state(page)).dialogue === null; i++) {
+    await tap(page, "z");
+    await page.waitForTimeout(300);
+  }
   return readDialogues(page);
 }
 // 選択肢の行まで会話を送り、上から数えてindex番目を選ぶ。選ぶまでに読んだ台詞を返す。

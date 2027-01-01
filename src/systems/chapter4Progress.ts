@@ -41,15 +41,13 @@ export function hasReadOldLabClue(scene: Phaser.Scene): boolean {
   return scene.registry.get(KEYS.oldLabClueRead) === true;
 }
 
-// ---- ヒカリのヒント（話しかけるたびに1段進む。chapter4.md 2.3・2.4） ----
-export const HIKARI_HINT_STAGE_COUNT = 3;
-export type HikariHintTopic = "oldLab" | "log";
-const HINT_STAGE_KEYS: Record<HikariHintTopic, string> = { oldLab: KEYS.oldLabHintStage, log: KEYS.logHintStage };
-// 次に聞くヒントの段階（0始まり）を返し、1段進める。最後の段階まで来たら、最後の段階を繰り返す。
-export function takeNextHintStage(scene: Phaser.Scene, topic: HikariHintTopic): number {
-  const stage = Math.min(scene.registry.get(HINT_STAGE_KEYS[topic]) ?? 0, HIKARI_HINT_STAGE_COUNT - 1);
-  scene.registry.set(HINT_STAGE_KEYS[topic], stage + 1);
-  return stage;
+
+// ---- 開発室：博士の記録機を見つけたか（ヒカリのヒントを、探す段階からログ照合の段階へ進める） ----
+export function markLogMachineFound(scene: Phaser.Scene): void {
+  scene.registry.set(KEYS.logMachineFound, true);
+}
+export function hasFoundLogMachine(scene: Phaser.Scene): boolean {
+  return scene.registry.get(KEYS.logMachineFound) === true;
 }
 
 // ---- 開発室：ユウジのあいさつ（その周で初めて入ったとき） ----

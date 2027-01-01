@@ -1,3 +1,4 @@
+import type Phaser from "phaser";
 import type { BaseGameplayScene } from "../scenes/BaseGameplayScene";
 import type { MiraisRoomScene } from "../scenes/MiraisRoomScene";
 import type { SharedSpaceScene } from "../scenes/SharedSpaceScene";
@@ -22,10 +23,12 @@ import {
   markOldLabClueRead,
   markReachedDemoEnd,
   takeFirstCorruptionNotice,
-  takeNextHintStage,
+  hasFoundLogMachine,
+  markLogMachineFound,
   takeYujiGreeting,
 } from "../systems/chapter4Progress";
 import { getGamePhase, setGamePhase } from "../phase/gamePhase";
+import { takeHint, type HintStep } from "../systems/hints";
 import { gatherAtMeetingTable, getMiraiMeetingSeat } from "./chapter1MorningMeeting";
 import { getCollapsedTalkEvent, getPendingOptionalMemoryTalk, unlockPendingOptionalMemories } from "./chapter3Loop";
 import { KEEP_SECRET_LINES, MEETING_CLOSING_LINES, MEETING_QUESTION_LINES, RETURN_LINES } from "./chapter3Dialogues";
@@ -48,6 +51,7 @@ import {
   LOG_CHOICE_PROMPT,
   LOG_CORRECT_LABEL,
   LOG_CORRECT_LINES,
+  LOG_FIND_HINT_LINES,
   LOG_HINT_LINES,
   LOG_INTRO_LINES,
   LOG_WRONG_LINES,
@@ -58,7 +62,8 @@ import {
   OBSERVER_CHOICE_LINES,
   OBSERVER_CHOICE_PROMPT,
   OLD_LAB_DOCTOR_NOTE_LINES,
-  OLD_LAB_HINT_LINES,
+  OLD_LAB_NOTE_HINT_LINES,
+  OLD_LAB_SOFA_HINT_LINES,
 } from "./chapter4Dialogues";
 
 type TalkEvent = { lines: DialogueLine[]; onEnd?: () => void };
@@ -117,6 +122,16 @@ export function getChapter4TalkEvent(scene: BaseGameplayScene, npcName: string):
   return null;
 }
 
+// 同行しているヒカリのヒントの手順（chapter4.md 2.3〜2.5）。進み具合で、今の手順のヒントを出す。
+const isUnlocked = (id: string) => (scene: Phaser.Scene) => isMemoryUnlocked(scene, id);
+const HIKARI_HINT_STEPS: readonly HintStep[] = [
+  { id: "chapter4-oldLab-sofa", isDone: (scene) => hasReadOldLabClue(scene) || isMemoryUnlocked(scene, DOCTOR_NOTE_MEMORY_ID), hints: OLD_LAB_SOFA_HINT_LINES },
+  { id: "chapter4-oldLab-note", isDone: isUnlocked(DOCTOR_NOTE_MEMORY_ID), hints: OLD_LAB_NOTE_HINT_LINES },
+  { id: "chapter4-devRoom-find", isDone: (scene) => hasFoundLogMachine(scene) || isMemoryUnlocked(scene, FIRST_UNIT_LOG_MEMORY_ID), hints: LOG_FIND_HINT_LINES },
+  { id: "chapter4-devRoom-log", isDone: isUnlocked(FIRST_UNIT_LOG_MEMORY_ID), hints: LOG_HINT_LINES },
+  { id: "chapter4-spaceLab-measure", isDone: isUnlocked(WAVE_DIRECTION_MEMORY_ID), hints: [HIKARI_MEASURE_HINT_LINES] },
+];
+
 // 同行しているヒカリに話しかけられるか。
 export function canTalkToChapter4Follower(scene: BaseGameplayScene, name: string): boolean {
   return getGamePhase(scene) === "chapter4_morning" && name === "ヒカリ";
@@ -127,10 +142,7 @@ export function getChapter4FollowerTalk(scene: BaseGameplayScene, name: string):
   if (isWorldCollapsedThisLoop(scene)) return getCollapsedTalkEvent(scene);
   const pendingTalk = getPendingOptionalMemoryTalk(scene);
   if (pendingTalk) return pendingTalk;
-  if (!isMemoryUnlocked(scene, DOCTOR_NOTE_MEMORY_ID)) return { lines: OLD_LAB_HINT_LINES[takeNextHintStage(scene, "oldLab")] };
-  if (!isMemoryUnlocked(scene, FIRST_UNIT_LOG_MEMORY_ID)) return { lines: LOG_HINT_LINES[takeNextHintStage(scene, "log")] };
-  if (!isMemoryUnlocked(scene, WAVE_DIRECTION_MEMORY_ID)) return { lines: HIKARI_MEASURE_HINT_LINES };
-  return { lines: HIKARI_ALL_FOUND_LINES };
+  return { lines: takeHint(scene, HIKARI_HINT_STEPS) ?? HIKARI_ALL_FOUND_LINES };
 }
 
 // ---- 2.3・2.4：調べたとき ----
@@ -141,7 +153,10 @@ export function getChapter4ExamineEvent(scene: BaseGameplayScene, targetId: stri
   if (room === "oldLab" && !isMemoryUnlocked(scene, DOCTOR_NOTE_MEMORY_ID)) return getOldLabExamineEvent(scene, target, defaultLines);
   if (room === "devRoom" && target === "files") {
     if (!isMemoryUnlocked(scene, DOCTOR_NOTE_MEMORY_ID)) return { lines: LOG_BEFORE_NOTE_LINES };
-    if (!isMemoryUnlocked(scene, FIRST_UNIT_LOG_MEMORY_ID)) return { lines: LOG_INTRO_LINES, onEnd: () => runLogMatching(scene) };
+    if (!isMemoryUnlocked(scene, FIRST_UNIT_LOG_MEMORY_ID)) {
+      markLogMachineFound(scene);
+      return { lines: LOG_INTRO_LINES, onEnd: () => runLogMatching(scene) };
+    }
   }
   return null;
 }
@@ -165,7 +180,7 @@ export function runLogMatching(scene: BaseGameplayScene): void {
     ...LOG_CHOICE_LABELS.map((label) => label === LOG_CORRECT_LABEL
       ? { label, lines: LOG_CORRECT_LINES, onSelect: () => { finished = true; } }
       : { label, lines: LOG_WRONG_LINES[label] }),
-    { label: ASK_HIKARI_LABEL, lines: [] as DialogueLine[], onSelect: () => { pendingHint = LOG_HINT_LINES[takeNextHintStage(scene, "log")]; } },
+    { label: ASK_HIKARI_LABEL, lines: [] as DialogueLine[], onSelect: () => { pendingHint = takeHint(scene, HIKARI_HINT_STEPS); } },
     { label: QUIT_LABEL, lines: [] as DialogueLine[], onSelect: () => { finished = true; quit = true; } },
   ];
   scene.startEventDialogue([{ speakerName: "", portraitKey: "", text: LOG_CHOICE_PROMPT, choices }], () => {
