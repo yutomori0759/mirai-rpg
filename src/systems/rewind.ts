@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { getDefaultLoopNo, getGamePhase, setGamePhase } from "../phase/gamePhase";
 import { setTimeOfDay } from "../phase/timeOfDay";
-import { isWorldCollapsedThisLoop, recordReturnToChapter3Morning } from "./chapter3Progress";
+import { isWorldCollapsedThisLoop, recordReturnToMorning } from "./chapter3Progress";
 import { resetDistortionWave } from "./distortionWave";
 import { corruptEligibleMemoriesOnRewind } from "./memory";
 import { resetAllNpcVisits } from "./npcVisits";
@@ -22,13 +22,12 @@ export function rewindWorldToMorning(scene: Phaser.Scene): void {
   if (phaseBeforeRewind === "chapter1_cornered") {
     // チャプター1の終わりだけは、チャプター2の緊急会議の朝へ進む（1回限り）。
     setGamePhase(scene, "chapter2_morning");
-  } else if (phaseBeforeRewind === "chapter3_morning") {
-    setGamePhase(scene, "chapter3_loop_return");
-    const { isFirstReturn, isFirstReturnFromCollapse } = recordReturnToChapter3Morning(scene, wasWorldCollapsed);
+  } else if (phaseBeforeRewind === "chapter3_morning" || phaseBeforeRewind === "chapter4_morning") {
+    setGamePhase(scene, phaseBeforeRewind === "chapter3_morning" ? "chapter3_loop_return" : "chapter4_loop_return");
+    const { isFirstReturn, isFirstReturnFromCollapse } = recordReturnToMorning(scene, wasWorldCollapsed);
     scene.registry.set(PROGRESS_KEYS.isFirstReturn, isFirstReturn);
     scene.registry.set(PROGRESS_KEYS.isFirstReturnFromCollapse, isFirstReturnFromCollapse);
-  } else if (phaseBeforeRewind === "chapter4_morning") {
-    setGamePhase(scene, "chapter4_loop_return");
+    scene.registry.set(PROGRESS_KEYS.isReturnFromCollapse, wasWorldCollapsed);
   } else if (phaseBeforeRewind !== "opening") {
     setGamePhase(scene, "chapter1_morning");
   }

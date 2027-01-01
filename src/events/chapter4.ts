@@ -5,7 +5,7 @@ import type { SharedSpaceScene } from "../scenes/SharedSpaceScene";
 import { DialogueLine } from "../systems/dialogue";
 import { addDistortionWave } from "../systems/distortionWave";
 import { WAVE_INCREMENT_FOR_IDLE_EXPERIMENT } from "../systems/gameBalance";
-import { getMemoryUnlockToastText, isMemoryUnlocked, unlockMemory } from "../systems/memory";
+import { getMemoryUnlockToastText, isMemoryCorrupted, isMemoryUnlocked, unlockMemory } from "../systems/memory";
 import { setSharedRequiredCount, isWorldCollapsedThisLoop } from "../systems/chapter3Progress";
 import {
   CHAPTER4_REQUIRED_MEMORIES,
@@ -17,12 +17,13 @@ import {
   OLD_LAB_CLUE_TARGET,
   OLD_LAB_NOTE_TARGET,
   WAVE_DIRECTION_MEMORY_ID,
-  checkRewindAssist,
+  takeRewindSuggestion,
   getUnlockedChapter4RequiredIds,
   hasReadOldLabClue,
   markOldLabClueRead,
   markReachedDemoEnd,
   takeFirstCorruptionNotice,
+  takeCorruptionCheckFinished,
   hasFoundLogMachine,
   isChapter4UnsharedDay,
   markChapter4SharedThisLoop,
@@ -31,9 +32,11 @@ import {
 } from "../systems/chapter4Progress";
 import { getGamePhase, setGamePhase } from "../phase/gamePhase";
 import { takeHint, type HintStep } from "../systems/hints";
+import { PROGRESS_KEYS } from "../systems/progressKeys";
+import { playMemoryCrackSound } from "../systems/ui/sounds";
 import { gatherAtMeetingTable, getMiraiMeetingSeat } from "./chapter1MorningMeeting";
-import { getCollapsedTalkEvent, getPendingOptionalMemoryTalk, unlockPendingOptionalMemories } from "./chapter3Loop";
-import { KEEP_SECRET_LINES, MEETING_CLOSING_LINES, MEETING_QUESTION_LINES, RETURN_LINES } from "./chapter3Dialogues";
+import { getCollapsedTalkEvent, getPendingOptionalMemoryTalk, getReturnLines, unlockPendingOptionalMemories } from "./chapter3Loop";
+import { KEEP_SECRET_LINES, MEETING_CLOSING_LINES, MEETING_QUESTION_LINES } from "./chapter3Dialogues";
 import {
   CHAPTER4_IDLE_EXPERIMENT_LINES,
   CHAPTER4_IDLE_EXPERIMENT_RESULT_LINES,
@@ -42,7 +45,6 @@ import {
   CHAPTER4_SHARE_CLOSING_LINES_BY_COUNT,
   CHAPTER4_SHARE_NARRATION_LINES,
   CHAPTER4_STAY_STILL_LINES,
-  DEMO_END_OBJECTIVE,
   DEV_ROOM_YUJI_GREETING_LINES,
   FIRST_CORRUPTION_LINES,
   HIKARI_ALL_FOUND_LINES,
@@ -57,7 +59,6 @@ import {
   LOG_HINT_LINES,
   LOG_INTRO_LINES,
   LOG_WRONG_LINES,
-  MIRAI_SAFETY_REWIND_LINES,
   NAOKI_MEASURE_AFTER_GAZE_LINES,
   NAOKI_MEASURE_LINES,
   OBSERVER_CHOICE_LABEL,
@@ -217,28 +218,36 @@ export function greetInDevRoom(scene: BaseGameplayScene): void {
 
 // ---- 2.6：歪曲波が増えるたびに呼ぶ（移動の後、放置で増えた後） ----
 export function checkChapter4AfterWaveChange(scene: BaseGameplayScene): void {
-  const assist = checkRewindAssist(scene);
-  if (assist === "suggest") scene.startEventDialogue(HIKARI_SUGGEST_REWIND_LINES);
-  if (assist === "safetyRewind") scene.startEventDialogue(MIRAI_SAFETY_REWIND_LINES, () => scene.startTimeMachine());
+  if (takeRewindSuggestion(scene)) scene.startEventDialogue(HIKARI_SUGGEST_REWIND_LINES);
 }
 
 // ---- 2.7・4章：朝に戻ったとき ----
 export function runChapter4WakeUp(scene: MiraisRoomScene): void {
   const showsCorruption = takeFirstCorruptionNotice(scene);
   scene.fadeOutWhiteFlash(() => {
-    if (showsCorruption) {
-      scene.playMemoryCrackSound();
+    if (!showsCorruption) {
+      if (isMemoryCorrupted(scene, NAOKI_SECRET_MEMORY_ID)) playMemoryCrackSound(scene);
+      scene.startEventDialogue(getReturnLines(scene), () => goToChapter4LoopMeeting(scene));
+      return;
+    }
+    const showCorruption = () => {
+      playMemoryCrackSound(scene);
       scene.startEventDialogue(FIRST_CORRUPTION_LINES, () => {
         setGamePhase(scene, "chapter4_corruption_check");
         scene.updateGamePhaseText();
       });
-      return;
-    }
-    scene.startEventDialogue(RETURN_LINES, () => goToChapter4LoopMeeting(scene));
+    };
+    if (scene.registry.get(PROGRESS_KEYS.isReturnFromCollapse) === true) scene.startEventDialogue(getReturnLines(scene), showCorruption);
+    else showCorruption();
   });
 }
-// 破損した記憶を見終えて、メニューを閉じた後に呼ぶ。
-export function continueAfterCorruptionCheck(scene: BaseGameplayScene): void {
+// メニューが閉じている間、毎フレーム呼ぶ。破損した記憶を見終えてメニューを閉じていたら、朝の会議へ進めてtrueを返す。
+export function checkChapter4AfterMenuClosed(scene: BaseGameplayScene): boolean {
+  if (!takeCorruptionCheckFinished(scene)) return false;
+  continueAfterCorruptionCheck(scene);
+  return true;
+}
+function continueAfterCorruptionCheck(scene: BaseGameplayScene): void {
   setGamePhase(scene, "chapter4_loop_return");
   scene.startEventDialogue([{ speakerName: "ミライ", portraitKey: "mirai", text: "……みんなのところに行かなきゃ" }], () => goToChapter4LoopMeeting(scene));
 }
@@ -274,7 +283,7 @@ export function runChapter4LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
   scene.fadeOutWhiteFlash(() => {
     scene.startEventDialogue(lines, () => {
       if (getGamePhase(scene) === "chapter4_demo_end") {
-        scene.playBlackout(() => scene.scene.start("DemoEndScene", { objective: DEMO_END_OBJECTIVE }));
+        scene.playBlackout(() => scene.scene.start("DemoEndScene"));
         return;
       }
       const seat = getMiraiMeetingSeat(deskGridX, deskGridY);

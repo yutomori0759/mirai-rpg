@@ -9,7 +9,7 @@ import {
   isWaitingForRequiredMemoryCheck,
   isFirstRequiredMemoryGroup,
   canSaveNow,
-  captureIfChapter3HasNoSave,
+  captureIfFreeRoamHasNoSave,
   markRequiredMemoryChecked,
   hasSaeRequestedThisLoop,
   markSaeRequested,
@@ -109,14 +109,14 @@ describe("チャプター3の始まりの移動ロック（歪曲波の記憶を
 describe("チャプター3でセーブが1つもないとき", () => {
   it("自由行動に入った時点の状態を記録し、すでにあるセーブは上書きしない", () => {
     const scene = createChapter3Scene();
-    captureIfChapter3HasNoSave(scene, 4, 5);
+    captureIfFreeRoamHasNoSave(scene, 4, 5);
     expect(hasSaveSnapshot(scene)).toBe(true);
     expect(savesThisLoop(scene)).toBe(0);
-    captureIfChapter3HasNoSave(scene, 9, 9);
+    captureIfFreeRoamHasNoSave(scene, 9, 9);
     expect(loadSnapshot(scene, 0)).toMatchObject({ spawnGridX: 4, spawnGridY: 5 });
     const chapter1 = createTestScene();
     setGamePhase(chapter1, "chapter1_morning");
-    captureIfChapter3HasNoSave(chapter1, 0, 0);
+    captureIfFreeRoamHasNoSave(chapter1, 0, 0);
     expect(hasSaveSnapshot(chapter1)).toBe(false);
   });
 });

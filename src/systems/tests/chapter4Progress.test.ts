@@ -6,7 +6,7 @@ import {
   FIRST_UNIT_LOG_MEMORY_ID,
   NAOKI_SECRET_MEMORY_ID,
   WAVE_DIRECTION_MEMORY_ID,
-  checkRewindAssist,
+  takeRewindSuggestion,
   getChapter4Hint,
   getPresencePhase,
   hasReadOldLabClue,
@@ -17,7 +17,9 @@ import {
 } from "../chapter4Progress";
 import { DEBUG_STATES } from "../debugStates";
 import { setDistortionWave } from "../distortionWave";
-import { REWIND_SUGGEST_WAVE_THRESHOLD, SAFETY_REWIND_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "../gameBalance";
+import { REWIND_SUGGEST_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "../gameBalance";
+import { setSavesThisLoop } from "../saveData";
+import { WORLD_COLLAPSE_CAPTURES_PER_LOOP } from "../chapter3Progress";
 import { findMemoryEntry, isMemoryCorrupted, isMemoryUnlocked, unlockMemory } from "../memory";
 import { CAPTURE_RAISES_WAVE_MEMORY_ID, recordChapter3Capture } from "../chapter3Progress";
 import { CAPTURES_UNTIL_MIRAI_NOTICES } from "../gameBalance";
@@ -64,20 +66,32 @@ describe("歪曲波が溜まったときの補助", () => {
   test("朝に戻れる量になったら、その周で一度だけヒカリが勧める", () => {
     const scene = chapter4Scene();
     setDistortionWave(scene, REWIND_SUGGEST_WAVE_THRESHOLD - 1);
-    expect(checkRewindAssist(scene)).toBe(null);
+    expect(takeRewindSuggestion(scene)).toBe(false);
     setDistortionWave(scene, REWIND_SUGGEST_WAVE_THRESHOLD);
-    expect([checkRewindAssist(scene), checkRewindAssist(scene)]).toEqual(["suggest", null]);
+    expect([takeRewindSuggestion(scene), takeRewindSuggestion(scene)]).toEqual([true, false]);
   });
-  test("危険な量に達したら、ミライが自分でタイムマシンを起動する", () => {
+  test("どれだけ溜まっても、タイムマシンは自動では起動しない", async () => {
+    const { checkChapter4AfterWaveChange } = await import("../../events/chapter4");
     const scene = chapter4Scene();
-    setDistortionWave(scene, SAFETY_REWIND_WAVE_THRESHOLD);
-    expect(checkRewindAssist(scene)).toBe("safetyRewind");
+    const started: unknown[] = [];
+    const talkScene = Object.assign(scene, { startEventDialogue: (lines: unknown) => started.push(lines) }) as unknown as BaseGameplayScene;
+    setDistortionWave(scene, TIME_MACHINE_WAVE_THRESHOLD * 10);
+    checkChapter4AfterWaveChange(talkScene);
+    checkChapter4AfterWaveChange(talkScene);
+    expect(getGamePhase(scene)).toBe("chapter4_morning");
+    expect(started).toHaveLength(1);
   });
-  test("自由行動の外では、補助は起きない", () => {
+  test("世界崩壊の最中は、ヒカリは勧めない", () => {
+    const scene = chapter4Scene();
+    setSavesThisLoop(scene, WORLD_COLLAPSE_CAPTURES_PER_LOOP);
+    setDistortionWave(scene, REWIND_SUGGEST_WAVE_THRESHOLD);
+    expect(takeRewindSuggestion(scene)).toBe(false);
+  });
+  test("自由行動の外では、勧めない", () => {
     const scene = chapter4Scene();
     setGamePhase(scene, "chapter4_meeting");
-    setDistortionWave(scene, SAFETY_REWIND_WAVE_THRESHOLD);
-    expect(checkRewindAssist(scene)).toBe(null);
+    setDistortionWave(scene, REWIND_SUGGEST_WAVE_THRESHOLD);
+    expect(takeRewindSuggestion(scene)).toBe(false);
   });
 });
 describe("最初の記憶の破損", () => {
@@ -146,12 +160,10 @@ describe("共有しなかった周", () => {
     expect(getPresencePhase(chapter4Scene())).toBe("chapter4_morning");
     expect(getPresencePhase(unsharedScene())).toBe("chapter3_morning");
   });
-  test("ヒカリが同行していないので、朝に戻ることを勧めない（危険な量での起動は残る）", () => {
+  test("ヒカリが同行していないので、朝に戻ることを勧めない", () => {
     const scene = unsharedScene();
     setDistortionWave(scene, REWIND_SUGGEST_WAVE_THRESHOLD);
-    expect(checkRewindAssist(scene)).toBe(null);
-    setDistortionWave(scene, SAFETY_REWIND_WAVE_THRESHOLD);
-    expect(checkRewindAssist(scene)).toBe("safetyRewind");
+    expect(takeRewindSuggestion(scene)).toBe(false);
   });
   test("裏付け探しの手がかりを調べても進まず、目的欄は朝の会議での共有を勧める", async () => {
     const { getChapter4ExamineEvent } = await import("../../events/chapter4");
@@ -161,5 +173,21 @@ describe("共有しなかった周", () => {
     expect(getChapter4ExamineEvent(talkScene, "oldLab:sofa", [])?.lines).toEqual(SEARCH_ALONE_LINES);
     expect(hasReadOldLabClue(scene)).toBe(false);
     expect(getChapter4Hint(scene)).toContain("会議で共有しよう");
+  });
+});
+describe("世界崩壊した周から朝に戻ったとき", () => {
+  test("初めてなら崩壊を振り返る独り言、2回目以降は短い独り言になり、崩壊していなければいつもの独り言", async () => {
+    const { getReturnLines } = await import("../../events/chapter3Loop");
+    const { FIRST_RETURN_FROM_COLLAPSE_LINES, RETURN_FROM_COLLAPSE_LINES, RETURN_LINES } = await import("../../events/chapter3Dialogues");
+    const scene = chapter4Scene();
+    const rewindFrom = (collapsed: boolean) => {
+      setGamePhase(scene, "chapter4_morning");
+      setSavesThisLoop(scene, collapsed ? WORLD_COLLAPSE_CAPTURES_PER_LOOP : 0);
+      rewindWorldToMorning(scene);
+      return getReturnLines(scene);
+    };
+    expect(rewindFrom(true)).toEqual(FIRST_RETURN_FROM_COLLAPSE_LINES);
+    expect(rewindFrom(true)).toEqual(RETURN_FROM_COLLAPSE_LINES);
+    expect(rewindFrom(false)).toEqual(RETURN_LINES);
   });
 });

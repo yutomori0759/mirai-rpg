@@ -12,7 +12,7 @@ import {
   recordChapter3Capture,
   noticeShadowIncreaseIfPending,
   recordChaseStart,
-  recordReturnToChapter3Morning,
+  recordReturnToMorning,
   markSaeRequested,
   setFirstShadowStage,
 } from "../chapter3Progress";
@@ -53,9 +53,9 @@ describe("チャプター3の状態キャプチャ", () => {
   });
   it("世界崩壊した周から初めて朝に戻ったときだけ、崩壊から戻った反応になる", () => {
     const scene = createTestScene();
-    expect(recordReturnToChapter3Morning(scene, false)).toEqual({ isFirstReturn: true, isFirstReturnFromCollapse: false });
-    expect(recordReturnToChapter3Morning(scene, true)).toEqual({ isFirstReturn: false, isFirstReturnFromCollapse: true });
-    expect(recordReturnToChapter3Morning(scene, true).isFirstReturnFromCollapse).toBe(false);
+    expect(recordReturnToMorning(scene, false)).toEqual({ isFirstReturn: true, isFirstReturnFromCollapse: false });
+    expect(recordReturnToMorning(scene, true)).toEqual({ isFirstReturn: false, isFirstReturnFromCollapse: true });
+    expect(recordReturnToMorning(scene, true).isFirstReturnFromCollapse).toBe(false);
   });
   it("1周のキャプチャが崩壊の回数に達すると世界崩壊になり、累積回数は巻き戻しをまたいで残る", async () => {
     const scene = createTestScene();

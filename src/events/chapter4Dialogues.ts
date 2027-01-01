@@ -11,6 +11,7 @@ export const CHAPTER4_STAY_STILL_LINES: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "試す価値はありますね。数時間、ミライにゆっくり過ごしてもらって、歪曲波がどうなるか見てみましょう" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "ゆっくりったって、ただ座ってるだけじゃ息が詰まるだろ。……よし、任せとけ。最高のぐうたらセットを用意してやる。ゲームは俺が選ぶ" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "じゃあ、私はクッションを持ってくる。ふかふかのやつ" },
+  { speakerName: "サエ", portraitKey: "sae", text: "私は、お菓子を用意するわね" },
   { speakerName: "ユウジ", portraitKey: "yuji", text: "ナオキくんの『最高』は、少し心配ですが……。私は、座ると自動で肩を揉む椅子を持ってきます。試作品ですが" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "試作品なんですか！" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……なんか、ちょっと楽しそうかも" },
@@ -51,7 +52,9 @@ export const CHAPTER4_OBSERVER_THEORY_LINES: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "正直、僕はそれを、ときどき歪曲波が生じることがある、くらいにしか捉えていませんでした。でも、今日の結果を見て、だんだん確かなことに思えてきています" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……そうなんだ" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "え、歪曲波って、観測で生じるものなの？ 私、時間制御に使えるって話しか聞いてなかった" },
-  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "確かめようのない説でしたから、お二人には伝えていませんでした" },
+  { speakerName: "ナオキ", portraitKey: "naoki", text: "俺も初めて聞いた。タダユキさん、その説、どうして今まで話に出なかったんだ？" },
+  { speakerName: "タダユキ", portraitKey: "tadayuki", text: "歪曲波そのものは、博士の時代から初号機で使えていました。ただ、何に観測されて生じているのかは、誰にも確かめようがありませんでした。不確かな話で、お二人の研究の向きを変えたくなかったんです" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "そっか……。でも、もし本当なら大発見だよね。歪曲波がどこから来るのか、分かるかもしれないんだから" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "観測ってことは、観測してる『何か』がいるってことだよな？ どうしてそう言えるんだ？" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "博士の勘、ですね。何やら根拠もあったようですが、僕たちは詳しく聞いていません" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "博士の勘、か……。気になるな、それ" },
@@ -62,7 +65,8 @@ export const CHAPTER4_SEARCH_PLAN_LINES: DialogueLine[] = [
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "もしそうなら、その『何か』が本当にいるのか、裏付けを探した方がいいと思います。観測している者、観測者がいるのかどうか" },
   { speakerName: "サエ", portraitKey: "sae", text: "次の目標は、それね" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "博士の記録に、何か残っているかもしれません。ただ、博士の研究室は、物の置き場所そのものが手がかりでした。探すなら、現物を見るのが一番です" },
-  { speakerName: "サエ", portraitKey: "sae", text: "でも、私とタダユキは今日の計測データの再解析を終わらせないといけないの。ミライ、ヒカリと一緒に、博士の旧研究室を見てきてもらえる？" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "博士の旧研究室なら、私、見に行きたい" },
+  { speakerName: "サエ", portraitKey: "sae", text: "私とタダユキは、今日の計測データの再解析を終わらせないといけないの。……行くなら、ヒカリと一緒にね" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "うん、任せて。置き場所に意味があるんだよね。むやみに動かさないように気をつける" },
   { speakerName: "ユウジ", portraitKey: "yuji", text: "私は開発室で、時間設定機構の下調べを進めます。理論の部分は、ヒカリさんの手が空いてから一緒にお願いします" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "俺は空間研究室で、影対策の装置を詰める。何か測りたいもんがあったら持ってこいよ" },
@@ -75,7 +79,7 @@ export const OLD_LAB_DOCTOR_NOTE_LINES: DialogueLine[] = [
   { speakerName: "", portraitKey: "", text: "『この歪みを、歪曲波と呼ぶことにした。確かめられてはいない。ただ、そう見える』" },
   { speakerName: "", portraitKey: "", text: "『初号機の日の記録は、開発室の記録機に残してある。見たい者がいれば、見るといい』" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "……博士、ずっと、見られてるって感じてたんだ" },
-  { speakerName: "ヒカリ", portraitKey: "hikari", text: "確かめられてないって、自分で書いてるのにね。……でも、今日の結果とは合ってる" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "確かめられてないって、自分で書いてるのにね。……でも、じっとしてても歪曲波が増えたことと、合ってる" },
 ];
 // 2.3：ヒカリのヒント。ソファの走り書きを読む前と後で変える（events/chapter4.tsのHIKARI_HINT_STEPS）。
 export const OLD_LAB_SOFA_HINT_LINES: readonly DialogueLine[][] = [
@@ -83,7 +87,7 @@ export const OLD_LAB_SOFA_HINT_LINES: readonly DialogueLine[][] = [
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "博士がよく座ってたソファ、まだ見てないよね。何か書き残してないかな" }],
 ];
 export const OLD_LAB_NOTE_HINT_LINES: readonly DialogueLine[][] = [
-  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "ソファの走り書き、『ソファからガラスの装置まで歩く』って書いてあったよね。その途中に、何か置いてあるのかも" }],
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "ソファの走り書きに、『ソファからガラスの装置まで歩く』ってあったんだよね。その途中に、何か置いてあるのかも" }],
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "ソファのすぐ上の床に落ちてる、青い書類を調べてみて" }],
 ];
 
@@ -111,13 +115,13 @@ export const LOG_CORRECT_LABEL = "2441年8月31日";
 export const LOG_CHOICE_LABELS = ["2441年8月30日", LOG_CORRECT_LABEL, "2441年9月1日", "2444年3月1日"];
 // 2.4：ヒカリのヒント。記録機を見つける前と、ログ照合の間で変える。
 export const LOG_FIND_HINT_LINES: readonly DialogueLine[][] = [
-  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "博士のメモに、開発室の記録機のことが書いてあったよね。ユウジさんの部屋を見てみよう" }],
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "博士のメモに、開発室の記録機のことがあったんだよね。ユウジさんの部屋を見てみよう" }],
   [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "開発室の『初号機 開発記録』の棚に、記録機があるんじゃないかな" }],
 ];
 export const LOG_HINT_LINES: readonly DialogueLine[][] = [
-  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "博士のメモには、『初号機の日』って書いてあったよね" }],
-  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "初号機を動かした日って、いつだっけ。ミライの記憶に、日付があったよね" }],
-  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "『隕石衝突と初号機』の日付が、そのまま初号機を動かした日だよ" }],
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "博士のメモには、『初号機の日』ってあったんだよね" }],
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "初号機を動かした日って、いつだっけ。……隕石が落ちた年の、夏の終わりだったよね" }],
+  [{ speakerName: "ヒカリ", portraitKey: "hikari", text: "隕石が落ちた日だよ。初号機を動かしたのも、その日" }],
 ];
 export const LOG_CORRECT_LINES: DialogueLine[] = [
   { speakerName: "", portraitKey: "", text: "ごく微弱な歪曲波の記録。どの時刻にも、同じ向きが並んでいる" },
@@ -126,11 +130,12 @@ export const LOG_CORRECT_LINES: DialogueLine[] = [
   { speakerName: "ユウジ", portraitKey: "yuji", text: "初号機を動かした日の記録ですね。当時は、あのくらいの量が普通だと思っていました" },
   { speakerName: "ユウジ", portraitKey: "yuji", text: "ですが、今のミライに溜まっている量は、桁が違います。ヒカリさんに渡した計測器のパーツも、測れる範囲を大きく広げて調整する必要がありました" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "……あの記録と比べると、改めてそう思います。ミライの量は、普通じゃない" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "ミライ、この向き、今の周りと比べてみたいな。ナオキの測定器なら、測れるかも" },
 ];
 
 // 2.5：空間研究室。ナオキの測定。間（ミライが画面の手前を見つめる）の前と後。
 export const NAOKI_MEASURE_LINES: DialogueLine[] = [
-  { speakerName: "ヒカリ", portraitKey: "hikari", text: "ナオキ、この記録の向きと、今のミライの周りを比べたいの。測れる？" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "ナオキ、初号機の日の記録にあった歪みの向きと、今のミライの周りを比べたいの。測れる？" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "歪みの向きだろ。基準は同じだ。博士の記録も、俺の測定器も、同じ規格で書いてある。ミライ、そこに立ってくれ。……行くぞ" },
   { speakerName: "ナオキ", portraitKey: "naoki", text: "……針が、一方向に振れてる。装置のせいじゃねえ。ミライの周りの空間が、一方向に引っ張られてる" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "その向き、初号機の記録と同じだ" },
@@ -148,7 +153,7 @@ export const SEARCH_ALONE_LINES: DialogueLine[] = [
 
 // 2.3〜2.5：同行しているヒカリに話しかけたとき（ヒント以外）。
 export const HIKARI_MEASURE_HINT_LINES: DialogueLine[] = [
-  { speakerName: "ヒカリ", portraitKey: "hikari", text: "この記録の向き、今のミライの周りと比べられないかな。ナオキの測定器なら、測れるかも" },
+  { speakerName: "ヒカリ", portraitKey: "hikari", text: "初号機の日の記録にあった向き、今のミライの周りと比べられないかな。ナオキの測定器なら、測れるかも" },
 ];
 export const HIKARI_ALL_FOUND_LINES: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "メモも、記録も、向きも揃ったね。……ミライが覚えていてくれるなら、心強いよ" },
@@ -159,10 +164,6 @@ export const HIKARI_SUGGEST_REWIND_LINES: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "歪曲波、かなり溜まってきたね。このままだと、影がどんどん増えちゃう" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "タイムマシンを動かせば、溜まった歪曲波は動力として使われるはずだよね。一度起動して、下げた方が安全だと思う" },
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "……不思議な感覚だけど、今の時間のことは、ミライに託すしかなさそう" },
-];
-export const MIRAI_SAFETY_REWIND_LINES: DialogueLine[] = [
-  { speakerName: "ミライ", portraitKey: "mirai", text: "……これ以上は、危ない" },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "みんなが危なくなる前に、戻らないと" },
 ];
 
 // 2.7：初めて記憶が破損したとき。
@@ -175,6 +176,7 @@ export const FIRST_CORRUPTION_LINES: DialogueLine[] = [
 // 4章：ループ知識共有会議。研究員の反応は出さず、ナレーションで済ませる。
 export const CHAPTER4_SHARE_NARRATION_LINES: DialogueLine[] = [
   { speakerName: "", portraitKey: "", text: "ミライは、今分かっていることをみんなに共有した" },
+  { speakerName: "", portraitKey: "", text: "観測者の仮説と、裏付け探しの分担を、みんなで確かめ直した" },
 ];
 // その朝に共有したチャプター4の必須の記憶の数ごとの、タダユキの締めの台詞。
 export const CHAPTER4_SHARE_CLOSING_LINES_BY_COUNT: readonly DialogueLine[][] = [
@@ -199,7 +201,7 @@ export const OBSERVER_CHOICE_LINES: DialogueLine[] = [
   { speakerName: "ナオキ", portraitKey: "naoki", text: "……うるせえ。本当だけどよ" },
   { speakerName: "サエ", portraitKey: "sae", text: "ミライは、誰かから聞いたの？" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "ううん、聞いてない。聞いた覚えも、ないの" },
-  { speakerName: "ミライ", portraitKey: "mirai", text: "……今朝、戻ってきたときに、何かが欠けたような感じがしたの。ナオキのことで" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……今朝、戻ってきたときに、何かが抜け落ちたような感じがしたの。何だったのかは、分からないけど" },
   { speakerName: "ユウジ", portraitKey: "yuji", text: "ミライ本人が覚えていないことを、ミライが口にした。……確かに、おかしいですね" },
   { speakerName: "タダユキ", portraitKey: "tadayuki", text: "ミライ自身が忘れてしまったことを、誰かが知っていて、ミライの口を借りて伝えた。そう考えると、筋が通ります" },
   { speakerName: "サエ", portraitKey: "sae", text: "ミライより、前の朝のことを覚えている存在がいる、ということ？" },

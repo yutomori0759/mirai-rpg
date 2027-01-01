@@ -1,15 +1,11 @@
 import type Phaser from "phaser";
-import { getGamePhase } from "../../phase/gamePhase";
+import { getChapter, getGamePhase } from "../../phase/gamePhase";
 import { MEMORY_CATEGORIES, isMemoryUnlocked, isMemoryNew, isMemoryCorrupted, markMemoryViewed, type MemoryEntry, type MemoryGroup } from "../memory";
 // メニューで鍵マークと解放条件を見せるのは、その記憶が必要になるチャプターに入ってから。
-function currentChapter(scene: Phaser.Scene): number | null {
-  const match = /^chapter(\d+)/.exec(getGamePhase(scene));
-  return match ? Number(match[1]) : null;
-}
 function readGuides(scene: Phaser.Scene, entries: MemoryEntry[]) {
-  const chapter = currentChapter(scene);
+  const chapter = getChapter(getGamePhase(scene));
   return entries.map((entry) => {
-    const isCurrent = chapter !== null && chapter >= 3 && entry.requiredForChapter === chapter;
+    const isCurrent = chapter >= 3 && entry.requiredForChapter === chapter;
     return { required: isCurrent, clue: isCurrent ? entry.unlockHint : undefined };
   });
 }

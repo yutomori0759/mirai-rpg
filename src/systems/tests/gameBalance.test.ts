@@ -8,7 +8,6 @@ import {
   FIRST_SHADOW_WAVE_THRESHOLD,
   MOVE_DURATION_MS,
   REWIND_SUGGEST_WAVE_THRESHOLD,
-  SAFETY_REWIND_WAVE_THRESHOLD,
   SAE_TALK_WAVE_THRESHOLD,
   SHADOW_COUNT_FOR_NAOKI_NOTICE,
   TIME_MACHINE_WAVE_THRESHOLD,
@@ -47,8 +46,7 @@ describe("難易度の値どうしの関係", () => {
   it("チャプター4のぐうたら実験の後は、まだ影が出る量に届かない", () => {
     expect(WAVE_INCREMENT_FOR_IDLE_EXPERIMENT).toBeLessThan(ENEMY_COUNT_WAVE_THRESHOLDS[0]);
   });
-  it("チャプター4でヒカリが朝に戻ることを勧めるのは、タイムマシンを動かせるようになってから。ミライが自分で起動するのはその後", () => {
+  it("チャプター4でヒカリが朝に戻ることを勧めるのは、タイムマシンを動かせるようになってから", () => {
     expect(REWIND_SUGGEST_WAVE_THRESHOLD).toBeGreaterThanOrEqual(TIME_MACHINE_WAVE_THRESHOLD);
-    expect(SAFETY_REWIND_WAVE_THRESHOLD).toBeGreaterThan(REWIND_SUGGEST_WAVE_THRESHOLD);
   });
 });

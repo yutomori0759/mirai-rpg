@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { getDistortionWave, isDistortionWaveGaugeAttached, setDistortionWave } from "./distortionWave";
 import { SAVED_PROGRESS_KEYS } from "./progressKeys";
-import { getDefaultLoopNo, getGamePhase, GamePhase, setGamePhase } from "../phase/gamePhase";
+import { getDefaultLoopNo, getGamePhase, GamePhase, setGamePhase, isFreeRoamPhase } from "../phase/gamePhase";
 import {
   getAllMemoryCorrupted,
   getAllMemoryUnlocked,
@@ -58,7 +58,7 @@ export function setSavesThisLoop(scene: Phaser.Scene, count: number): void {
 // 歪曲波の計測パーツを付けるまで（チャプター1〜チャプター2シーン13）は、セーブしても世界崩壊の回数
 // （1周のセーブ回数）に数えない。
 function countsTowardWorldCollapse(scene: Phaser.Scene): boolean {
-  return /^chapter[34]/.test(getGamePhase(scene)) || isDistortionWaveGaugeAttached(scene);
+  return isFreeRoamPhase(getGamePhase(scene)) || isDistortionWaveGaugeAttached(scene);
 }
 
 export function saveSnapshot(

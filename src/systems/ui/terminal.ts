@@ -10,8 +10,7 @@ import { hasSaveSnapshot, savesThisLoop } from "../saveData";
 import { createArtwork } from "./artwork";
 import { getCurrentObjective } from "../objective";
 import { isFirstRequiredMemoryGroup, isWaitingForRequiredMemoryCheck, markRequiredMemoryChecked, REQUIRED_MEMORY_CHECK_GUIDE_TEXT } from "../chapter3Progress";
-import { isCorruptionCheckGroup } from "../chapter4Progress";
-import { PROGRESS_KEYS } from "../progressKeys";
+import { isWaitingForCorruptionCheck, markCorruptionCheckedIfGroup } from "../chapter4Progress";
 type Button = {
   x: number;
   y: number;
@@ -100,7 +99,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
   }
 
   function rowsMain() {
-    if (isWaitingForRequiredMemoryCheck(scene) || getGamePhase(scene) === 'chapter4_corruption_check')
+    if (isWaitingForRequiredMemoryCheck(scene) || isWaitingForCorruptionCheck(scene))
       return [['記憶を確認', 'memory', '周回を越えて残った記憶を読み返します。']];
     return [['セーブ', 'save', '現在の状態を記録します。'], ['記憶を確認', 'memory', '周回を越えて残った記憶を読み返します。'], ...(canTravel ? [['タイムマシン起動', 'rewind', '記憶を残し、今日の朝へ戻ります。']] : []), ['設定', 'settings', '端末の表示と操作を調整します。']];
   }
@@ -298,8 +297,7 @@ export function createTerminal(scene: Phaser.Scene, actions: Actions) {
     slot = j ?? Math.max(0, firstFresh >= 0 ? firstFresh : firstClue);
     if (isFirstRequiredMemoryGroup(member.id))
       markRequiredMemoryChecked(scene);
-    if (getGamePhase(scene) === 'chapter4_corruption_check' && isCorruptionCheckGroup(member.id))
-      scene.registry.set(PROGRESS_KEYS.corruptionChecked, true);
+    markCorruptionCheckedIfGroup(scene, member.id);
     readFocused();
     render();
   }

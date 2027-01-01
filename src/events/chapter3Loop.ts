@@ -36,9 +36,11 @@ import { getArrival, LINKS, MAPS, type MapId } from "../scenes/mapLinks";
 import type { Direction } from "../systems/interaction";
 import { getMemoryUnlockToastText, isMemoryUnlocked, unlockMemory } from "../systems/memory";
 import { getGamePhase, isFreeRoamPhase, setGamePhase } from "../phase/gamePhase";
+import { PROGRESS_KEYS } from "../systems/progressKeys";
 import { runChapter4OpeningMeeting } from "./chapter4";
 import { getMiraiMeetingSeat, gatherAtMeetingTable } from "./chapter1MorningMeeting";
 import {
+  COLLAPSED_EXAMINE_LINES,
   COLLAPSED_STAFF_LINES,
   FIRST_COLLAPSED_TALK_LINES,
   FIRST_SHADOW_COLLAPSED_REPORT_LINES,
@@ -62,6 +64,7 @@ import {
   MIRAI_WORLD_COLLAPSE_LINES,
   NAOKI_SHADOW_LINES,
   NOTHING_TO_SHARE_LINES,
+  RETURN_FROM_COLLAPSE_LINES,
   RETURN_LINES,
   SAE_AFTER_REQUEST_LINES,
   SAE_REPEAT_REQUEST_LINES,
@@ -144,6 +147,13 @@ export function getChapter3TalkEvent(
 // 世界が崩壊した世界で、言葉が届かないと初めて気づいたときに解放する記憶。
 const UNREACHABLE_WORLD_MEMORY_ID = "anomaly-1";
 
+// 世界崩壊の最中に何かを調べたとき（チャプター4でも使う）。崩壊していなければnull。
+export function getCollapsedExamineEvent(scene: BaseGameplayScene): { lines: DialogueLine[]; onEnd?: () => void } | null {
+  if (!isFreeRoamPhase(getGamePhase(scene)) || !isWorldCollapsedThisLoop(scene)) return null;
+  const count: number = scene.registry.get(PROGRESS_KEYS.collapsedExamineCount) ?? 0;
+  scene.registry.set(PROGRESS_KEYS.collapsedExamineCount, count + 1);
+  return { lines: [COLLAPSED_EXAMINE_LINES[count % COLLAPSED_EXAMINE_LINES.length]] };
+}
 // 世界崩壊の最中に話しかけたときの会話（チャプター4でも使う）。
 export function getCollapsedTalkEvent(scene: BaseGameplayScene): { lines: DialogueLine[]; onEnd?: () => void } {
   return getCollapsedTalk(scene);
@@ -188,15 +198,21 @@ export function checkChapter3AfterMove(scene: BaseGameplayScene, isBeingChased: 
 
 // 完全巻き戻しで3月3日の朝に目覚めた直後。初めて戻ったときに、必須の記憶3（タイムマシン）を解放する。
 // 世界崩壊した周から初めて戻ったときは、崩壊した世界を振り返る独り言にする。
-function getWakeUpLines(isFirstReturn: boolean, isFirstReturnFromCollapse: boolean): DialogueLine[] {
+function getWakeUpLines(scene: Phaser.Scene, isFirstReturn: boolean, isFirstReturnFromCollapse: boolean): DialogueLine[] {
   if (isFirstReturnFromCollapse) {
     return isFirstReturn ? [...FIRST_RETURN_FROM_COLLAPSE_LINES, FIRST_RETURN_LINES[FIRST_RETURN_LINES.length - 1]] : FIRST_RETURN_FROM_COLLAPSE_LINES;
   }
-  return isFirstReturn ? FIRST_RETURN_LINES : RETURN_LINES;
+  if (isFirstReturn) return FIRST_RETURN_LINES;
+  return getReturnLines(scene);
+}
+// 2回目以降に朝へ戻ったときの独り言（チャプター4でも使う）。世界崩壊した周から戻ったときは、崩壊を振り返る。
+export function getReturnLines(scene: Phaser.Scene): DialogueLine[] {
+  if (scene.registry.get(PROGRESS_KEYS.isFirstReturnFromCollapse) === true) return FIRST_RETURN_FROM_COLLAPSE_LINES;
+  return scene.registry.get(PROGRESS_KEYS.isReturnFromCollapse) === true ? RETURN_FROM_COLLAPSE_LINES : RETURN_LINES;
 }
 export function runChapter3WakeUp(scene: MiraisRoomScene, isFirstReturn: boolean, isFirstReturnFromCollapse: boolean): void {
   scene.fadeOutWhiteFlash(() => {
-    scene.startEventDialogue(getWakeUpLines(isFirstReturn, isFirstReturnFromCollapse), () => {
+    scene.startEventDialogue(getWakeUpLines(scene, isFirstReturn, isFirstReturnFromCollapse), () => {
       unlockMemoryWithToast(scene, TIME_MACHINE_REQUIRED_MEMORY_ID);
       scene.playWhiteFlash(() => {
         scene.scene.start("SharedSpaceScene", { startWithWhiteFlash: true });

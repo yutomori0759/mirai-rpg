@@ -11,7 +11,8 @@ import {
 } from "../chapter3Progress";
 import { getGamePhase } from "../../phase/gamePhase";
 import { PROGRESS_KEYS } from "../progressKeys";
-import { CHAPTER4_REQUIRED_MEMORIES, NAOKI_SECRET_MEMORY_ID } from "../chapter4Progress";
+import { CHAPTER4_REQUIRED_MEMORIES, DOCTOR_NOTE_MEMORY_ID, FIRST_UNIT_LOG_MEMORY_ID, NAOKI_SECRET_MEMORY_ID, takeFirstCorruptionNotice } from "../chapter4Progress";
+import { hasSaveSnapshot } from "../saveData";
 import { isMemoryCorrupted, isMemoryUnlocked } from "../memory";
 function sceneFrom(name: DebugStateName) {
   const scene = createTestScene();
@@ -52,5 +53,23 @@ describe("途中の状態から始めるプリセット", () => {
     expect(getGamePhase(scene)).toBe("chapter4_loop_return");
     expect(CHAPTER4_REQUIRED_MEMORIES.every(({ id }) => isMemoryUnlocked(scene, id))).toBe(true);
     expect(isMemoryCorrupted(scene, NAOKI_SECRET_MEMORY_ID)).toBe(true);
+  });
+  test("チャプター4のプリセットは、状態キャプチャを持たずに始まる（部屋に入ったときに、その部屋で取る）", () => {
+    for (const name of ["chapter4_start", "chapter4_note_found", "chapter4_log_found"] as const) {
+      expect({ name, hasSave: hasSaveSnapshot(sceneFrom(name)) }).toEqual({ name, hasSave: false });
+    }
+  });
+  test("博士のメモを見つけたプリセットでは、必須の記憶はメモだけ", () => {
+    const unlocked = CHAPTER4_REQUIRED_MEMORIES.filter(({ id }) => isMemoryUnlocked(sceneFrom("chapter4_note_found"), id)).map(({ id }) => id);
+    expect(unlocked).toEqual([DOCTOR_NOTE_MEMORY_ID]);
+  });
+  test("初号機の記録を見つけたプリセットでは、必須の記憶はメモと記録の2つ", () => {
+    const unlocked = CHAPTER4_REQUIRED_MEMORIES.filter(({ id }) => isMemoryUnlocked(sceneFrom("chapter4_log_found"), id)).map(({ id }) => id);
+    expect(unlocked).toEqual([DOCTOR_NOTE_MEMORY_ID, FIRST_UNIT_LOG_MEMORY_ID]);
+  });
+  test("チャプター4で初めて朝に戻ったプリセットでは、初めての破損の案内がまだ出ていない", () => {
+    const scene = sceneFrom("chapter4_first_rewind");
+    expect(getGamePhase(scene)).toBe("chapter4_loop_return");
+    expect(takeFirstCorruptionNotice(scene)).toBe(true);
   });
 });

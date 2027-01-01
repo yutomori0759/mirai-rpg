@@ -52,6 +52,8 @@ export const PROGRESS_RULES = {
   // その朝の会議で、研究員たちに共有したか（「特にないよ」を選んだ周はfalse）。
   chapter4SharedThisLoop: thisLoop("chapter4:sharedThisLoop", false),
   rewindSuggestedThisLoop: thisLoop("chapter4:rewindSuggestedThisLoop", false),
+  // 世界崩壊で同行をやめ、その場に止まった同行者と、止まった部屋・位置。
+  followersStoppedByCollapse: thisLoop("chapter4:followersStoppedByCollapse", []),
   // ---- 自由行動中に何も操作していない時間。部屋をまたいで数えるが、セーブには含めない ----
   idleElapsedMs: transient("idleWave:elapsedMs"),
   // 破損した記憶を、メニューで見終えたか。メニューを閉じたら、ループ知識共有会議へ進む。
@@ -62,6 +64,9 @@ export const PROGRESS_RULES = {
   // 朝に戻った直後の起床の独り言を選ぶための、その場だけの印。
   isFirstReturn: transient("chapter3:isFirstReturn"),
   isFirstReturnFromCollapse: transient("chapter3:isFirstReturnFromCollapse"),
+  isReturnFromCollapse: transient("chapter3:isReturnFromCollapse"),
+  // 世界崩壊の最中に調べた回数。調べたときの独り言を、順に巡らせる。
+  collapsedExamineCount: transient("chapter3:collapsedExamineCount"),
 } satisfies Record<string, ProgressRule>;
 
 export type ProgressName = keyof typeof PROGRESS_RULES;

@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { setGamePhase } from "../phase/gamePhase";
 import {
+  CHAPTER3_REQUIRED_MEMORIES,
   markReachedChapter4,
   setSharedRequiredCount,
   TIME_MACHINE_REQUIRED_MEMORY_ID,
@@ -25,7 +26,7 @@ import {
 import { unlockMemory } from "./memory";
 import { PROGRESS_KEYS } from "./progressKeys";
 import { rewindWorldToMorning } from "./rewind";
-import { saveSnapshot, setSavesThisLoop } from "./saveData";
+import { setSavesThisLoop } from "./saveData";
 export type DebugState = { description: string; sceneKey: string; apply: (scene: Phaser.Scene) => void };
 const CHAPTER1_MEMORY_IDS = ["tadayuki-2", "sae-2", "yuji-2", "naoki-2", "hikari-2", "wave-1", "shadow-1"];
 const CHAPTER2_MEMORY_IDS = ["time-1", "time-2"];
@@ -68,19 +69,16 @@ function chapter3BeforeFullShare(scene: Phaser.Scene): void {
   rewindWorldToMorning(scene);
 }
 // チャプター3の会議で3つとも共有し、チャプター4の最初の会議（ぐうたら実験まで）を終えたところ。
-// 実際の進行（chapter3Loop.ts・chapter4.ts）と同じ順に記録する。会議の席で状態キャプチャを取る。
-// 共有スペースの会議でミライが座る席（chapter1MorningMeeting.tsのgetMiraiMeetingSeat）。
-const CHAPTER4_START_SEAT = { gridX: 9, gridY: 12 };
+// 実際の進行（chapter3Loop.ts・chapter4.ts）と同じ順に記録する。状態キャプチャは、部屋に入ったときに取る。
 function chapter4Start(scene: Phaser.Scene): void {
   chapter3BeforeFullShare(scene);
   unlockMemory(scene, TIME_MACHINE_REQUIRED_MEMORY_ID);
-  setSharedRequiredCount(scene, 3);
+  setSharedRequiredCount(scene, CHAPTER3_REQUIRED_MEMORIES.length);
   markReachedChapter4(scene);
   addDistortionWave(scene, WAVE_INCREMENT_FOR_IDLE_EXPERIMENT);
   unlockAll(scene, [IDLE_EXPERIMENT_MEMORY_ID, NAOKI_SECRET_MEMORY_ID, OBSERVATION_THEORY_MEMORY_ID]);
   setGamePhase(scene, "chapter4_morning");
   markChapter4SharedThisLoop(scene);
-  saveSnapshot(scene, CHAPTER4_START_SEAT.gridX, CHAPTER4_START_SEAT.gridY, "eventRefresh");
 }
 export const DEBUG_STATES = {
   chapter2_start: {

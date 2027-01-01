@@ -11,7 +11,7 @@ import { runChapter2EveningMeeting } from "../events/chapter2EveningMeeting";
 import { CHAPTER3_TUTORIAL_PENDING_KEY, runChapter2MorningReport } from "../events/chapter2MorningReport";
 import { notifications } from "../systems/ui/notifications";
 import { runChapter3LoopMeeting } from "../events/chapter3Loop";
-import { runChapter4LoopMeeting } from "../events/chapter4";
+import { runChapter4LoopMeeting, runChapter4OpeningMeeting } from "../events/chapter4";
 import { CHAPTER3_TUTORIAL_LINES } from "../events/chapter3Dialogues";
 import { getSharedRequiredCount } from "../systems/chapter3Progress";
 import { getRoomLayout, preloadRoomAssets, RoomLayout } from "./roomAssets";
@@ -118,6 +118,11 @@ export class SharedSpaceScene extends BaseGameplayScene {
     }
     if (phase === "chapter4_loop_return") {
       runChapter4LoopMeeting(this, this.deskGridX, this.deskGridY);
+      return;
+    }
+    // 通常は、チャプター3の会議から部屋を移らずに続く。この部屋がこのフェーズで始まるのは、?debugPhase=chapter4_meetingで起動したときだけ。
+    if (phase === "chapter4_meeting") {
+      runChapter4OpeningMeeting(this, this.deskGridX, this.deskGridY);
       return;
     }
     const showsTutorial = this.registry.get(CHAPTER3_TUTORIAL_PENDING_KEY) === true;

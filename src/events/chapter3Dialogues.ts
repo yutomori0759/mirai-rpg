@@ -119,6 +119,13 @@ export const HIKARI_CAPTURE_DANGER_LINES: DialogueLine[] = [
 export const COLLAPSED_STAFF_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "……（話しかけても、こっちを見てるのかどうかも分からない）" },
 ];
+// 世界崩壊の最中に、何かを調べたとき。調べるたびに次の行を出し、最後まで来たら最初に戻る。
+export const COLLAPSED_EXAMINE_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……怖い。いつもの部屋なのに、全部知らないものみたい" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "どうして、こんなふうになっちゃったんだろう……" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "みんな、痛くないのかな……" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……ごめんね、みんな" },
+];
 
 // 完全巻き戻しで3月3日の朝に戻ったときの独り言（chapter3.md 3節）。
 export const FIRST_RETURN_LINES: DialogueLine[] = [
@@ -132,6 +139,11 @@ export const FIRST_RETURN_FROM_COLLAPSE_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "周りの色も、ちゃんと元に戻ってる……よかった……" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "あの世界は、いったい何だったんだろう。色も、みんなの様子も、全部おかしくなってた……" },
   { speakerName: "ミライ", portraitKey: "mirai", text: "状態キャプチャを、繰り返しすぎたせい……なのかな" },
+];
+// 世界崩壊した周から、2回目以降に戻ったとき。
+export const RETURN_FROM_COLLAPSE_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……っ、はぁ……。戻って、これた……" },
+  { speakerName: "ミライ", portraitKey: "mirai", text: "状態キャプチャは、もう少し控えないと……" },
 ];
 export const RETURN_LINES: DialogueLine[] = [
   { speakerName: "ミライ", portraitKey: "mirai", text: "……よし、戻れた" },

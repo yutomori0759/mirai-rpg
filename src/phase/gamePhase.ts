@@ -88,6 +88,37 @@ export type GamePhase =
   | "chapter4_loop_return"
   | "chapter4_demo_end";
 
+// フェーズが、どのチャプターに入るか。オープニングはチャプター1に含める。
+const CHAPTER_BY_PHASE: Record<GamePhase, number> = {
+  opening: 1,
+  chapter1_morning: 1,
+  chapter1_morning_meeting_done: 1,
+  chapter1_timelab_waiting_for_save: 1,
+  chapter1_timelab_done: 1,
+  chapter1_corridor_encounter_done: 1,
+  chapter1_yuji_checking_corridor: 1,
+  chapter1_yuji_report_done: 1,
+  chapter1_investigation_in_progress: 1,
+  chapter1_investigation_waiting_for_save: 1,
+  chapter1_investigation_done: 1,
+  chapter1_hikari_change_noticed: 1,
+  chapter1_cornered: 1,
+  chapter2_morning: 2,
+  chapter2_morning_meeting_done: 2,
+  chapter2_evening_meeting: 2,
+  chapter2_bedtime: 2,
+  chapter2_next_morning: 2,
+  chapter3_morning: 3,
+  chapter3_loop_return: 3,
+  chapter4_meeting: 4,
+  chapter4_morning: 4,
+  chapter4_corruption_check: 4,
+  chapter4_loop_return: 4,
+  chapter4_demo_end: 4,
+};
+export function getChapter(phase: GamePhase): number {
+  return CHAPTER_BY_PHASE[phase];
+}
 const REGISTRY_KEY = "gamePhase";
 
 export function getGamePhase(scene: Phaser.Scene): GamePhase {
@@ -181,7 +212,7 @@ export function isAutoplayPhase(phase: GamePhase): boolean {
 export const LOCKED_DOOR_MESSAGE = "『本日：空間研究室・実験中につき立入禁止』……鍵がかかってる";
 
 export function isDoorLocked(targetSceneKey: string, phase: GamePhase): boolean {
-  return targetSceneKey === "SpaceLabScene" && (phase === "opening" || phase.startsWith("chapter1"));
+  return targetSceneKey === "SpaceLabScene" && getChapter(phase) === 1;
 }
 
 // 画面左上に表示する日付。チャプター1・2は同じ3月2日で、チャプター2の就寝後から3月3日になる。
@@ -189,7 +220,7 @@ const PHASES_ON_MARCH_3: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "chapter2_next_morning",
 ]);
 export function isOnMarch3(phase: GamePhase): boolean {
-  return PHASES_ON_MARCH_3.has(phase) || phase.startsWith("chapter3") || phase.startsWith("chapter4");
+  return PHASES_ON_MARCH_3.has(phase) || getChapter(phase) >= 3;
 }
 export function getCalendarDateLabel(phase: GamePhase): string {
   return isOnMarch3(phase) ? "2445.03.03" : "2445.03.02";
@@ -197,7 +228,7 @@ export function getCalendarDateLabel(phase: GamePhase): string {
 
 // 周回番号の初期値（registryに記録がない場合に使う）。チャプター1が1周目、チャプター2以降が2周目。
 export function getDefaultLoopNo(phase: GamePhase): number {
-  return phase === "opening" || phase.startsWith("chapter1") ? 1 : 2;
+  return getChapter(phase) === 1 ? 1 : 2;
 }
 
 // isMovementLocked()がtrueを返すフェーズでも、セーブ必須待ちかどうかで案内文言を変える。

@@ -27,8 +27,6 @@ export const TIME_MACHINE_WAVE_THRESHOLD = 450;
 
 // チャプター4で、ヒカリが朝に戻ることを一度だけ勧める量。タイムマシンを動かせるようになってから勧める。
 export const REWIND_SUGGEST_WAVE_THRESHOLD = TIME_MACHINE_WAVE_THRESHOLD;
-// チャプター4で、これ以上は危ないとミライが自分でタイムマシンを起動する量（臨界値では自動発動しないが、この危険域だけ例外）。
-export const SAFETY_REWIND_WAVE_THRESHOLD = 600;
 
 // ---- 影 ----
 // 影の数が1体ずつ増える歪曲波の値。150で1体、300で2体……と増え、配列の長さが最大の体数になる。

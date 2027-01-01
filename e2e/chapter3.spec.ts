@@ -22,6 +22,7 @@ import {
   CAPTURE_BREAKDOWN_STAGE_COUNTS,
   CAPTURES_UNTIL_MIRAI_NOTICES,
   ENEMY_COUNT_WAVE_THRESHOLDS,
+  FIRST_SHADOW_STEPS_AFTER_ENTERING,
   SAE_TALK_WAVE_THRESHOLD,
   SHADOW_COUNT_FOR_NAOKI_NOTICE,
   TIME_MACHINE_WAVE_THRESHOLD,
@@ -83,7 +84,7 @@ test("サエの依頼から最初の影を経て、影が増えたことをナ�
 
   // 空間研究室で最初の影が出る。逃げている間は目的欄を書き換えない。
   await enterRoom(page, "spaceLab", "north");
-  await hold(page, "ArrowRight", 600);
+  for (let i = 0; i < FIRST_SHADOW_STEPS_AFTER_ENTERING; i++) await stepOnce(page, "ArrowRight");
   expect(await readDialogues(page)).toContain("逃げなきゃ……！");
   expect(await registry(page, "chapter3:firstShadowStage")).toBe("chasing");
   expect(await objective(page)).toContain("空間研究室のナオキの様子");

@@ -11,9 +11,9 @@ describe("進行状況の記録の宣言", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
   test("記録のキーはprogressKeys.tsの外に直接書かない", () => {
-    const keyPattern = /["'`](chapter\d+|objective|miraisRoom):[A-Za-z]+["'`]/;
     expect(Object.keys(SOURCES)).toContain("../saveData.ts");
-    const offenders = Object.entries(SOURCES).filter(([, source]) => keyPattern.test(source)).map(([file]) => file);
+    const offenders = RULES.flatMap(({ key }) =>
+      Object.entries(SOURCES).filter(([, source]) => [`"${key}"`, `'${key}'`, `\`${key}\``].some((literal) => source.includes(literal))).map(([file]) => `${file}: ${key}`));
     expect(offenders).toEqual([]);
   });
   test("セーブに含める記録は、セーブ後に変えてもロードでセーブ時点に戻る", () => {

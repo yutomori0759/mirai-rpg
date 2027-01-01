@@ -45,7 +45,7 @@ const START_SCENE_BY_DEBUG_PHASE: Record<GamePhase, string> = {
   chapter4_morning: "SharedSpaceScene",
   chapter4_corruption_check: "MiraisRoomScene",
   chapter4_loop_return: "MiraisRoomScene",
-  chapter4_demo_end: "SharedSpaceScene",
+  chapter4_demo_end: "DemoEndScene",
 };
 
 // 文字列がGamePhaseとして妥当な値かどうかを判定する（URLパラメータは何でも入力できるため）。

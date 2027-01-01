@@ -76,9 +76,11 @@ export function isMemoryUnlocked(page: Page, id: string): Promise<boolean> {
 }
 
 // Phaserはキーが押された瞬間をフレーム単位で見るので、少し押してから離す。
+// 短く押す時間。方向キーなら、振り向くだけで歩き出さない長さにする（TURN_BEFORE_WALK_MSより短い）。
+export const TAP_HOLD_MS = 40;
 export async function tap(page: Page, key: string): Promise<void> {
   await page.keyboard.down(key);
-  await page.waitForTimeout(40);
+  await page.waitForTimeout(TAP_HOLD_MS);
   await page.keyboard.up(key);
   await page.waitForTimeout(220);
 }

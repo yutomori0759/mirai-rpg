@@ -29,17 +29,16 @@ import {
   isMovementLocked,
   LOCKED_DOOR_MESSAGE,
 } from "../phase/gamePhase";
-import { getMiraiFollowers } from "../phase/characterPresence";
-import { getPresencePhase } from "../systems/chapter4Progress";
+import { getMiraiFollowers, type Follower } from "../phase/characterPresence";
+import { getPresencePhase, getStoppedFollowers, recordFollowersStopped, shouldStopFollowersForCollapse } from "../systems/chapter4Progress";
 import { rewindWorldToMorning } from "../systems/rewind";
 import { TILE_SIZE_PX } from "./roomLayouts";
 import { DASH_MOVE_DURATION_MS, ENEMY_MOVE_SPEED_PX_PER_SEC, MOVE_DURATION_MS, TURN_BEFORE_WALK_MS, WAVE_INCREMENT_PER_LOAD, WAVE_INCREMENT_PER_MOVE, WAVE_INCREMENT_PER_SAVE } from "../systems/gameBalance";
 import { getExamineMessages } from "../phase/examineMessages";
-import { canSaveNow, captureIfChapter3HasNoSave, isSpeechGarbledThisLoop, isWaitingForRequiredMemoryCheck, recordChaseStart, resetChaseAfterLoad } from "../systems/chapter3Progress";
-import { checkChapter3AfterCapture, checkChapter3AfterGarbledTalk, checkChapter3AfterMove, getChapter3TalkEvent } from "../events/chapter3Loop";
-import { canTalkToChapter4Follower, checkChapter4AfterWaveChange, continueAfterCorruptionCheck, getChapter4ExamineEvent, getChapter4FollowerTalk, getChapter4TalkEvent } from "../events/chapter4";
+import { canSaveNow, captureIfFreeRoamHasNoSave, isSpeechGarbledThisLoop, isWaitingForRequiredMemoryCheck, recordChaseStart, resetChaseAfterLoad } from "../systems/chapter3Progress";
+import { checkChapter3AfterCapture, checkChapter3AfterGarbledTalk, checkChapter3AfterMove, getChapter3TalkEvent, getCollapsedExamineEvent } from "../events/chapter3Loop";
+import { canTalkToChapter4Follower, checkChapter4AfterWaveChange, checkChapter4AfterMenuClosed, getChapter4ExamineEvent, getChapter4FollowerTalk, getChapter4TalkEvent } from "../events/chapter4";
 import { resetIdleTime, tickIdleWave } from "../systems/idleWave";
-import { PROGRESS_KEYS } from "../systems/progressKeys";
 import { garbleText, isGarbleTargetLine } from "../systems/dialogueGarble";
 import {
   calculateEnemySpawnPosition,
@@ -70,6 +69,10 @@ const NAME_TEXT_DEPTH = 1;
 // ダッシュのXキーが押されているか。部屋を移るとシーンのキー入力は作り直され、押しっぱなしのキーが
 // 押されていない扱いになるため、シーンをまたいで残るようにウィンドウ全体で押下状態を覚えておく。
 let isDashKeyHeld = false;
+const OBSERVER_GAZE_ZOOM_RATIO = 1.25;
+const OBSERVER_GAZE_ZOOM_IN_MS = 500;
+const OBSERVER_GAZE_HOLD_MS = 1600;
+const OBSERVER_GAZE_ZOOM_OUT_MS = 400;
 window.addEventListener("keydown", (event) => {
   if (event.code === "KeyX") isDashKeyHeld = true;
 });
@@ -481,6 +484,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
 
     this.cursors = this.input.keyboard!.createCursorKeys();
+    resetIdleTime(this);
     this.input.keyboard!.on("keydown", () => resetIdleTime(this));
     this.wasd = {
       up: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W),
@@ -501,7 +505,9 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // ゲーム開始直後の第一声（MiraisRoomScene）のように、会話ウィンドウを使う
     // 「部屋に入った瞬間の特別な演出」をサブクラスに実装させるために用意している。
     this.placeFollowersBehindPlayer();
-    captureIfChapter3HasNoSave(this, this.playerGridX, this.playerGridY);
+    this.placeStoppedFollowers();
+    this.stopFollowersIfWorldCollapsed();
+    captureIfFreeRoamHasNoSave(this, this.playerGridX, this.playerGridY);
     if (import.meta.env.DEV && new URLSearchParams(location.search).has("debugChoices") && !this.activeDialogue) {
       this.previewChoices();
     } else {
@@ -768,11 +774,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     }
   }
 
-  // 会話の中から、メニューを通さずにタイムマシンを起動する（チャプター4で、危なくなったミライが自分で起動するとき）。
-  public startTimeMachine(): void {
-    this.rewindTime();
-  }
-
   // chapter4.md 2.5：ミライが目線を上げて、画面の手前（観測者）を見つめる間。少し寄って1秒ほど止め、元に戻す。
   // TODO: 目線を少し上げた下向きのドット絵の差分ができたら、この間だけそれに差し替える。
   public lookUpAtObserver(done: () => void): void {
@@ -780,36 +781,14 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.facingDirection = "down";
     this.stopPlayerWalkAnimation();
     const zoom = this.cameras.main.zoom;
-    this.cameras.main.zoomTo(zoom * 1.25, 500);
-    this.time.delayedCall(1600, () => {
-      this.cameras.main.zoomTo(zoom, 400);
-      this.time.delayedCall(400, () => {
+    this.cameras.main.zoomTo(zoom * OBSERVER_GAZE_ZOOM_RATIO, OBSERVER_GAZE_ZOOM_IN_MS);
+    this.time.delayedCall(OBSERVER_GAZE_HOLD_MS, () => {
+      this.cameras.main.zoomTo(zoom, OBSERVER_GAZE_ZOOM_OUT_MS);
+      this.time.delayedCall(OBSERVER_GAZE_ZOOM_OUT_MS, () => {
         this.isCutsceneLocked = false;
         done();
       });
     });
-  }
-
-  // 記憶が破損したときのSE「ピシッ」。
-  // TODO: 効果音の素材ができたら差し替える。今はWeb Audioで短いひび割れの音を作って鳴らす。
-  public playMemoryCrackSound(): void {
-    const context = (this.sound as Phaser.Sound.WebAudioSoundManager).context;
-    if (!context) return;
-    const lengthSamples = Math.floor(context.sampleRate * 0.18);
-    const buffer = context.createBuffer(1, lengthSamples, context.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < lengthSamples; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / lengthSamples, 6);
-    }
-    const source = context.createBufferSource();
-    const filter = context.createBiquadFilter();
-    filter.type = "highpass";
-    filter.frequency.value = 2400;
-    const gain = context.createGain();
-    gain.gain.value = 0.5;
-    source.buffer = buffer;
-    source.connect(filter).connect(gain).connect(context.destination);
-    source.start();
   }
 
   /**
@@ -1198,7 +1177,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 多くの場合明示的に呼ぶ必要はないが、同じ部屋の中で退場させたい場合に使う。
   private placeFollowersBehindPlayer(): void {
     const { dx, dy } = DIRECTION_VECTORS[this.facingDirection];
-    getMiraiFollowers(getPresencePhase(this)).forEach(({ name, textureKey }, i) => {
+    this.followers.forEach(({ name, textureKey }, i) => {
       const grid = { gridX: this.playerGridX - dx * (i + 1), gridY: this.playerGridY - dy * (i + 1) };
       this.showCompanionSprite(name, "walk-" + textureKey, grid.gridX, grid.gridY);
       this.companionSprites.get(name)!.setFrame(walkFrame(this.facingDirection));
@@ -1206,11 +1185,56 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     });
   }
 
+  // 今ミライの後ろを付いてきている同行者。世界崩壊で止まった後は、誰も付いてこない。
+  private get followers(): Follower[] {
+    return getStoppedFollowers(this).length > 0 ? [] : getMiraiFollowers(getPresencePhase(this));
+  }
+  // 世界が崩壊したら、同行者はその場に止まる（chapter4.md 2.6）。
+  private stopFollowersIfWorldCollapsed(): void {
+    const followers = this.followers;
+    if (!shouldStopFollowersForCollapse(this, followers.length)) return;
+    const stopped = followers.flatMap(({ name, textureKey }) => {
+      const grid = this.companionGrids.get(name);
+      return grid ? [{ name, textureKey, sceneKey: this.scene.key, ...this.findStandingTileNear(grid), facing: this.followerFacings.get(name) ?? this.facingDirection }] : [];
+    });
+    recordFollowersStopped(this, stopped);
+    stopped.forEach(({ name }) => this.hideCompanionSprite(name));
+    this.placeStoppedFollowers();
+  }
+  // 同行者が止まる位置。扉と、扉から入ってきたときに立つマス（扉の隣）と、ミライのいるマスは避け、近くの空いたマスにする。
+  private findStandingTileNear(start: Tile): Tile {
+    const nearDoor = (x: number, y: number) => this.doors.some((door) => Math.abs(door.gridX - x) + Math.abs(door.gridY - y) <= 1);
+    const isFree = (x: number, y: number) => !this.blockedTiles.has(this.tileKey(x, y)) && !nearDoor(x, y) && !(x === this.playerGridX && y === this.playerGridY);
+    const queue: Tile[] = [start];
+    const seen = new Set([this.tileKey(start.gridX, start.gridY)]);
+    while (queue.length > 0) {
+      const tile = queue.shift()!;
+      if (isFree(tile.gridX, tile.gridY)) return tile;
+      for (const { dx, dy } of Object.values(DIRECTION_VECTORS)) {
+        const next = { gridX: tile.gridX + dx, gridY: tile.gridY + dy };
+        const key = this.tileKey(next.gridX, next.gridY);
+        if (seen.has(key) || this.blockedTiles.has(key) || seen.size > 64) continue;
+        seen.add(key);
+        queue.push(next);
+      }
+    }
+    return start;
+  }
+  // 止まった同行者を、止まった部屋にいる研究員として置く。
+  private placeStoppedFollowers(): void {
+    for (const { name, textureKey, sceneKey, gridX, gridY, facing } of getStoppedFollowers(this)) {
+      if (sceneKey !== this.scene.key || this.npcs.some((npc) => npc.name === name)) continue;
+      this.addNpc(gridX, gridY, textureKey, name, []);
+      const npc = this.npcs[this.npcs.length - 1];
+      this.uiCamera.ignore([npc.sprite, npc.nameText]);
+      this.faceStanding(npc, facing);
+    }
+  }
   // ミライの後ろを付いてくる同行者を1マス進める。足の運びは、ミライの歩行アニメーションと同じ足に揃える
   // （マスごとに数え直すと、同じ足ばかり出たり、ダッシュで止まった姿勢のまま滑ったりするため）。
   private moveFollowersAfterPlayer(vacated: Tile, durationMs: number): void {
     let next = vacated;
-    for (const { name } of getMiraiFollowers(getPresencePhase(this))) {
+    for (const { name } of this.followers) {
       const sprite = this.companionSprites.get(name);
       const from = this.companionGrids.get(name);
       if (!sprite || !from) return;
@@ -1237,7 +1261,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // ミライが立ち止まったときに、同行者も立ち止まった姿勢に戻す。
   private stopFollowersWalking(): void {
-    for (const { name } of getMiraiFollowers(getPresencePhase(this))) {
+    for (const { name } of this.followers) {
       const direction = this.followerFacings.get(name);
       if (direction) this.companionSprites.get(name)?.setFrame(walkFrame(direction));
     }
@@ -1535,11 +1559,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
-    if (getGamePhase(this) === "chapter4_corruption_check" && this.registry.get(PROGRESS_KEYS.corruptionChecked) === true) {
-      this.registry.set(PROGRESS_KEYS.corruptionChecked, false);
-      continueAfterCorruptionCheck(this);
-      return;
-    }
+    if (checkChapter4AfterMenuClosed(this)) return;
 
     // 会話中（調べる物・NPCのセリフ表示中）は、移動とセーブを止め、
     // 「次の行へ進める」操作だけを受け付ける。会話を読んでいる間にキャラが動いてしまうのを防ぐ。
@@ -1609,10 +1629,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 自由に歩き回れる間、何も操作していなければ歪曲波を少しずつ増やす（docs/mechanics.md 1章）。
   private tickIdleWaveIfIdle(deltaMs: number): void {
     const phase = getGamePhase(this);
-    if (!isFreeRoamPhase(phase) || !isDistortionWaveCounterVisible(phase) || this.isMoving || this.isBeingChased) return;
+    if (!isFreeRoamPhase(phase) || !isDistortionWaveCounterVisible(phase) || this.isMoving || this.isBeingChased || this.getPressedDirection()) return;
     if (tickIdleWave(this, deltaMs) > 0) {
       this.terminal.refresh();
-      checkChapter4AfterWaveChange(this);
+      checkChapter3AfterMove(this, false);
+      if (!this.activeDialogue) checkChapter4AfterWaveChange(this);
     }
   }
 
@@ -1678,6 +1699,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.terminal.notify("save", "現在の状態を記録しました");
     this.onSaveCompleted();
     checkChapter3AfterCapture(this);
+    this.stopFollowersIfWorldCollapsed();
   }
 
   // セーブが完了するたびに呼ばれるフック。各部屋（BaseGameplaySceneのサブクラス）で
@@ -1760,6 +1782,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       npc.sprite.setVisible(true);
       npc.nameText.setVisible(true);
     });
+    this.placeFollowersBehindPlayer();
     this.setFollowersVisible(true);
     this.chaseOverlay.setVisible(false);
   }
@@ -1866,7 +1889,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     const isDashing = isDashKeyHeld;
     this.updatePlayerWalkAnimation(direction);
     this.player.anims.timeScale = isDashing ? MOVE_DURATION_MS / DASH_MOVE_DURATION_MS : 1;
-    this.moveFollowersAfterPlayer({ gridX: this.playerGridX, gridY: this.playerGridY }, isDashing ? DASH_MOVE_DURATION_MS : MOVE_DURATION_MS);
+    if (!this.isBeingChased) this.moveFollowersAfterPlayer({ gridX: this.playerGridX, gridY: this.playerGridY }, isDashing ? DASH_MOVE_DURATION_MS : MOVE_DURATION_MS);
     this.playerGridX = targetGridX;
     this.playerGridY = targetGridY;
 
@@ -1977,12 +2000,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     const { dx, dy } = DIRECTION_VECTORS[this.facingDirection];
     const npc = this.npcs.find(n => n.gridX === this.playerGridX + dx && n.gridY === this.playerGridY + dy);
     if (npc) return npc.name + "と話す";
+    const follower = this.findFollowerAt(this.playerGridX + dx, this.playerGridY + dy);
+    if (follower && canTalkToChapter4Follower(this, follower)) return follower + "と話す";
     const target = findByInteraction(this.examinables, {
       gridX: this.playerGridX, gridY: this.playerGridY, facing: this.facingDirection,
     });
-    if (target) return "調べる";
-    const follower = this.findFollowerAt(this.playerGridX + dx, this.playerGridY + dy);
-    return follower && canTalkToChapter4Follower(this, follower) ? follower + "と話す" : "";
+    return target ? "調べる" : "";
   }
 
   private examine(): void {
@@ -2019,6 +2042,13 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
+    const follower = this.findFollowerAt(targetGridX, targetGridY);
+    const followerTalk = follower ? getChapter4FollowerTalk(this, follower) : null;
+    if (follower && followerTalk) {
+      this.companionSprites.get(follower)?.setFrame(walkFrame(face({ gridX: targetGridX, gridY: targetGridY }, { gridX: this.playerGridX, gridY: this.playerGridY })));
+      this.startEventDialogue(followerTalk.lines, followerTalk.onEnd);
+      return;
+    }
     const target = findByInteraction(this.examinables, {
       gridX: this.playerGridX,
       gridY: this.playerGridY,
@@ -2029,7 +2059,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       const messageIndex = resolveLineSetIndex(target.visitCount, target.messages.length);
       target.visitCount += 1;
       const defaultLines = [{ speakerName: "ミライ", portraitKey: "mirai", text: target.messages[messageIndex] }];
-      const examineEvent = target.id ? getChapter4ExamineEvent(this, target.id, defaultLines) : null;
+      const examineEvent = getCollapsedExamineEvent(this) ?? (target.id ? getChapter4ExamineEvent(this, target.id, defaultLines) : null);
       if (examineEvent) {
         this.startEventDialogue(examineEvent.lines, examineEvent.onEnd);
         return;
@@ -2038,23 +2068,17 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       return;
     }
 
-    const follower = this.findFollowerAt(targetGridX, targetGridY);
-    const followerTalk = follower ? getChapter4FollowerTalk(this, follower) : null;
-    if (follower && followerTalk) {
-      this.companionSprites.get(follower)?.setFrame(walkFrame(face({ gridX: targetGridX, gridY: targetGridY }, { gridX: this.playerGridX, gridY: this.playerGridY })));
-      this.startEventDialogue(followerTalk.lines, followerTalk.onEnd);
-    }
   }
 
   // 帳の中では、同行者もミライの前から消える（docs/enemies.md）。
   private setFollowersVisible(visible: boolean): void {
-    for (const { name } of getMiraiFollowers(getPresencePhase(this))) this.companionSprites.get(name)?.setVisible(visible);
+    for (const { name } of this.followers) this.companionSprites.get(name)?.setVisible(visible);
   }
 
   // 指定したマスにいる、ミライに同行中のキャラの名前。いなければnull。
   private findFollowerAt(gridX: number, gridY: number): string | null {
     for (const [name, grid] of this.companionGrids) {
-      if (grid.gridX === gridX && grid.gridY === gridY && getMiraiFollowers(getPresencePhase(this)).some((f) => f.name === name)) return name;
+      if (grid.gridX === gridX && grid.gridY === gridY && this.followers.some((f) => f.name === name)) return name;
     }
     return null;
   }

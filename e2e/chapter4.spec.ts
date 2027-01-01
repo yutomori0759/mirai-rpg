@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   enterRoom,
+  hold,
+  saveFromMenu,
+  setRegistry,
   isMemoryUnlocked,
   mainMenuLabels,
   readDialogues,
@@ -10,10 +13,12 @@ import {
   state,
   stepOnce,
   tap,
+  TAP_HOLD_MS,
   talkTo,
   waitForPhase,
 } from "./helpers";
-import { SAFETY_REWIND_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "../src/systems/gameBalance";
+import { CAPTURE_BREAKDOWN_STAGE_COUNTS, TIME_MACHINE_WAVE_THRESHOLD, TURN_BEFORE_WALK_MS } from "../src/systems/gameBalance";
+const WORLD_COLLAPSE_CAPTURES = CAPTURE_BREAKDOWN_STAGE_COUNTS[2];
 
 // chapter4.md：観測者の裏付けを探す自由行動と、体験版の終わり。
 
@@ -99,7 +104,7 @@ test("開発室のログ照合で、外れを選ぶとヒカリが外れだと�
   const afterWrong = await choose(page, LOG_PROMPT, 4);
   const afterHint = await choose(page, LOG_PROMPT, 1);
   expect(afterWrong).toEqual(["歪みの記録が、ほとんどないね。……前の日かな"]);
-  expect(afterHint).toEqual(["博士のメモには、『初号機の日』って書いてあったよね"]);
+  expect(afterHint).toEqual(["博士のメモには、『初号機の日』ってあったんだよね"]);
   const found = await readDialogues(page);
   expect(found).toContain("ですが、今のミライに溜まっている量は、桁が違います。ヒカリさんに渡した計測器のパーツも、測れる範囲を大きく広げて調整する必要がありました");
   expect(await isMemoryUnlocked(page, "wave-6")).toBe(true);
@@ -115,7 +120,7 @@ test("初号機の記録を持ってナオキに測ってもらうと、ミラ�
   expect(await isMemoryUnlocked(page, "wave-7")).toBe(true);
 });
 
-test("朝に戻れる量になるとヒカリが勧め、危ない量になるとミライが自分でタイムマシンを起動する", async ({ page }) => {
+test("朝に戻れる量になるとヒカリが一度だけ勧め、さらに溜まっても自動では朝に戻らない", async ({ page }) => {
   await startFrom(page, "chapter4_start");
   await readDialogues(page);
   await withoutShadows(page, async () => {
@@ -125,13 +130,11 @@ test("朝に戻れる量になるとヒカリが勧め、危ない量になる�
     await tap(page, "Enter");
     expect(await mainMenuLabels(page)).toContain("タイムマシン起動");
     await tap(page, "Enter");
-    await setDistortionWave(page, SAFETY_REWIND_WAVE_THRESHOLD - 1);
+    await setDistortionWave(page, TIME_MACHINE_WAVE_THRESHOLD * 2);
     await stepOnce(page, "ArrowUp");
   });
-  // 部屋の切り替えはMath.randomを使うので、元に戻してから会話を送る（送り終えると朝に戻る）。
-  const lines = await readDialogues(page);
-  expect(lines.slice(0, 3)).toEqual(["……これ以上は、危ない", "みんなが危なくなる前に、戻らないと", "……？"]);
-  expect(await registry(page, "gamePhase")).toBe("chapter4_corruption_check");
+  expect(await readDialogues(page)).toEqual([]);
+  expect(await registry(page, "gamePhase")).toBe("chapter4_morning");
 });
 
 test("ぐうたら実験の後に初めて朝に戻ると記憶が破損し、破損した記憶を見るまで動けず、見ると朝の会議に進む", async ({ page }) => {
@@ -147,6 +150,7 @@ test("ぐうたら実験の後に初めて朝に戻ると記憶が破損し、�
   const rest = await waitForPhase(page, "chapter4_morning");
   expect(rest).toEqual([
     "ミライは、今分かっていることをみんなに共有した",
+    "観測者の仮説と、裏付け探しの分担を、みんなで確かめ直した",
     "ありがとう、ミライ。……まだ分かっていないことがありそうですね。皆さん、今日も気をつけて過ごしましょう",
     "それでは、それぞれ持ち場について、今日もよろしくお願いします",
   ]);
@@ -158,7 +162,7 @@ test("必須の記憶を3つとも共有すると、紫の選択肢だけの画�
   await checkCorruptedMemory(page);
   await choose(page, SHARE_PROMPT, 0);
   const beforeChoice: string[] = [];
-  while ((await state(page)).dialogue !== "……") {
+  for (let i = 0; i < 80 && (await state(page)).dialogue !== "……"; i++) {
     beforeChoice.push((await state(page)).dialogue ?? "");
     await tap(page, "z");
   }
@@ -167,7 +171,7 @@ test("必須の記憶を3つとも共有すると、紫の選択肢だけの画�
   expect(choices).toEqual(["observer"]);
   await tap(page, "z");
   const ending: string[] = [];
-  while (await page.evaluate(() => (window as any).game.scene.getScenes(true)[0]?.activeDialogue != null)) {
+  for (let i = 0; i < 80 && await page.evaluate(() => (window as any).game.scene.getScenes(true)[0]?.activeDialogue != null); i++) {
     ending.push(await page.evaluate(() => (window as any).game.scene.getScenes(true)[0].activeDialogue.currentLine.text));
     await tap(page, "z");
   }
@@ -181,6 +185,7 @@ test("必須の記憶を3つとも共有すると、紫の選択肢だけの画�
 test("向いていない方向のキーを短く押すと振り向くだけで、後ろのヒカリに話しかけられる。押し続けると、入れ替わって歩ける", async ({ page }) => {
   await startFrom(page, "chapter4_start");
   await readDialogues(page);
+  expect(TAP_HOLD_MS).toBeLessThan(TURN_BEFORE_WALK_MS);
   await stepOnce(page, "ArrowLeft");
   const before = await state(page);
   await tap(page, "ArrowRight");
@@ -204,4 +209,89 @@ test("朝の会議で共有しなかった周は、ヒカリが同行せず、�
   await enterRoom(page, "oldLab", "north");
   expect(await examine(page, "oldLab:sofa")).toEqual(["……一人じゃ、ちゃんと調べられない。朝の会議で、みんなに話してみよう"]);
   expect(await registry(page, "chapter4:oldLabClueRead")).not.toBe(true);
+});
+function follower(page: Page): Promise<{ visible: boolean; grid: [number, number] } | null> {
+  return page.evaluate(() => {
+    const scene = (window as any).game.scene.getScenes(true)[0];
+    const sprite = scene.companionSprites.get("ヒカリ");
+    const grid = scene.companionGrids.get("ヒカリ");
+    return sprite && grid ? { visible: sprite.visible, grid: [grid.gridX, grid.gridY] as [number, number] } : null;
+  });
+}
+// どちらかの方向へ1マス歩く（壁に当たる向きは飛ばす）。
+async function stepSomewhere(page: Page): Promise<void> {
+  for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) {
+    const before = await state(page);
+    await hold(page, key, TURN_BEFORE_WALK_MS + 300);
+    const after = await state(page);
+    if (after.gridX !== before.gridX || after.gridY !== before.gridY) return;
+  }
+  throw new Error("どの方向にも歩けない");
+}
+test("帳の間は、同行しているヒカリが見えず付いてこない。逃げ切ると、ミライの後ろに戻る", async ({ page }) => {
+  await startFrom(page, "chapter4_start");
+  await readDialogues(page);
+  await withoutShadows(page, async () => {
+    await stepOnce(page, "ArrowLeft");
+    const before = await follower(page);
+    expect(before?.visible).toBe(true);
+    await page.evaluate(() => {
+      const scene = (window as any).game.scene.getScenes(true)[0];
+      scene.spawnScriptedEnemyAtGrid(scene.playerGridX + 8, scene.playerGridY + 8);
+    });
+    await stepOnce(page, "ArrowRight");
+    const chased = await follower(page);
+    expect(chased).toEqual({ visible: false, grid: before!.grid });
+    await page.evaluate(() => (window as any).game.scene.getScenes(true)[0].despawnAllEnemies());
+    await page.waitForFunction(() => (window as any).game.scene.getScenes(true)[0].companionSprites.get("ヒカリ").visible === true);
+    const player = await state(page);
+    const [x, y] = (await follower(page))!.grid;
+    expect(Math.abs(x - player.gridX) + Math.abs(y - player.gridY)).toBe(1);
+  });
+});
+test("世界が崩壊すると、ヒカリはその場に止まって話が通じず、勧めもしない。何を調べても、ミライの独り言が順に巡る", async ({ page }) => {
+  await startFrom(page, "chapter4_start");
+  await readDialogues(page);
+  await withoutShadows(page, async () => {
+    await stepOnce(page, "ArrowLeft");
+    await setRegistry(page, { savesThisLoop: WORLD_COLLAPSE_CAPTURES - 1 });
+    await saveFromMenu(page);
+    await readDialogues(page);
+    expect(await follower(page)).toBe(null);
+    const [stopped] = await registry<{ gridX: number; gridY: number }[]>(page, "chapter4:followersStoppedByCollapse");
+    const hikariGrid = [stopped.gridX, stopped.gridY];
+    const npcGrid = () => page.evaluate(() => {
+      const npc = (window as any).game.scene.getScenes(true)[0].findNpcByName("ヒカリ");
+      return npc ? [npc.gridX, npc.gridY] : null;
+    });
+    expect(await npcGrid()).toEqual(hikariGrid);
+    expect((await talkTo(page, "ヒカリ")).join("")).toContain("届いてない");
+    await setDistortionWave(page, TIME_MACHINE_WAVE_THRESHOLD);
+    await stepSomewhere(page);
+    expect(await readDialogues(page)).toEqual([]);
+    expect(await npcGrid()).toEqual(hikariGrid);
+    const targetId = await page.evaluate(() => (window as any).game.scene.getScenes(true)[0].examinables.find((e: any) => e.id).id);
+    const lines: string[] = [];
+    for (let i = 0; i < 5; i++) lines.push(...(await examine(page, targetId)));
+    expect(lines).toHaveLength(5);
+    expect(new Set(lines.slice(0, 4)).size).toBe(4);
+    expect(lines[4]).toBe(lines[0]);
+  });
+});
+test("床の書類の上に立っていても、ヒカリの方を向いていれば、書類を調べずにヒカリと話す", async ({ page }) => {
+  await startFrom(page, "chapter4_start");
+  await readDialogues(page);
+  await enterRoom(page, "oldLab", "north");
+  await readDialogues(page);
+  const prompt = await page.evaluate(() => {
+    const scene = (window as any).game.scene.getScenes(true)[0];
+    const note = scene.examinables.find((e: any) => e.id === "oldLab:doctorNote");
+    const onNote = note.interactions.find((i: any) => i.facing === "left" && note.interactions.filter((j: any) => j.gridX === i.gridX && j.gridY === i.gridY).length > 1);
+    scene.placePlayerAt(onNote.gridX, onNote.gridY, "left");
+    scene.showCompanionSprite("ヒカリ", "walk-hikari", onNote.gridX - 1, onNote.gridY);
+    return scene.interactionPrompt();
+  });
+  expect(prompt).toBe("ヒカリと話す");
+  await tap(page, "z");
+  expect((await readDialogues(page)).join("")).not.toContain("床に書類が散らばってる");
 });

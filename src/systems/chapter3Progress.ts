@@ -4,7 +4,7 @@ import { PROGRESS_KEYS } from "./progressKeys";
 import { CAPTURE_BREAKDOWN_STAGE_COUNTS, CAPTURES_UNTIL_MIRAI_NOTICES, SAE_TALK_WAVE_THRESHOLD, SHADOW_COUNT_FOR_NAOKI_NOTICE, TIME_MACHINE_WAVE_THRESHOLD } from "./gameBalance";
 import { findMemoryEntry, findMemoryGroup, isMemoryUnlocked } from "./memory";
 import { hasSaveSnapshot, saveSnapshot, savesThisLoop } from "./saveData";
-import { getGamePhase } from "../phase/gamePhase";
+import { getGamePhase, isFreeRoamPhase } from "../phase/gamePhase";
 
 // チャプター3（docs/scenario/chapter3.md）の進行状況。巻き戻しをまたいで残るもの（ミライが覚えている
 // 経験）と、1周ごとに戻るもの（その朝の会議で共有した内容など）を分けて、registryに持つ。
@@ -72,10 +72,10 @@ export function isWaitingForRequiredMemoryCheck(scene: Phaser.Scene): boolean {
 export function canSaveNow(scene: Phaser.Scene): boolean {
   return !isWaitingForRequiredMemoryCheck(scene);
 }
-// チャプター3の自由行動に入った時点でセーブが1つもない場合（デバッグ起動など）に、その場の状態を
+// ループの自由行動に入った時点でセーブが1つもない場合（デバッグ起動など）に、その場の状態を
 // 記録しておく。影に捕まったときに、ゲームの最初からやり直しにならないようにする。
-export function captureIfChapter3HasNoSave(scene: Phaser.Scene, gridX: number, gridY: number): void {
-  if (getGamePhase(scene) === "chapter3_morning" && !hasSaveSnapshot(scene)) {
+export function captureIfFreeRoamHasNoSave(scene: Phaser.Scene, gridX: number, gridY: number): void {
+  if (isFreeRoamPhase(getGamePhase(scene)) && !hasSaveSnapshot(scene)) {
     saveSnapshot(scene, gridX, gridY, "eventRefresh");
   }
 }
@@ -182,7 +182,7 @@ export function noticeTimeMachineIfReady(scene: Phaser.Scene): boolean {
 }
 
 // 完全巻き戻しで3月3日の朝へ戻るときに呼ぶ。戻ったことを記録し、初めて戻ったか・世界崩壊から初めて戻ったかを返す。
-export function recordReturnToChapter3Morning(scene: Phaser.Scene, wasWorldCollapsed: boolean): { isFirstReturn: boolean; isFirstReturnFromCollapse: boolean } {
+export function recordReturnToMorning(scene: Phaser.Scene, wasWorldCollapsed: boolean): { isFirstReturn: boolean; isFirstReturnFromCollapse: boolean } {
   const isFirstReturn = !getFlag(scene, KEYS.hasReturnedToMorning);
   scene.registry.set(KEYS.hasReturnedToMorning, true);
   const isFirstReturnFromCollapse = wasWorldCollapsed && !getFlag(scene, KEYS.hasReturnedFromCollapse);

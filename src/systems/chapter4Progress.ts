@@ -1,10 +1,11 @@
 import Phaser from "phaser";
 import { getDistortionWave } from "./distortionWave";
-import { REWIND_SUGGEST_WAVE_THRESHOLD, SAFETY_REWIND_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "./gameBalance";
-import { findMemoryEntry, isMemoryCorrupted, isMemoryUnlocked } from "./memory";
+import { REWIND_SUGGEST_WAVE_THRESHOLD, TIME_MACHINE_WAVE_THRESHOLD } from "./gameBalance";
+import { findMemoryEntry, findMemoryGroup, isMemoryCorrupted, isMemoryUnlocked } from "./memory";
 import { PROGRESS_KEYS } from "./progressKeys";
 import { isWorldCollapsedThisLoop } from "./chapter3Progress";
 import { getGamePhase, type GamePhase } from "../phase/gamePhase";
+import type { Direction } from "./interaction";
 
 // チャプター4（docs/scenario/chapter4.md）の進行状況。
 
@@ -72,20 +73,26 @@ export function takeYujiGreeting(scene: Phaser.Scene): boolean {
   return true;
 }
 
+// ---- 世界崩壊で止まった同行者（chapter4.md 2.6） ----
+// 世界が崩壊すると、同行していたヒカリはその場に止まり、その周の間はそこにいる。話しかけても言葉は届かない。
+export type StoppedFollower = { name: string; textureKey: string; sceneKey: string; gridX: number; gridY: number; facing: Direction };
+export function getStoppedFollowers(scene: Phaser.Scene): StoppedFollower[] {
+  return scene.registry.get(KEYS.followersStoppedByCollapse) ?? [];
+}
+// 同行者がいて、世界が崩壊したのにまだ止まっていなければtrue（崩壊した直後と、崩壊した状態のセーブをロードした直後）。
+export function shouldStopFollowersForCollapse(scene: Phaser.Scene, followerCount: number): boolean {
+  return followerCount > 0 && getGamePhase(scene) === "chapter4_morning" && isWorldCollapsedThisLoop(scene) && getStoppedFollowers(scene).length === 0;
+}
+export function recordFollowersStopped(scene: Phaser.Scene, followers: StoppedFollower[]): void {
+  scene.registry.set(KEYS.followersStoppedByCollapse, followers);
+}
 // ---- 歪曲波が溜まったとき（chapter4.md 2.6） ----
-// suggest：ヒカリが朝に戻ることを勧める（その周で1回）。safetyRewind：ミライが自分でタイムマシンを起動する。
-export type RewindAssist = "suggest" | "safetyRewind" | null;
-export function checkRewindAssist(scene: Phaser.Scene): RewindAssist {
-  if (getGamePhase(scene) !== "chapter4_morning") return null;
-  const wave = getDistortionWave(scene);
-  if (wave >= SAFETY_REWIND_WAVE_THRESHOLD) return "safetyRewind";
-  // 勧めるのは同行しているヒカリ。共有しなかった周はヒカリがいないので勧めない。
-  if (isChapter4UnsharedDay(scene)) return null;
-  if (wave >= REWIND_SUGGEST_WAVE_THRESHOLD && scene.registry.get(KEYS.rewindSuggestedThisLoop) !== true) {
-    scene.registry.set(KEYS.rewindSuggestedThisLoop, true);
-    return "suggest";
-  }
-  return null;
+// 同行しているヒカリが、朝に戻ることを勧めるか（その周で1回）。共有しなかった周と世界崩壊の最中は、ヒカリが同行していないので勧めない。
+export function takeRewindSuggestion(scene: Phaser.Scene): boolean {
+  if (getGamePhase(scene) !== "chapter4_morning" || isChapter4UnsharedDay(scene) || isWorldCollapsedThisLoop(scene)) return false;
+  if (getDistortionWave(scene) < REWIND_SUGGEST_WAVE_THRESHOLD || scene.registry.get(KEYS.rewindSuggestedThisLoop) === true) return false;
+  scene.registry.set(KEYS.rewindSuggestedThisLoop, true);
+  return true;
 }
 export function hasSuggestedRewindThisLoop(scene: Phaser.Scene): boolean {
   return scene.registry.get(KEYS.rewindSuggestedThisLoop) === true;
@@ -98,9 +105,19 @@ export function takeFirstCorruptionNotice(scene: Phaser.Scene): boolean {
   scene.registry.set(KEYS.hasSeenFirstCorruption, true);
   return true;
 }
-// 破損した記憶のグループ（メンバー／ナオキ）を開いたら、案内の移動ロックを解く。
-export function isCorruptionCheckGroup(groupId: string): boolean {
-  return groupId === "naoki";
+// 初めての破損の後、メニューで破損した記憶を見るまで待っている間。メニューは「記憶を確認」だけにする。
+export function isWaitingForCorruptionCheck(scene: Phaser.Scene): boolean {
+  return getGamePhase(scene) === "chapter4_corruption_check";
+}
+// メニューの「記憶を確認」でグループを開いたときに呼ぶ。破損した記憶のグループ（メンバー／ナオキ）なら、見終えた印を付ける。
+export function markCorruptionCheckedIfGroup(scene: Phaser.Scene, groupId: string): void {
+  if (isWaitingForCorruptionCheck(scene) && groupId === findMemoryGroup(NAOKI_SECRET_MEMORY_ID)?.id) scene.registry.set(KEYS.corruptionChecked, true);
+}
+// 破損した記憶を見終えてメニューを閉じたならtrueを返し、印を消す。
+export function takeCorruptionCheckFinished(scene: Phaser.Scene): boolean {
+  if (!isWaitingForCorruptionCheck(scene) || scene.registry.get(KEYS.corruptionChecked) !== true) return false;
+  scene.registry.set(KEYS.corruptionChecked, false);
+  return true;
 }
 
 // ---- 体験版の終わり（chapter4.md 4.1） ----

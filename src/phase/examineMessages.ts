@@ -1,10 +1,10 @@
-import { GamePhase } from "./gamePhase";
+import { GamePhase, getChapter } from "./gamePhase";
 
 // 調べたときの文を、進行状況（フェーズ）ごとに切り替える。部屋の配置データ（layout.json）の文が基本で、
 // ここに書いた部屋・対象だけ、当てはまる時期の文に差し替える。上から順に見て、最初に当てはまったものを使う。
 type Variant = { when: (phase: GamePhase) => boolean; messages: string[] };
 
-const isChapter1 = (phase: GamePhase) => phase === "opening" || phase.startsWith("chapter1");
+const isChapter1 = (phase: GamePhase) => getChapter(phase) === 1;
 
 // チャプター1で、状態キャプチャで初めて歪曲波が出る前（chapter1.mdシーン3より前）。
 const BEFORE_FIRST_WAVE: ReadonlySet<GamePhase> = new Set<GamePhase>([
@@ -14,7 +14,7 @@ const BEFORE_FIRST_WAVE: ReadonlySet<GamePhase> = new Set<GamePhase>([
   "chapter1_timelab_waiting_for_save",
 ]);
 
-const isChapter4 = (phase: GamePhase) => phase.startsWith("chapter4");
+const isChapter4 = (phase: GamePhase) => getChapter(phase) === 4;
 
 const VARIANTS: Record<string, Variant[]> = {
   // チャプター4の博士の旧研究室の謎解き（chapter4.md 2.3）。ソファの走り書きが、メモの置き場所の手がかりになる。
