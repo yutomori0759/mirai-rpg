@@ -2,6 +2,7 @@ import { BaseGameplayScene, Npc } from "./BaseGameplayScene";
 import { SHARED_SPACE } from "./roomLayouts";
 import { getNpcVisitCount } from "../systems/npcVisits";
 import { getGamePhase } from "../phase/gamePhase";
+import { getPresencePhase } from "../systems/chapter4Progress";
 import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPresence";
 import { runChapter1MorningMeeting } from "../events/chapter1MorningMeeting";
 import { runChapter2EmergencyMeeting } from "../events/chapter2EmergencyMeeting";
@@ -74,9 +75,8 @@ export class SharedSpaceScene extends BaseGameplayScene {
     // phase/characterPresence.tsのCHARACTER_PRESENCE_BY_PHASEで一元管理している
     // （chapter1_morningの間だけ配置され、会議イベント（chapter1MorningMeeting.ts）が終わると
     // 5人はそれぞれの研究場所へ散る）。
-    const phase = getGamePhase(this);
     for (const { key, label, pos: [x, y] } of layout.cast) {
-      const location = getRoomPresenceIfPresent(phase, key, this.scene.key, getSharedRequiredCount(this));
+      const location = getRoomPresenceIfPresent(getPresencePhase(this), key, this.scene.key, getSharedRequiredCount(this));
       if (location) {
         this.addNpc(gx + x, gy + y, key, label, location.lineSets, location.unlocksMemory);
       }

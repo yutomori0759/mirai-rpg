@@ -49,6 +49,8 @@ export const PROGRESS_RULES = {
   reachedDemoEnd: remembered("chapter4:reachedDemoEnd"),
   // ---- チャプター4：その周だけの出来事 ----
   yujiGreetedThisLoop: thisLoop("chapter4:yujiGreetedThisLoop", false),
+  // その朝の会議で、研究員たちに共有したか（「特にないよ」を選んだ周はfalse）。
+  chapter4SharedThisLoop: thisLoop("chapter4:sharedThisLoop", false),
   rewindSuggestedThisLoop: thisLoop("chapter4:rewindSuggestedThisLoop", false),
   // ---- 自由行動中に何も操作していない時間。部屋をまたいで数えるが、セーブには含めない ----
   idleElapsedMs: transient("idleWave:elapsedMs"),

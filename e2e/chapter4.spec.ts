@@ -192,3 +192,16 @@ test("向いていない方向のキーを短く押すと振り向くだけで�
   await stepOnce(page, "ArrowRight");
   expect((await state(page)).gridX).toBe(before.gridX + 1);
 });
+
+test("朝の会議で共有しなかった周は、ヒカリが同行せず、手がかりを調べても裏付け探しは進まない", async ({ page }) => {
+  await startFrom(page, "chapter4_first_rewind");
+  await readDialogues(page);
+  await checkCorruptedMemory(page);
+  await choose(page, SHARE_PROMPT, 1);
+  await waitForPhase(page, "chapter4_morning");
+  await readDialogues(page);
+  expect(await page.evaluate(() => [...(window as any).game.scene.getScenes(true)[0].companionSprites.keys()])).toEqual([]);
+  await enterRoom(page, "oldLab", "north");
+  expect(await examine(page, "oldLab:sofa")).toEqual(["……一人じゃ、ちゃんと調べられない。朝の会議で、みんなに話してみよう"]);
+  expect(await registry(page, "chapter4:oldLabClueRead")).not.toBe(true);
+});

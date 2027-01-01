@@ -141,6 +141,11 @@ export const NAOKI_MEASURE_AFTER_GAZE_LINES: DialogueLine[] = [
   { speakerName: "ナオキ", portraitKey: "naoki", text: "同じ何かが、ずっと外から見てる。……そういう話になっちまうな" },
 ];
 
+// 共有しなかった周（研究員たちは何も知らない）に、裏付け探しの手がかりを調べたとき。
+export const SEARCH_ALONE_LINES: DialogueLine[] = [
+  { speakerName: "ミライ", portraitKey: "mirai", text: "……一人じゃ、ちゃんと調べられない。朝の会議で、みんなに話してみよう" },
+];
+
 // 2.3〜2.5：同行しているヒカリに話しかけたとき（ヒント以外）。
 export const HIKARI_MEASURE_HINT_LINES: DialogueLine[] = [
   { speakerName: "ヒカリ", portraitKey: "hikari", text: "この記録の向き、今のミライの周りと比べられないかな。ナオキの測定器なら、測れるかも" },

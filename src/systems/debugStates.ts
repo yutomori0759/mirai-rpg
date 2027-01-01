@@ -20,6 +20,7 @@ import {
   NAOKI_SECRET_MEMORY_ID,
   OBSERVATION_THEORY_MEMORY_ID,
   WAVE_DIRECTION_MEMORY_ID,
+  markChapter4SharedThisLoop,
 } from "./chapter4Progress";
 import { unlockMemory } from "./memory";
 import { PROGRESS_KEYS } from "./progressKeys";
@@ -78,6 +79,7 @@ function chapter4Start(scene: Phaser.Scene): void {
   addDistortionWave(scene, WAVE_INCREMENT_FOR_IDLE_EXPERIMENT);
   unlockAll(scene, [IDLE_EXPERIMENT_MEMORY_ID, NAOKI_SECRET_MEMORY_ID, OBSERVATION_THEORY_MEMORY_ID]);
   setGamePhase(scene, "chapter4_morning");
+  markChapter4SharedThisLoop(scene);
   saveSnapshot(scene, CHAPTER4_START_SEAT.gridX, CHAPTER4_START_SEAT.gridY, "eventRefresh");
 }
 export const DEBUG_STATES = {

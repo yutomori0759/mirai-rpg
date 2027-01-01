@@ -4,7 +4,7 @@ import { REWIND_SUGGEST_WAVE_THRESHOLD, SAFETY_REWIND_WAVE_THRESHOLD, TIME_MACHI
 import { findMemoryEntry, isMemoryCorrupted, isMemoryUnlocked } from "./memory";
 import { PROGRESS_KEYS } from "./progressKeys";
 import { isWorldCollapsedThisLoop } from "./chapter3Progress";
-import { getGamePhase } from "../phase/gamePhase";
+import { getGamePhase, type GamePhase } from "../phase/gamePhase";
 
 // チャプター4（docs/scenario/chapter4.md）の進行状況。
 
@@ -27,6 +27,21 @@ export function getUnlockedChapter4RequiredIds(scene: Phaser.Scene): string[] {
 }
 function hasAllChapter4RequiredMemories(scene: Phaser.Scene): boolean {
   return getUnlockedChapter4RequiredIds(scene).length === CHAPTER4_REQUIRED_MEMORIES.length;
+}
+
+// ---- その朝に共有したか ----
+// 共有しなかった周は、研究員たちは何も知らない。チャプター3の最初の朝と同じように過ごし、ヒカリも同行しない。
+// 裏付け探しは進まず、研究所を歩き回るだけになる。
+// TODO: 共有しない選択を活かす場面ができたら、この周の扱いを作り直す。
+export function markChapter4SharedThisLoop(scene: Phaser.Scene): void {
+  scene.registry.set(KEYS.chapter4SharedThisLoop, true);
+}
+export function isChapter4UnsharedDay(scene: Phaser.Scene): boolean {
+  return getGamePhase(scene) === "chapter4_morning" && scene.registry.get(KEYS.chapter4SharedThisLoop) !== true;
+}
+// 研究員の居場所と同行者を決めるときのフェーズ。共有しなかった周は、チャプター3の最初の朝と同じにする。
+export function getPresencePhase(scene: Phaser.Scene): GamePhase {
+  return isChapter4UnsharedDay(scene) ? "chapter3_morning" : getGamePhase(scene);
 }
 
 // ---- 博士の旧研究室の謎解き（chapter4.md 2.3） ----
@@ -64,6 +79,8 @@ export function checkRewindAssist(scene: Phaser.Scene): RewindAssist {
   if (getGamePhase(scene) !== "chapter4_morning") return null;
   const wave = getDistortionWave(scene);
   if (wave >= SAFETY_REWIND_WAVE_THRESHOLD) return "safetyRewind";
+  // 勧めるのは同行しているヒカリ。共有しなかった周はヒカリがいないので勧めない。
+  if (isChapter4UnsharedDay(scene)) return null;
   if (wave >= REWIND_SUGGEST_WAVE_THRESHOLD && scene.registry.get(KEYS.rewindSuggestedThisLoop) !== true) {
     scene.registry.set(KEYS.rewindSuggestedThisLoop, true);
     return "suggest";
@@ -106,6 +123,9 @@ export function getChapter4Hint(scene: Phaser.Scene): string {
     return wave >= TIME_MACHINE_WAVE_THRESHOLD
       ? "目標：何かがおかしい……。タイムマシンで、朝に戻らないと"
       : "目標：何かがおかしい……。歪曲波を溜めて、朝に戻らないと";
+  }
+  if (isChapter4UnsharedDay(scene)) {
+    return "目標：今日はみんな何も知らない。タイムマシンで朝に戻り、会議で共有しよう";
   }
   if (hasAllChapter4RequiredMemories(scene)) {
     return wave >= TIME_MACHINE_WAVE_THRESHOLD

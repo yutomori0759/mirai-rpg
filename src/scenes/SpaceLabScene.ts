@@ -6,6 +6,7 @@ import {
 import { getGamePhase } from "../phase/gamePhase";
 import { continueChapter2Daytime } from "../events/chapter2Daytime";
 import { continueFirstShadowInSpaceLab } from "../events/chapter3Loop";
+import { getPresencePhase } from "../systems/chapter4Progress";
 import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPresence";
 import { getSharedRequiredCount } from "../systems/chapter3Progress";
 
@@ -48,9 +49,8 @@ export class SpaceLabScene extends BaseGameplayScene {
 
     // NPC：ナオキ。居場所と会話データはphase/characterPresence.tsで管理している。
     // TODO: 実験中の入室制限は、制限する時期がシナリオで決まっていないため未実装。
-    const phase = getGamePhase(this);
     for (const { key, label, pos: [x, y] } of layout.cast ?? []) {
-      const location = getRoomPresenceIfPresent(phase, key as StaffCharacter, this.scene.key, getSharedRequiredCount(this));
+      const location = getRoomPresenceIfPresent(getPresencePhase(this), key as StaffCharacter, this.scene.key, getSharedRequiredCount(this));
       if (location) {
         this.addNpc(gx + x, gy + y, key, label, location.lineSets);
       }

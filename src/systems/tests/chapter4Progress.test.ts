@@ -8,6 +8,7 @@ import {
   WAVE_DIRECTION_MEMORY_ID,
   checkRewindAssist,
   getChapter4Hint,
+  getPresencePhase,
   hasReadOldLabClue,
   markOldLabClueRead,
   isChapter4HintMilestone,
@@ -132,5 +133,33 @@ describe("チャプターをまたぐ任意の記憶", () => {
     for (let i = 0; i < CAPTURES_UNTIL_MIRAI_NOTICES; i++) recordChapter3Capture(scene);
     unlockMemory(scene, CAPTURE_RAISES_WAVE_MEMORY_ID);
     expect((await followerTalk(scene))?.lines).not.toEqual(HIKARI_CAPTURE_RAISES_WAVE_LINES);
+  });
+});
+describe("共有しなかった周", () => {
+  function unsharedScene() {
+    const scene = chapter4Scene();
+    rewindWorldToMorning(scene);
+    setGamePhase(scene, "chapter4_morning");
+    return scene;
+  }
+  test("朝の会議で共有しなかった周は、研究員の居場所と同行者がチャプター3の最初の朝と同じになる", () => {
+    expect(getPresencePhase(chapter4Scene())).toBe("chapter4_morning");
+    expect(getPresencePhase(unsharedScene())).toBe("chapter3_morning");
+  });
+  test("ヒカリが同行していないので、朝に戻ることを勧めない（危険な量での起動は残る）", () => {
+    const scene = unsharedScene();
+    setDistortionWave(scene, REWIND_SUGGEST_WAVE_THRESHOLD);
+    expect(checkRewindAssist(scene)).toBe(null);
+    setDistortionWave(scene, SAFETY_REWIND_WAVE_THRESHOLD);
+    expect(checkRewindAssist(scene)).toBe("safetyRewind");
+  });
+  test("裏付け探しの手がかりを調べても進まず、目的欄は朝の会議での共有を勧める", async () => {
+    const { getChapter4ExamineEvent } = await import("../../events/chapter4");
+    const { SEARCH_ALONE_LINES } = await import("../../events/chapter4Dialogues");
+    const scene = unsharedScene();
+    const talkScene = scene as unknown as BaseGameplayScene;
+    expect(getChapter4ExamineEvent(talkScene, "oldLab:sofa", [])?.lines).toEqual(SEARCH_ALONE_LINES);
+    expect(hasReadOldLabClue(scene)).toBe(false);
+    expect(getChapter4Hint(scene)).toContain("会議で共有しよう");
   });
 });

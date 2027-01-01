@@ -30,6 +30,7 @@ import {
   LOCKED_DOOR_MESSAGE,
 } from "../phase/gamePhase";
 import { getMiraiFollowers } from "../phase/characterPresence";
+import { getPresencePhase } from "../systems/chapter4Progress";
 import { rewindWorldToMorning } from "../systems/rewind";
 import { TILE_SIZE_PX } from "./roomLayouts";
 import { DASH_MOVE_DURATION_MS, ENEMY_MOVE_SPEED_PX_PER_SEC, MOVE_DURATION_MS, TURN_BEFORE_WALK_MS, WAVE_INCREMENT_PER_LOAD, WAVE_INCREMENT_PER_MOVE, WAVE_INCREMENT_PER_SAVE } from "../systems/gameBalance";
@@ -184,6 +185,13 @@ const MIRAI_TEXTURE_KEYS_BY_DIRECTION: Record<Direction, MiraiDirectionTextureKe
   left: { idle: "mirai_left_idle", stepRight: "mirai_left_step_right", stepLeft: "mirai_left_step_left" },
   right: { idle: "mirai_right_idle", stepRight: "mirai_right_step_right", stepLeft: "mirai_right_step_left" },
 };
+
+// 同行者の歩行の絵（walk.pngの何枚目か）。ミライが今出している足（直立・右足前・左足前）に揃える。
+function followerWalkFrame(direction: Direction, miraiTextureKey: string): number {
+  const step = Object.values(MIRAI_TEXTURE_KEYS_BY_DIRECTION).reduce<number>((found, keys) =>
+    miraiTextureKey === keys.stepRight ? 1 : miraiTextureKey === keys.stepLeft ? 2 : found, 0);
+  return walkFrame(direction) + step;
+}
 
 const MIRAI_ASSET_PATHS_BY_DIRECTION: Record<Direction, MiraiDirectionTextureKeys> = {
   down: {
@@ -341,6 +349,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   private hasShownGarbledLine = false;
   private enemiesMoveDuringCutscene = false;
   private companionGrids = new Map<string, Tile>();
+  // 同行者が最後に歩いた向き。立ち止まったときの姿勢に使う。
+  private followerFacings = new Map<string, Direction>();
 
   // メニュー（画面右側のパネル）関連
   private menuKey!: Phaser.Input.Keyboard.Key; // Enterキーでメニューを開閉する
@@ -369,6 +379,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.triggerZones = [];
     this.companionSprites = new Map<string, Phaser.GameObjects.Sprite>();
     this.companionGrids = new Map<string, Tile>();
+    this.followerFacings = new Map<string, Direction>();
     this.enemiesMoveDuringCutscene = false;
     this.enemies = [];
     this.wasBeingChased = false;
@@ -1122,6 +1133,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   private stopPlayerWalkAnimation(): void {
     this.player.anims.stop();
     this.player.setTexture(MIRAI_TEXTURE_KEYS_BY_DIRECTION[this.facingDirection].idle);
+    this.stopFollowersWalking();
   }
 
   // 時間研究室の南北どちらから入っても、入口の横から同行者が歩き出せるようにする。
@@ -1186,7 +1198,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 多くの場合明示的に呼ぶ必要はないが、同じ部屋の中で退場させたい場合に使う。
   private placeFollowersBehindPlayer(): void {
     const { dx, dy } = DIRECTION_VECTORS[this.facingDirection];
-    getMiraiFollowers(getGamePhase(this)).forEach(({ name, textureKey }, i) => {
+    getMiraiFollowers(getPresencePhase(this)).forEach(({ name, textureKey }, i) => {
       const grid = { gridX: this.playerGridX - dx * (i + 1), gridY: this.playerGridY - dy * (i + 1) };
       this.showCompanionSprite(name, "walk-" + textureKey, grid.gridX, grid.gridY);
       this.companionSprites.get(name)!.setFrame(walkFrame(this.facingDirection));
@@ -1194,9 +1206,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     });
   }
 
+  // ミライの後ろを付いてくる同行者を1マス進める。足の運びは、ミライの歩行アニメーションと同じ足に揃える
+  // （マスごとに数え直すと、同じ足ばかり出たり、ダッシュで止まった姿勢のまま滑ったりするため）。
   private moveFollowersAfterPlayer(vacated: Tile, durationMs: number): void {
     let next = vacated;
-    for (const { name } of getMiraiFollowers(getGamePhase(this))) {
+    for (const { name } of getMiraiFollowers(getPresencePhase(this))) {
       const sprite = this.companionSprites.get(name);
       const from = this.companionGrids.get(name);
       if (!sprite || !from) return;
@@ -1205,6 +1219,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.companionGrids.set(name, to);
       if (from.gridX === to.gridX && from.gridY === to.gridY) continue;
       const direction = face(from, to);
+      this.followerFacings.set(name, direction);
       this.tweens.addCounter({
         from: 0, to: 1, duration: durationMs,
         onUpdate: (tween) => {
@@ -1213,11 +1228,18 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
             this.gridToPx(from.gridX + (to.gridX - from.gridX) * t),
             this.characterFootPx(from.gridY + (to.gridY - from.gridY) * t),
           );
-          sprite.setFrame(walkFrame(direction, t * durationMs + 80));
+          sprite.setFrame(followerWalkFrame(direction, this.player.texture.key));
           this.updateCharacterDepth(sprite);
         },
-        onComplete: () => sprite.setFrame(walkFrame(direction)),
       });
+    }
+  }
+
+  // ミライが立ち止まったときに、同行者も立ち止まった姿勢に戻す。
+  private stopFollowersWalking(): void {
+    for (const { name } of getMiraiFollowers(getPresencePhase(this))) {
+      const direction = this.followerFacings.get(name);
+      if (direction) this.companionSprites.get(name)?.setFrame(walkFrame(direction));
     }
   }
 
@@ -1724,6 +1746,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       npc.sprite.setVisible(false);
       npc.nameText.setVisible(false);
     });
+    this.setFollowersVisible(false);
     this.chaseOverlay.setVisible(true);
   }
 
@@ -1737,6 +1760,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       npc.sprite.setVisible(true);
       npc.nameText.setVisible(true);
     });
+    this.setFollowersVisible(true);
     this.chaseOverlay.setVisible(false);
   }
 
@@ -2022,10 +2046,15 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     }
   }
 
+  // 帳の中では、同行者もミライの前から消える（docs/enemies.md）。
+  private setFollowersVisible(visible: boolean): void {
+    for (const { name } of getMiraiFollowers(getPresencePhase(this))) this.companionSprites.get(name)?.setVisible(visible);
+  }
+
   // 指定したマスにいる、ミライに同行中のキャラの名前。いなければnull。
   private findFollowerAt(gridX: number, gridY: number): string | null {
     for (const [name, grid] of this.companionGrids) {
-      if (grid.gridX === gridX && grid.gridY === gridY && getMiraiFollowers(getGamePhase(this)).some((f) => f.name === name)) return name;
+      if (grid.gridX === gridX && grid.gridY === gridY && getMiraiFollowers(getPresencePhase(this)).some((f) => f.name === name)) return name;
     }
     return null;
   }

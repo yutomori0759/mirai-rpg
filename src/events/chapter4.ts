@@ -24,6 +24,8 @@ import {
   markReachedDemoEnd,
   takeFirstCorruptionNotice,
   hasFoundLogMachine,
+  isChapter4UnsharedDay,
+  markChapter4SharedThisLoop,
   markLogMachineFound,
   takeYujiGreeting,
 } from "../systems/chapter4Progress";
@@ -64,6 +66,7 @@ import {
   OLD_LAB_DOCTOR_NOTE_LINES,
   OLD_LAB_NOTE_HINT_LINES,
   OLD_LAB_SOFA_HINT_LINES,
+  SEARCH_ALONE_LINES,
 } from "./chapter4Dialogues";
 
 type TalkEvent = { lines: DialogueLine[]; onEnd?: () => void };
@@ -101,6 +104,7 @@ export function runChapter4OpeningMeeting(scene: SharedSpaceScene, deskGridX: nu
 function startChapter4FreeRoam(scene: SharedSpaceScene, deskGridX: number, deskGridY: number): void {
   const seat = getMiraiMeetingSeat(deskGridX, deskGridY);
   setGamePhase(scene, "chapter4_morning");
+  markChapter4SharedThisLoop(scene);
   scene.captureStateForEvent(seat.gridX, seat.gridY);
   scene.playWhiteFlash(() => {
     scene.scene.start("SharedSpaceScene", { startWithWhiteFlash: true, spawnGridX: seat.gridX, spawnGridY: seat.gridY, facingDirection: "right" });
@@ -111,6 +115,7 @@ function startChapter4FreeRoam(scene: SharedSpaceScene, deskGridX: number, deskG
 export function getChapter4TalkEvent(scene: BaseGameplayScene, npcName: string): TalkEvent | null {
   if (getGamePhase(scene) !== "chapter4_morning") return null;
   if (isWorldCollapsedThisLoop(scene)) return getCollapsedTalkEvent(scene);
+  if (isChapter4UnsharedDay(scene)) return npcName === "ヒカリ" ? getPendingOptionalMemoryTalk(scene) : null;
   if (npcName === "ナオキ" && isMemoryUnlocked(scene, FIRST_UNIT_LOG_MEMORY_ID) && !isMemoryUnlocked(scene, WAVE_DIRECTION_MEMORY_ID)) {
     return {
       lines: NAOKI_MEASURE_LINES,
@@ -150,6 +155,7 @@ export function getChapter4FollowerTalk(scene: BaseGameplayScene, name: string):
 export function getChapter4ExamineEvent(scene: BaseGameplayScene, targetId: string, defaultLines: DialogueLine[]): TalkEvent | null {
   if (getGamePhase(scene) !== "chapter4_morning") return null;
   const [room, target] = targetId.split(":");
+  if (isChapter4UnsharedDay(scene)) return isSearchTarget(scene, room, target) ? { lines: SEARCH_ALONE_LINES } : null;
   if (room === "oldLab" && !isMemoryUnlocked(scene, DOCTOR_NOTE_MEMORY_ID)) return getOldLabExamineEvent(scene, target, defaultLines);
   if (room === "devRoom" && target === "files") {
     if (!isMemoryUnlocked(scene, DOCTOR_NOTE_MEMORY_ID)) return { lines: LOG_BEFORE_NOTE_LINES };
@@ -159,6 +165,12 @@ export function getChapter4ExamineEvent(scene: BaseGameplayScene, targetId: stri
     }
   }
   return null;
+}
+
+// 裏付け探しの手がかりになる物（まだ調べ終えていないもの）。
+function isSearchTarget(scene: BaseGameplayScene, room: string, target: string): boolean {
+  if (room === "oldLab") return (target === OLD_LAB_CLUE_TARGET || target === OLD_LAB_NOTE_TARGET) && !isMemoryUnlocked(scene, DOCTOR_NOTE_MEMORY_ID);
+  return room === "devRoom" && target === "files" && isMemoryUnlocked(scene, DOCTOR_NOTE_MEMORY_ID) && !isMemoryUnlocked(scene, FIRST_UNIT_LOG_MEMORY_ID);
 }
 
 function getOldLabExamineEvent(scene: BaseGameplayScene, target: string, defaultLines: DialogueLine[]): TalkEvent | null {
@@ -199,7 +211,7 @@ export function runLogMatching(scene: BaseGameplayScene): void {
 
 // ---- 2.4：開発室に、その周で初めて入ったとき ----
 export function greetInDevRoom(scene: BaseGameplayScene): void {
-  if (getGamePhase(scene) !== "chapter4_morning" || isWorldCollapsedThisLoop(scene) || !takeYujiGreeting(scene)) return;
+  if (getGamePhase(scene) !== "chapter4_morning" || isWorldCollapsedThisLoop(scene) || isChapter4UnsharedDay(scene) || !takeYujiGreeting(scene)) return;
   scene.fadeOutWhiteFlash(() => scene.startEventDialogue(DEV_ROOM_YUJI_GREETING_LINES));
 }
 
@@ -250,6 +262,7 @@ export function runChapter4LoopMeeting(scene: SharedSpaceScene, deskGridX: numbe
           lines: [...CHAPTER4_SHARE_NARRATION_LINES, ...closing, ...(isComplete ? [observerChoiceLine(scene)] : [])],
           onSelect: () => {
             setSharedRequiredCount(scene, shared.length);
+            markChapter4SharedThisLoop(scene);
             unlockPendingOptionalMemories(scene);
           },
         },

@@ -4,6 +4,7 @@ import {
   TIME_LAB,
 } from "./roomLayouts";
 import { GamePhase, getGamePhase } from "../phase/gamePhase";
+import { getPresencePhase } from "../systems/chapter4Progress";
 import { getRoomPresenceIfPresent, StaffCharacter } from "../phase/characterPresence";
 import { getSharedRequiredCount } from "../systems/chapter3Progress";
 import {
@@ -104,13 +105,12 @@ export class TimeLabScene extends BaseGameplayScene {
     this.updateWallColor();
 
     // NPC：ヒカリ（チャプター3ではサエも来ることがある）。居場所と会話データはphase/characterPresence.tsで管理している。
-    const phase = getGamePhase(this);
     for (const { key, label, pos: [x, y] } of layout.cast ?? []) {
       if (key === "hikari") {
         this.hikariGridX = gx + x;
         this.hikariGridY = gy + y;
       }
-      const location = getRoomPresenceIfPresent(phase, key as StaffCharacter, this.scene.key, getSharedRequiredCount(this));
+      const location = getRoomPresenceIfPresent(getPresencePhase(this), key as StaffCharacter, this.scene.key, getSharedRequiredCount(this));
       if (location) {
         this.addNpc(gx + x, gy + y, key, label, location.lineSets);
       }
