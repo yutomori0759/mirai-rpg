@@ -1,6 +1,6 @@
+/// <reference types="vite/client" />
 import { createGameOver, captureSound } from "../systems/ui/gameOver";
 import { createShadow } from "../systems/ui/lcdShadow";
-/// <reference types="vite/client" />
 import { face, route, walkFrame, type Tile } from "../systems/eventWalk";
 import Phaser from "phaser";
 import {
