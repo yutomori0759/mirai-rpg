@@ -21,8 +21,8 @@ const config: Phaser.Types.Core.GameConfig = {
   height: 600,
   backgroundColor: "#100f1e",
   pixelArt: true,
-  // 配列の先頭のシーンが最初に起動する。DebugStartSceneが、URLの?debugPhase=xxxを見て
-  // 通常起動（TitleScene）かデバッグ起動（指定フェーズの部屋）かを振り分ける。
+  // 配列の先頭のシーンが最初に起動する。DebugStartSceneが、URLの?debugState=xxxを見て
+  // 通常起動（TitleScene）かデバッグ起動（プリセットの部屋）かを振り分ける。
   scene: [
     DebugStartScene,
     TitleScene,

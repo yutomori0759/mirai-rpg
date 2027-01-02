@@ -81,6 +81,11 @@ function chapter4Start(scene: Phaser.Scene): void {
   markChapter4SharedThisLoop(scene);
 }
 export const DEBUG_STATES = {
+  chapter1_start: {
+    description: "ゲームを始めてオープニングを見終え、ミライの部屋で目覚めたところ。",
+    sceneKey: "MiraisRoomScene",
+    apply: () => {},
+  },
   chapter2_start: {
     description: "チャプター1の終わりにタイムマシンで戻り、チャプター2の朝に目覚めたところ。",
     sceneKey: "MiraisRoomScene",
@@ -118,7 +123,7 @@ export const DEBUG_STATES = {
     },
   },
   chapter3_before_full_share: {
-    description: "必須の記憶のうち研究員から聞く2つを集め、初めてタイムマシンで朝に戻ったところ。目覚めると3つ目が解放され、会議で全部共有できる。",
+    description: "必須の記憶のうち研究員から聞く2つを集め、初めてタイムマシンで朝に戻ったところ。目覚めると3つ目が解放され、会議で全部共有すると、そのままチャプター4の最初の会議に続く。",
     sceneKey: "MiraisRoomScene",
     apply: chapter3BeforeFullShare,
   },

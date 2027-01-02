@@ -13,13 +13,18 @@ import { getGamePhase } from "../../phase/gamePhase";
 import { PROGRESS_KEYS } from "../progressKeys";
 import { CHAPTER4_REQUIRED_MEMORIES, DOCTOR_NOTE_MEMORY_ID, FIRST_UNIT_LOG_MEMORY_ID, NAOKI_SECRET_MEMORY_ID, takeFirstCorruptionNotice } from "../chapter4Progress";
 import { hasSaveSnapshot } from "../saveData";
-import { isMemoryCorrupted, isMemoryUnlocked } from "../memory";
+import { ALL_MEMORY_IDS, findMemoryEntry, isMemoryCorrupted, isMemoryUnlocked } from "../memory";
 function sceneFrom(name: DebugStateName) {
   const scene = createTestScene();
   DEBUG_STATES[name].apply(scene);
   return scene;
 }
 describe("途中の状態から始めるプリセット", () => {
+  test("チャプター1の始まりは、ゲームを始めたばかりの状態（オープニングの後、最初から知っている記憶だけ）", () => {
+    const scene = sceneFrom("chapter1_start");
+    expect(getGamePhase(scene)).toBe("opening");
+    expect(ALL_MEMORY_IDS.filter((id) => isMemoryUnlocked(scene, id) && !findMemoryEntry(id)?.initiallyUnlocked)).toEqual([]);
+  });
   test("チャプター3の始まりでは、鍵マークの記憶を見るまで動けない", () => {
     expect(isWaitingForRequiredMemoryCheck(sceneFrom("chapter3_start"))).toBe(true);
   });

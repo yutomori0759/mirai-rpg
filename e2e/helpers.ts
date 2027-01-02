@@ -18,15 +18,9 @@ export type GameState = {
   loopNo: number;
 };
 
-export async function startAt(page: Page, phase: string): Promise<void> {
-  await startWithQuery(page, `debugPhase=${phase}`);
-}
 // 記憶や進行状況も含めた途中の状態（src/systems/debugStates.ts）から始める。
 export async function startFrom(page: Page, debugState: DebugStateName): Promise<void> {
-  await startWithQuery(page, `debugState=${debugState}`);
-}
-async function startWithQuery(page: Page, query: string): Promise<void> {
-  await page.goto(`/?${query}`);
+  await page.goto(`/?debugState=${debugState}`);
   await page.waitForFunction(() => {
     const game = (window as any).game;
     const scene = game?.scene.getScenes(true)[0];

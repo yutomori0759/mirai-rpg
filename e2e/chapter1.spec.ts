@@ -6,7 +6,7 @@ import {
   isMemoryUnlocked,
   readDialogues,
   saveFromMenu,
-  startAt,
+  startFrom,
   state,
   talkTo,
   tap,
@@ -17,7 +17,7 @@ import {
 
 // chapter1.md：朝の挨拶から、初めて時間を戻してチャプター2の朝に目覚めるまで。
 test("チャプター1を最後まで通せる", async ({ page }) => {
-  await startAt(page, "chapter1_morning");
+  await startFrom(page, "chapter1_start");
   await readDialogues(page);
   await enterRoom(page, "shared", "hall");
 
