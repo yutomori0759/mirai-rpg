@@ -183,13 +183,19 @@ test("影に捕まっても、ロードでセーブした時点に戻れる", as
   await startChapter3Free(page);
   await saveFromMenu(page);
   const saved = await state(page);
-  await hold(page, "ArrowDown", 400);
+  await enterRoom(page, "hall", "shared");
   await page.evaluate(() => {
     const scene = (window as any).game.scene.getScenes(true)[0];
     scene.spawnScriptedEnemyAtGrid(scene.playerGridX + 1, scene.playerGridY);
   });
-  await page.waitForFunction(() => (window as any).game.scene.getScenes(true)[0].isGameOver === true);
-  await tap(page, "z");
+  await page.waitForFunction(() => (window as any).game.scene.getScenes(true)[0]?.isGameOver === true);
+  if (await page.evaluate(() => (window as any).game.scene.getScenes(true)[0].gameOver.needsOK)) {
+    await page.waitForFunction(() => (window as any).game.scene.getScenes(true)[0].gameOver.complete);
+    await page.locator("canvas").click({ position: { x: 400, y: 345 } });
+  } else {
+    await tap(page, "z");
+  }
+  await page.waitForFunction(() => (window as any).game.scene.getScenes(true)[0]?.isGameOver === false);
   await waitForScene(page, saved.sceneKey);
   const loaded = await state(page);
   expect(loaded.isGameOver).toBe(false);
