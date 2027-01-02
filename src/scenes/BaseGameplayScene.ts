@@ -466,6 +466,10 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       this.terminal.click(pointer.x, pointer.y);
     });
 
+    this.input.keyboard!.on("keydown", (event: KeyboardEvent) => {
+      if (!this.gameOver || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (/^(Arrow(Up|Down|Left|Right)|[wasd])$/i.test(event.key)) this.gameOver.rejectMove();
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.gameOver?.destroy());
     this.buildChaseOverlay();
     this.buildWhiteFlashOverlay();
@@ -1452,8 +1456,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 毎フレーム（通常1秒60回）呼ばれ続ける。「今の状態」を毎回更新する処理。
   update(_time: number, delta: number): void {
     if (this.isGameOver) {
-      this.gameOver?.update(delta);
-      if (Phaser.Input.Keyboard.JustDown(this.interactKey) && this.gameOver?.accepts()) {
+      const autoResume = this.gameOver?.update(delta);
+      if (autoResume || (Phaser.Input.Keyboard.JustDown(this.interactKey) && this.gameOver?.accepts())) {
         this.confirmGameOverSelection();
       }
       return;
