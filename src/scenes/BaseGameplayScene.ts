@@ -1,3 +1,5 @@
+import { createGameOver, captureSound } from "../systems/ui/gameOver";
+import { createShadow } from "../systems/ui/lcdShadow";
 /// <reference types="vite/client" />
 import { face, route, walkFrame, type Tile } from "../systems/eventWalk";
 import Phaser from "phaser";
@@ -83,12 +85,8 @@ window.addEventListener("blur", () => {
   isDashKeyHeld = false;
 });
 
-// 敵（黒い影）の見た目の大きさ（1マスよりやや小さくして、プレイヤーと重なっても分かりやすくする）
+// 影の当たり判定の幅。表示サイズとは独立させる。
 const ENEMY_SIZE_PX = TILE_SIZE_PX * 0.8;
-
-// 敵の表示色。背景が暗い部屋や、帳の暗転オーバーレイと重なっても見やすいよう赤系にしている。
-const ENEMY_COLOR = 0xcc1a1a;
-
 
 // チャプター3で巻き戻したとき、初めて3月3日の朝に戻ったかどうか（起床の独り言を変えるため）。
 
@@ -155,12 +153,7 @@ type TriggerZone = {
   hasFired: boolean;
 };
 
-// 敵（docs/enemies.mdの「黒い影」の仮実装）。見た目はまだ黒い四角形のみ。
-// マス単位ではなく自由なピクセル座標でゆっくりプレイヤーに向かって移動する
-// （壁やタイルとの当たり判定は今回のスコープ外。壁をすり抜ける前提の仮実装）。
-type Enemy = {
-  shape: Phaser.GameObjects.Rectangle;
-};
+type Enemy = ReturnType<typeof createShadow>;
 
 // 上下左右の4方向。向きの管理と移動先マスの計算に使う。
 
@@ -304,12 +297,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // exitChasingMode()（NPC再表示・画面を明るく戻す）を呼ぶために使う。
   private wasBeingChased = false;
 
-  // ゲームオーバー画面（影に接触したあとの「ロード」選択画面）が開いているかどうか
   private isGameOver = false;
-  private gameOverContainer!: Phaser.GameObjects.Container;
-  private gameOverMessageText!: Phaser.GameObjects.Text;
-  private gameOverOptionTexts: Phaser.GameObjects.Text[] = [];
-  private selectedGameOverIndex = 0;
+  private gameOver?: ReturnType<typeof createGameOver>;
 
   // 影に追われている間（帳の中）、画面を薄暗くする半透明オーバーレイ。
   // 影が秩序維持者として「対象以外の生命体を干渉外に置く」演出の一部（docs/enemies.md参照）。
@@ -400,7 +389,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.onEventDialogueEnd = null;
 
     this.isGameOver = false;
-    this.selectedGameOverIndex = 0;
+    this.gameOver = undefined;
     // buildRoom()内（各部屋の操作説明テキストなど）からもUI登録を呼べるよう、先にリセットする
     this.uiGameObjects = [];
     this.worldGameObjects = [];
@@ -468,12 +457,16 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.registerUiGameObject(this.terminal.image);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.terminal.destroy);
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (this.isGameOver || this.isCutsceneLocked) return;
+      if (this.isGameOver) {
+        if (this.gameOver?.accepts(pointer)) this.confirmGameOverSelection();
+        return;
+      }
+      if (this.isCutsceneLocked) return;
       if (!this.activeDialogue && isAutoplayPhase(getGamePhase(this))) return;
       this.terminal.click(pointer.x, pointer.y);
     });
 
-    this.buildGameOverOverlay();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.gameOver?.destroy());
     this.buildChaseOverlay();
     this.buildWhiteFlashOverlay();
     if (data?.startWithWhiteFlash || data?.startWithBlackout) {
@@ -662,74 +655,14 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.terminal.notify("system", text);
   }
 
-  /**
-   * 影に接触したときに表示する、画面全体を覆うゲームオーバーのオーバーレイを作る。
-   * 最初は非表示にしておき、triggerGameOver()で表示する。
-   */
-  private buildGameOverOverlay(): void {
-    this.gameOverContainer = this.registerUiGameObject(this.add.container(0, 0));
-    this.gameOverContainer.setDepth(200); // メニューより更に手前に表示する
-    this.gameOverContainer.setScrollFactor(0);
-
-    const background = this.add.rectangle(0, 0, 800, 600, 0x000000, 0.85).setOrigin(0, 0);
-    this.gameOverContainer.add(background);
-
-    this.gameOverMessageText = this.add
-      .text(400, 220, "ゲームオーバー", {
-        fontSize: "22px",
-        color: "#ffffff",
-        align: "center",
-      })
-      .setOrigin(0.5);
-    this.gameOverContainer.add(this.gameOverMessageText);
-
-    this.gameOverContainer.setVisible(false);
-  }
-
-  // 敵がプレイヤーに接触したときに呼ぶ。ゲームオーバーのオーバーレイを表示し、
-  // 以降の移動・調べる・会話・メニュー操作を止める（update()の先頭でisGameOverを見て止める）。
   private triggerGameOver(): void {
-    if (this.isGameOver) {
-      return; // 既にゲームオーバー処理中なら何もしない（多重発火防止）
-    }
+    if (this.isGameOver) return;
     this.isGameOver = true;
-    this.selectedGameOverIndex = 0;
-    this.gameOverContainer.setVisible(true);
-    this.renderGameOverOptions();
-  }
-
-  // ゲームオーバー画面の選択肢（ロード／セーブが無ければメッセージのみ）を描画し直す。
-  private renderGameOverOptions(): void {
-    this.gameOverOptionTexts.forEach((text) => text.destroy());
-    this.gameOverOptionTexts = [];
-
-    const labels = hasSaveSnapshot(this)
-      ? ["ロード"]
-      : ["セーブデータがない……ゲームをやり直す"];
-    const startY = 320;
-    const lineHeight = 36;
-
-    labels.forEach((label, index) => {
-      const isSelected = index === this.selectedGameOverIndex;
-      const text = this.add
-        .text(400, startY + index * lineHeight, label, {
-          fontSize: "18px",
-          color: isSelected ? "#ffff66" : "#ffffff",
-        })
-        .setOrigin(0.5);
-      this.gameOverOptionTexts.push(text);
-      this.gameOverContainer.add(text);
-      this.cameras.main.ignore(text); // menuContainerの項目と同じ理由で、動的生成分は個別にignore()する
+    this.gameOver = createGameOver(this, () => {
+      this.player.setVisible(false);
+      this.enemies.forEach(({ shape }) => shape.setVisible(false));
+      this.terminal.image.setVisible(false);
     });
-  }
-
-  // ゲームオーバー画面での入力処理。update()から、isGameOverの間だけ呼ばれる。
-  // 今は選択肢が1つだけ（ロード、またはセーブが無ければやり直しのみ）なので上下キーは使わないが、
-  // 将来選択肢が増えることを見据えてmenuと同じ構造にしている。
-  private handleGameOverInput(): void {
-    if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-      this.confirmGameOverSelection();
-    }
   }
 
   // ゲームオーバー画面で選択を決定したときの処理。
@@ -743,7 +676,8 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     notifications(this, true);
 
     this.isGameOver = false;
-    this.gameOverContainer.setVisible(false);
+    this.gameOver?.destroy();
+    this.gameOver = undefined;
 
     if (loaded) {
       this.scene.start(loaded.sceneKey, {
@@ -1061,6 +995,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // ミライの表示に使う4方向×3枚（直立／右足前／左足前）を読み込む。各部屋のpreload()から呼ぶ。
   protected loadMiraiTextures(): void {
     preloadTerminal(this);
+    if (!this.cache.audio.exists(captureSound)) this.load.audio(captureSound, "assets/audio/capture.wav");
     for (const id of ["hikari", "yuji", "naoki", "sae", "tadayuki", "shizuku"]) {
       if (!this.textures.exists("walk-" + id)) {
         this.load.spritesheet("walk-" + id, "assets/placeholder/characters/" + id + "/walk.png",
@@ -1516,6 +1451,14 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // 毎フレーム（通常1秒60回）呼ばれ続ける。「今の状態」を毎回更新する処理。
   update(_time: number, delta: number): void {
+    if (this.isGameOver) {
+      this.gameOver?.update(delta);
+      if (Phaser.Input.Keyboard.JustDown(this.interactKey) && this.gameOver?.accepts()) {
+        this.confirmGameOverSelection();
+      }
+      return;
+    }
+    for (const enemy of this.enemies) enemy.animate(_time, this.player);
     // 敵は、NPCとの通常会話で操作がブロックされている間は止めずに近づいてくる
     // （緊張感を保つため）。一方、次の2つの場合は完全に停止する：
     // 1. イベント会話（startEventDialogueで始めた、activeDialogueNpcがnullの自動会話）の
@@ -1526,6 +1469,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     const isNarratedDialoguePlaying = this.activeDialogue !== null && this.activeDialogueNpc === null;
     if (!isNarratedDialoguePlaying && (!this.isCutsceneLocked || this.enemiesMoveDuringCutscene) && !this.terminal.menuOpen) {
       this.updateEnemies(delta);
+      if (this.isGameOver) return;
     }
     // 敵が1体もいなくなったフレームで、帳（NPC非表示・画面暗転）を解除する。
     // enterChasingMode()は敵の出現時（tryMove内）に個別に呼ぶが、終了は「0体になった」ことで検知する
@@ -1536,12 +1480,6 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     this.wasBeingChased = this.isBeingChased;
     this.terminal.setPrompt(this.interactionPrompt());
     this.terminal.draw(_time);
-
-    // ゲームオーバー画面が出ている間は、ロード選択の入力だけを受け付け、他は全て無視する。
-    if (this.isGameOver) {
-      this.handleGameOverInput();
-      return;
-    }
 
     // 白フラッシュ演出の最中は、移動・メニューなどの入力を一切受け付けない。
     if (this.isCutsceneLocked) {
@@ -1812,15 +1750,16 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 敵（黒い影）を1体、指定したピクセル座標に出現させる。spawnEnemy()・
   // spawnScriptedEnemyAtGrid()の両方から呼ばれる共通処理。
   private spawnEnemyAtPixelPosition(x: number, y: number): void {
-    const shape = this.add.rectangle(x, y, ENEMY_SIZE_PX, ENEMY_SIZE_PX, ENEMY_COLOR);
-    shape.setDepth(NAME_TEXT_DEPTH);
+    const enemy = createShadow(this, x, y);
+    const { shape } = enemy;
+    shape.setDepth(91);
     this.registerWorldGameObject(shape);
     // applyUiCameraSeparation()はcreate()の最後に1回しか呼ばれないため、
     // ゲームプレイ中に動的に生成するこの敵は、UI専用カメラにも映ってしまう
     // （ズームなし・固定位置のため、画面上は「カメラに張り付いた別の影」に見える）。
     // 生成した直後に個別でignore()を呼び、メインカメラ側にだけ映すようにする。
     this.uiCamera.ignore(shape);
-    this.enemies.push({ shape });
+    this.enemies.push(enemy);
   }
 
   // ストーリー上決まった位置・タイミングで敵（黒い影）を1体出現させる（chapter1.mdシーン4・8のような
