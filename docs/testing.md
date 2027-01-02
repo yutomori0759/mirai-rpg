@@ -105,7 +105,7 @@
 2. 進行・台詞・メニュー・部屋の移動に触れたら`npm run e2e`も回す。台詞を変えて通しのテストが落ちたら、期待する台詞を新しい台本に合わせて直す。
 3. 見た目を変えたら画面を撮って確かめる。
 
-push前には、`.githooks/pre-push`が`npm run check`と`npm run e2e`を自動で回し、落ちたらpushを止める。コミットのたびには回さない（通しのテストは数分かかるため）。フックは`npm install`のときに`prepare`スクリプトが有効にする（`git config core.hooksPath .githooks`）。急ぎで飛ばすときだけ`git push --no-verify`を使う。
+push前には、`.githooks/pre-push`が`npm run check`と`npm run e2e`を自動で回し、落ちたらpushを止める。コミットのたびには回さない（通しのテストは数分かかるため）。pushするコミットの変更が文書（`docs/`配下、`.kiro/`配下、`*.md`）だけのときは、テストを飛ばす。フックは`npm install`のときに`prepare`スクリプトが有効にする（`git config core.hooksPath .githooks`）。急ぎで飛ばすときだけ`git push --no-verify`を使う。
 
 通しのテストが落ちたときは、`test-results/`のスクリーンショットと`error-context.md`を見る。開発サーバーを手で立ち上げている状態でファイルを書き換えると、自動の再読み込みで古いコードが混ざることがある。おかしいときはサーバーを止めてから回し直す。
 

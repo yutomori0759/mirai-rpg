@@ -28,6 +28,10 @@ export const TIME_MACHINE_WAVE_THRESHOLD = 450;
 // チャプター4で、ヒカリが朝に戻ることを一度だけ勧める量。タイムマシンを動かせるようになってから勧める。
 export const REWIND_SUGGEST_WAVE_THRESHOLD = TIME_MACHINE_WAVE_THRESHOLD;
 
+// 2441年の隕石の日に、初号機が一方向の観測で得た歪曲波。軌道をずらすのが精一杯だった（docs/world.md 第4章）。
+export const FIRST_UNIT_DEFLECTION_WAVE = 3;
+// 隕石を完全に退けるのに要る歪曲波。観測者が双方向に操作して生む（docs/mechanics.md 4.1.3節）。影が出る量より少ない。
+export const METEOR_FULL_AVOIDANCE_WAVE = 60;
 // ---- 影 ----
 // 影の数が1体ずつ増える歪曲波の値。150で1体、300で2体……と増え、配列の長さが最大の体数になる。
 export const ENEMY_COUNT_WAVE_THRESHOLDS: readonly number[] = [150, 300, 450, 600, 750, 900, 1050, 1200, 1350, 1500];

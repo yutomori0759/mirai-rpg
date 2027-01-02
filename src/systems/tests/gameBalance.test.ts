@@ -5,6 +5,8 @@ import {
   DASH_MOVE_DURATION_MS,
   ENEMY_COUNT_WAVE_THRESHOLDS,
   ENEMY_MOVE_SPEED_PX_PER_SEC,
+  FIRST_UNIT_DEFLECTION_WAVE,
+  METEOR_FULL_AVOIDANCE_WAVE,
   FIRST_SHADOW_WAVE_THRESHOLD,
   MOVE_DURATION_MS,
   REWIND_SUGGEST_WAVE_THRESHOLD,
@@ -48,5 +50,9 @@ describe("難易度の値どうしの関係", () => {
   });
   it("チャプター4でヒカリが朝に戻ることを勧めるのは、タイムマシンを動かせるようになってから", () => {
     expect(REWIND_SUGGEST_WAVE_THRESHOLD).toBeGreaterThanOrEqual(TIME_MACHINE_WAVE_THRESHOLD);
+  });
+  it("2441年で隕石を完全に退ける量は、初号機が得た量より多く、影が出る量には届かない", () => {
+    expect(METEOR_FULL_AVOIDANCE_WAVE).toBeGreaterThan(FIRST_UNIT_DEFLECTION_WAVE);
+    expect(METEOR_FULL_AVOIDANCE_WAVE).toBeLessThan(ENEMY_COUNT_WAVE_THRESHOLDS[0]);
   });
 });

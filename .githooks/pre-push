@@ -1,6 +1,29 @@
 #!/bin/sh
 # push前に、型チェック・単体テスト・ビルドと、チャプターごとの通しのテストを回す（docs/testing.md 6章）。
+# pushするコミットの変更が文書（docs/ 配下、.kiro/ 配下、*.md）だけなら、テストを飛ばす。
 # 急ぎで飛ばすときは git push --no-verify。
 set -e
+zero=0000000000000000000000000000000000000000
+changed=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then
+    base=$(git merge-base "$local_sha" origin/main 2>/dev/null || true)
+  else
+    base=$remote_sha
+  fi
+  if [ -z "$base" ]; then
+    changed="$changed
+(全体)"
+  else
+    changed="$changed
+$(git diff --name-only "$base" "$local_sha")"
+  fi
+done
+code_changes=$(printf '%s\n' "$changed" | grep -v '^$' | grep -Ev '^docs/|^\.kiro/|\.md$' || true)
+if [ -z "$code_changes" ]; then
+  echo "[pre-push] 文書だけの変更なので、テストを飛ばします。"
+  exit 0
+fi
 npm run check
 npm run e2e
