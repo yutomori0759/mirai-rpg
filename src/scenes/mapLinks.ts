@@ -12,6 +12,10 @@ import {
 } from "./roomLayouts";
 
 export const MAPS = {
+  west: { sceneKey: "WestCorridorScene", room: { x: 3, y: 3, widthInTiles: 15, heightInTiles: 12 } },
+  surface: { sceneKey: "SurfaceScene", room: { x: 0, y: 14, widthInTiles: 20, heightInTiles: 1 } },
+  road: { sceneKey: "UndergroundScene", room: { x: 0, y: 14, widthInTiles: 305, heightInTiles: 1 } },
+  site: { sceneKey: "ImpactSiteScene", room: { x: 0, y: 14, widthInTiles: 25, heightInTiles: 1 } },
   mirai: { sceneKey: "MiraisRoomScene", room: MIRAIS_ROOM },
   hall: { sceneKey: "SouthCorridorScene", room: SOUTH_CORRIDOR },
   shared: { sceneKey: "SharedSpaceScene", room: SHARED_SPACE },
@@ -33,6 +37,10 @@ function end(map: MapId, door: [number, number], arrive: [number, number], facin
 }
 
 export const LINKS: [LinkEnd, LinkEnd][] = [
+  [end("shared", [0, 8], [1, 8], "right"), end("west", [14, 9], [13, 9], "left")],
+  [end("west", [3, 0], [3, 1], "down"), end("surface", [1, 0], [2, 0], "right")],
+  [end("hall", [8, 17], [8, 16], "up"), end("road", [0, 0], [1, 0], "right")],
+  [end("road", [304, 0], [303, 0], "left"), end("site", [0, 0], [1, 0], "right")],
   [end("mirai", [7, 11], [7, 10], "up"), end("hall", [2, 7], [2, 8], "down")],
   [end("hall", [9, 0], [9, 1], "down"), end("shared", [9, 14], [9, 13], "up")],
   [end("hall", [16, 5], [16, 6], "down"), end("timeLab", [8, 12], [8, 11], "up")],

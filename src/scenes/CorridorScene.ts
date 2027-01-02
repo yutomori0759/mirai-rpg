@@ -4,7 +4,7 @@ import { getRoomLayout, preloadRoomAssets, RoomName } from "./roomAssets";
 
 const OUTSIDE_CORRIDOR_COLOR = "#100f1e";
 
-export abstract class CorridorScene extends BaseGameplayScene {
+export class CorridorScene extends BaseGameplayScene {
   private readonly mapId: MapId & RoomName;
   private readonly title: string;
 

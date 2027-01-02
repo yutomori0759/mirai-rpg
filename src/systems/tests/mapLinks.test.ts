@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import devRoom from "../../../public/assets/rooms/devRoom/layout.json";
 import mirai from "../../../public/assets/rooms/mirai/layout.json";
+import west from "../../../public/assets/rooms/west/layout.json";
 import east from "../../../public/assets/rooms/east/layout.json";
 import hall from "../../../public/assets/rooms/hall/layout.json";
 import north from "../../../public/assets/rooms/north/layout.json";
@@ -10,7 +11,7 @@ import spaceLab from "../../../public/assets/rooms/spaceLab/layout.json";
 import timeLab from "../../../public/assets/rooms/timeLab/layout.json";
 import { getArrival, getDoors, LINKS, MAPS } from "../../scenes/mapLinks";
 
-const layouts = { devRoom, mirai, east, hall, north, oldLab, shared, spaceLab, timeLab };
+const layouts = { devRoom, mirai, west, east, hall, north, oldLab, shared, spaceLab, timeLab };
 
 describe("マップの接続表", () => {
   it("扉の1マス内側に出現し、扉の上には出現しない", () => {

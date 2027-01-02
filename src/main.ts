@@ -2,6 +2,8 @@ import Phaser from "phaser";
 import { DebugStartScene } from "./scenes/DebugStartScene";
 import { DemoEndScene } from "./scenes/DemoEndScene";
 import { DevRoomScene } from "./scenes/DevRoomScene";
+import { CorridorScene } from "./scenes/CorridorScene";
+import { SideRouteScene } from "./scenes/SideRouteScene";
 import { EastCorridorScene } from "./scenes/EastCorridorScene";
 import { MiraisRoomScene } from "./scenes/MiraisRoomScene";
 import { NorthCorridorScene } from "./scenes/NorthCorridorScene";
@@ -32,6 +34,10 @@ const config: Phaser.Types.Core.GameConfig = {
     SharedSpaceScene,
     NorthCorridorScene,
     EastCorridorScene,
+    new CorridorScene("west", "西廊下"),
+    new SideRouteScene("surface"),
+    new SideRouteScene("road"),
+    new SideRouteScene("site"),
     DevRoomScene,
     TimeLabScene,
     OldLabScene,

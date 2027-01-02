@@ -24,7 +24,7 @@ type Actions = {
   advance: (index: number) => void;
   examine: () => void;
 };
-const rooms: Record<string, string> = { MiraisRoomScene: "ミライの個室", SouthCorridorScene: "南廊下", SharedSpaceScene: "共有スペース", EastCorridorScene: "東廊下", NorthCorridorScene: "北廊下", TimeLabScene: "時間研究室", SpaceLabScene: "空間制御室", DevRoomScene: "開発室", OldLabScene: "博士の旧研究室" };
+const rooms: Record<string, string> = { MiraisRoomScene: "ミライの個室", SouthCorridorScene: "南廊下", SharedSpaceScene: "共有スペース", WestCorridorScene: "西廊下", SurfaceScene: "地上", UndergroundScene: "地下の一本道", ImpactSiteScene: "初号機の設置跡", EastCorridorScene: "東廊下", NorthCorridorScene: "北廊下", TimeLabScene: "時間研究室", SpaceLabScene: "空間制御室", DevRoomScene: "開発室", OldLabScene: "博士の旧研究室" };
 const staffIds = ['shizuku', 'tadayuki', 'sae', 'yuji', 'naoki', 'hikari', 'mirai'];
 const individualPortraits = staffIds.filter(id => id !== 'mirai' && id !== 'hikari');
 

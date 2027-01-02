@@ -260,7 +260,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   private hasPendingExamine = false;
   // 障害物（壁・テーブルなど）があるマス座標の集合。"gridX,gridY"の文字列をキーにして高速に判定する。
-  private eventRoom!: { x: number; y: number; widthInTiles: number; heightInTiles: number };
+  protected eventRoom!: { x: number; y: number; widthInTiles: number; heightInTiles: number };
   private blockedTiles = new Set<string>();
 
   // 調べられる物。配列で持ち、「プレイヤーの正面1マス」と一致するかで判定する。
@@ -1042,13 +1042,13 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 移動方向に応じて、プレイヤーの歩行アニメーションを再生する。第2引数trueにより、
   // 既に同じアニメーションを再生中なら最初から再生し直さない（複数マスに渡って
   // 歩き続けている間、1マスごとに歩行が途切れて見えるのを防ぐ）。
-  private updatePlayerWalkAnimation(direction: Direction): void {
+  protected updatePlayerWalkAnimation(direction: Direction): void {
     this.player.play(MIRAI_WALK_ANIM_KEYS_BY_DIRECTION[direction], true);
   }
 
   // 歩行アニメーションを止め、向いている方向の直立テクスチャに戻す。立ち止まった時・
   // 移動が障害物で止まった時に呼ぶ。
-  private stopPlayerWalkAnimation(): void {
+  protected stopPlayerWalkAnimation(): void {
     this.player.anims.stop();
     this.player.setTexture(MIRAI_TEXTURE_KEYS_BY_DIRECTION[this.facingDirection].idle);
     this.stopFollowersWalking();
@@ -1448,6 +1448,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   private getPressedDirection(): Direction | null {
     if (this.cursors.left.isDown || this.wasd.left.isDown) return "left";
     if (this.cursors.right.isDown || this.wasd.right.isDown) return "right";
+    if (this.eventRoom.heightInTiles === 1) return null;
     if (this.cursors.up.isDown || this.wasd.up.isDown) return "up";
     if (this.cursors.down.isDown || this.wasd.down.isDown) return "down";
     return null;
@@ -1740,7 +1741,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
   // 敵（黒い影）を1体追加で出現させる。プレイヤーから少し離れたランダムな位置に置き、
   // update()側で毎フレーム少しずつプレイヤーに近づけていく。歪曲波の蓄積量に応じて複数回呼ばれ、
   // 同時に複数体出現することがある（getTargetEnemyCount参照）。
-  private spawnEnemy(): void {
+  protected spawnEnemy(_index: number, _total: number): void {
     const angle = Math.random() * Math.PI * 2;
     const spawnDistancePx = TILE_SIZE_PX * 4;
     const spawnPosition = calculateEnemySpawnPosition(
@@ -1753,7 +1754,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
 
   // 敵（黒い影）を1体、指定したピクセル座標に出現させる。spawnEnemy()・
   // spawnScriptedEnemyAtGrid()の両方から呼ばれる共通処理。
-  private spawnEnemyAtPixelPosition(x: number, y: number): void {
+  protected spawnEnemyAtPixelPosition(x: number, y: number): void {
     const enemy = createShadow(this, x, y);
     const { shape } = enemy;
     shape.setDepth(91);
@@ -1842,11 +1843,12 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
     // 歪曲波が閾値を超えている間、移動するたびに一定確率で敵（黒い影）の出現イベントが起きる。
     // 起きたときは、歪曲波の蓄積量に応じた目標数（getTargetEnemyCount）に足りない分を
     // 一括で出現させる。複数体増えるときにタイミングがばらけず、同時に出現する。
-    const shortfall = getTargetEnemyCount(this) - this.enemies.length;
-    if (shortfall > 0 && shouldSpawnEnemyOnMove(this)) {
+    const targetCount = getTargetEnemyCount(this);
+    const shortfall = targetCount - this.enemies.length;
+    if (shortfall > 0 && (this.eventRoom.heightInTiles !== 1 || this.enemies.length === 0) && shouldSpawnEnemyOnMove(this)) {
       const isFirstEnemyThisChase = this.enemies.length === 0;
       for (let i = 0; i < shortfall; i++) {
-        this.spawnEnemy();
+        this.spawnEnemy(this.enemies.length, targetCount);
       }
       if (isFirstEnemyThisChase) {
         recordChaseStart(this, this.enemies.length);
@@ -1868,6 +1870,7 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
           this.stopPlayerWalkAnimation();
         }
         this.updatePlayerDepth();
+        if (this.isGameOver) return;
         const hasEnteredDoor = this.checkDoor(targetGridX, targetGridY);
         const shouldExamine = this.hasPendingExamine;
         this.hasPendingExamine = false;
@@ -1892,6 +1895,11 @@ export abstract class BaseGameplayScene extends Phaser.Scene {
       (d) => d.gridX === gridX && d.gridY === gridY,
     );
     if (door) {
+      if (this.eventRoom.heightInTiles === 1 && this.enemies.some(({ shape }) =>
+        Math.abs(shape.x - this.player.x) <= (TILE_SIZE_PX + ENEMY_SIZE_PX) / 2)) {
+        this.triggerGameOver();
+        return true;
+      }
       this.scene.start(door.targetSceneKey, {
         spawnGridX: door.spawnGridX,
         spawnGridY: door.spawnGridY,

@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { getTimeOfDay } from "../phase/timeOfDay";
 import { Direction } from "../systems/interaction";
 
-export type RoomName = "devRoom" | "mirai" | "shared" | "north" | "hall" | "east" | "timeLab" | "spaceLab" | "oldLab";
+export type RoomName = "devRoom" | "mirai" | "shared" | "north" | "hall" | "east" | "west" | "timeLab" | "spaceLab" | "oldLab";
 
 export type RoomLayout = {
   image: string;
